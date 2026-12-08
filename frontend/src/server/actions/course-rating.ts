@@ -7,6 +7,8 @@ export type CourseRatingView = {
   rating: number;
   review: string | null;
   updatedAt: string;
+  /** True when this save was the last thing missing and the course is now completed. */
+  courseCompleted?: boolean;
 };
 
 export async function saveCourseRatingAction(raw: {

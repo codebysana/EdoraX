@@ -15,5 +15,6 @@ router.post("/weekly-goal-reminder", jobs.weeklyGoalReminder);
 router.post("/integrity-retention", jobs.integrityRetention);
 router.post("/learner-qa-retention", jobs.learnerQaRetention);
 router.post("/leaderboard-reset", jobs.leaderboardReset);
+router.post("/review-digest", jobs.reviewDigest);
 
 export default router;

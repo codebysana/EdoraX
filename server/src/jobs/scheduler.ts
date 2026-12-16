@@ -5,6 +5,7 @@ import { runStudyReminders } from "../services/notifications/reminders.js";
 import { pruneNotifications } from "../services/notifications/cleanup.js";
 import { runWeeklyGoalReminders } from "../services/jobs/weekly-goal-reminders.js";
 import { runIntegrityRetention } from "../services/jobs/integrity-retention.js";
+import { runLearnerQaRetention } from "../services/jobs/learner-qa-retention.js";
 import { runOrganizationScheduledReports } from "../services/organizations/scheduled-reports.js";
 import { gamificationFeatures } from "../services/gamification/flags.js";
 import { previousLeagueWeek, resetLeaguesForWeek } from "../services/gamification/league.js";
@@ -77,6 +78,8 @@ export function defaultJobs(): ScheduledJob[] {
     },
     { name: "weekly-goal-reminders", hourUtc: env.WEEKLY_GOAL_REMINDER_HOUR_UTC, run: runWeeklyGoalReminders },
     { name: "integrity-retention", hourUtc: env.INTEGRITY_RETENTION_HOUR_UTC, run: () => runIntegrityRetention() },
+    // Removes chapter question and answer text past LEARNER_QA_RETENTION_DAYS. Ten minutes past the cleanup hour.
+    { name: "learner-qa-retention", hourUtc: CLEANUP_HOUR_UTC, minute: 10, run: () => runLearnerQaRetention() },
     { name: "organization-weekly-reports", minute: 25, run: () => runOrganizationScheduledReports() },
     {
       name: "leaderboard-reset",

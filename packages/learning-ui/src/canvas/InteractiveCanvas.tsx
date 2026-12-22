@@ -4,6 +4,7 @@ import { FactorCanvas } from "./renderers/factor/FactorCanvas";
 import { SequenceCanvas } from "./renderers/sequence/SequenceCanvas";
 import { PortableSliderCanvas, SliderCanvas } from "./renderers/slider/SliderCanvas";
 import { StateMachineCanvas } from "./renderers/state-machine/StateMachineCanvas";
+import { TableStepsCanvas } from "./renderers/table-steps/TableStepsCanvas";
 import { SceneCanvas } from "./renderers/scene/SceneCanvas";
 import { Diagram } from "../diagram/Diagram";
 import { NetStepCanvas } from "./net-step/NetStepCanvas";
@@ -330,6 +331,8 @@ export function CanvasForSpec({ spec }: { spec: CanvasSpec }) {
       return <StateMachineCanvas spec={spec} />;
     case "factor":
       return <FactorCanvas spec={spec} />;
+    case "table-steps":
+      return <TableStepsCanvas spec={spec} />;
     case "scene":
       return <SceneCanvas spec={spec} />;
     case "diagram":

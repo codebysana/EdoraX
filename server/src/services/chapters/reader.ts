@@ -390,6 +390,7 @@ export async function loadChapterReader(courseSlug: string, chapterSlug: string,
       checkpointsTotal,
       nextLocked: !bypassLocking && course.sequential && !chapterComplete && Boolean(next) && (course.lockScope !== "MODULE" || next?.moduleOrder === chapter.moduleOrder),
       reflectionPending,
+      reflectionGaps,
       recap: {
         checks: chapterChecksLine(checkpointsCompleted, checkpointsTotal),
         open: chapterOpenLine(latest),

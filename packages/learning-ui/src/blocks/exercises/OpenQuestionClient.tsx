@@ -222,6 +222,11 @@ export function OpenQuestionClient({
   const attempt = llmResult?.attempt ?? initialState?.attempt ?? 0;
   const exhausted = llmMode && wrongLlm && attempt >= config.maxAttempts;
   const attemptsRemaining = Math.max(0, config.maxAttempts - attempt);
+  // When the course turned on AI feedback, a sent answer already counts, so running out of checks
+  // does not stop the chapter. Say so, and point at the button that finishes it.
+  const exhaustedNote = config.countsOnSubmit
+    ? `You have used all ${config.maxAttempts} AI checks. Your answer is saved and already counts as done. Use "Mark chapter complete" at the bottom of the page to go on.`
+    : `${config.maxAttempts} graded attempts used. Use the guided review to rewrite in your own words, then ask your mentor if you need another graded attempt.`;
   const checkpointDone =
     submitted ||
     llmResult?.checkpointSatisfied === true ||
@@ -335,7 +340,7 @@ export function OpenQuestionClient({
                 </div>
                 {config.countsOnSubmit ? (
                   <p className="border-b border-destructive px-4 py-3 text-sm font-medium leading-relaxed text-foreground">
-                    This already counts as done, so you can go on to the next lesson now. The notes below are tips. Come back and improve your answer whenever you like.
+                    This already counts as done. Use "Mark chapter complete" at the bottom of the page when you are ready to go on. The notes below are tips. Come back and improve your answer whenever you like.
                   </p>
                 ) : null}
                 {llmResult.explanation ? (
@@ -499,7 +504,7 @@ export function OpenQuestionClient({
                       <span>
                         {llmMode
                           ? exhausted
-                            ? `${config.maxAttempts} graded attempts used. Use the guided review to rewrite in your own words, then ask your mentor if you need another graded attempt.`
+                            ? exhaustedNote
                             : `Instant AI feedback · ${attemptsRemaining} graded attempt${attemptsRemaining === 1 ? "" : "s"} remaining.`
                           : "No word minimum — aim for a clear, complete answer."}
                       </span>
@@ -507,7 +512,7 @@ export function OpenQuestionClient({
                     {llmMode && config.minWords > 0 ? (
                       <span>
                         {exhausted
-                          ? `${config.maxAttempts} graded attempts used. Use the guided review before requesting another graded attempt.`
+                          ? exhaustedNote
                           : `Instant AI feedback · ${attemptsRemaining} graded attempt${attemptsRemaining === 1 ? "" : "s"} remaining.`}
                       </span>
                     ) : null}
@@ -526,7 +531,7 @@ export function OpenQuestionClient({
                         llmMode ? "Checking…" : "Submitting…"
                       ) : (
                         <>
-                          {exhausted ? "Attempt limit reached" : needsRevision || wrongLlm ? "Try again" : llmMode ? "Check answer" : "Submit answer"}
+                          {exhausted ? (config.countsOnSubmit ? "AI checks used" : "Attempt limit reached") : needsRevision || wrongLlm ? "Try again" : llmMode ? "Check answer" : "Submit answer"}
                           <SendHorizontal className="size-3.5" aria-hidden />
                         </>
                       )}

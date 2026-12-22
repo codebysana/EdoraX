@@ -123,7 +123,7 @@ export const movingAverageFrame: SliderSpec = {
   describeChange: describeFrameChange,
   barsTitle: "How far the average trails the real price (shekels)",
   tryThis: [
-    "With the partition on, lower the frame from 7 rows to 3. The day 7 trail falls from 1.50 to 0.50, because fewer old rows pull the average down.",
+    "With the partition on, set the frame to 7, then lower it to 3. The day 7 trail falls from 1.50 to 0.50, because fewer old rows pull the average down.",
     "Set the frame to 7 and turn the partition off. The average on day 1 falls from 25.00 to 23.71, because six rows of M02 now sit inside M03's first window.",
     "Set the frame to 1. The average equals the price on every day, with or without the partition.",
   ],

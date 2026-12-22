@@ -17,7 +17,7 @@ export const wrongNumberTrace: SequenceSpec = {
   summary:
     "Omar's report shows 203.50 shekels for market M02 where about 135.50 is right. The analytics engineer finds that the table holds M02's Tuesday twice, so the query is not at fault. The data engineer counts 24 stored rows for M02 against 12 uploaded reports. The backend developer confirms the phone form sent each report once. The job log shows that a rerun after a power cut added M02's rows a second time. The job is fixed, the tables are rebuilt and the report shows 135.50.",
   actors: [
-    { name: "Report", sub: "Omar, analyst" },
+    { name: "Report", sub: "Hala, analyst" },
     { name: "Models", sub: "analytics eng" },
     { name: "Pipeline", sub: "data engineer" },
     { name: "Phone form", sub: "backend dev" },
@@ -28,7 +28,7 @@ export const wrongNumberTrace: SequenceSpec = {
       to: 1,
       label: "why 203.50?",
       title: "Start at the number Omar sees",
-      note: "Omar's report shows 203.50 shekels for M02. Last week it showed 135.65. The first question is which stage broke, not who is to blame. The analyst checks that the report shows what the table says, then asks the models.",
+      note: "Omar's report shows 203.50 shekels for M02. Last week it showed 135.65. The first question is which stage broke, not who is to blame. Hala, as analyst, checks that the report shows what the table says, then asks the models.",
       chips: ["report: 203.50", "last week: 135.65"],
     },
     {
@@ -109,5 +109,5 @@ export const wrongNumberTrace: SequenceSpec = {
     "Imagine the phone form had sent M02's Tuesday reports twice. At step 6 the backend developer would find 24 lines. Which role would fix it, and what would change at step 7?",
   ],
   limits:
-    "This is one trace with one cause. Real wrong numbers can have several causes, and on a small team one person may do all four jobs. Repeated rows are only one way to get a wrong number, and how far it moves a figure depends on the query. Here the query divides by the days with data and the week had only two, so one repeated day for M02 lifts its figure by half.",
+    "This is one trace with one cause. The two day totals, 135.00 and 136.00, are made up to keep the sum easy. Real wrong numbers can have several causes, and on a small team one person may do all four jobs. Repeated rows are only one way to get a wrong number, and how far it moves a figure depends on the query. Here the query divides by the days with data and the week had only two, so one repeated day for M02 lifts its figure by half.",
 };

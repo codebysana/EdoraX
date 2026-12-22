@@ -20,7 +20,7 @@ The claim is about order and ownership: who checks what, and what each check rul
 - Inputs: the shared stepper controls only.
 - Outputs: which actors talk, the arrow label, the note and the chips for the current step.
 - Rule: the trace moves upstream until a stage fails its own check, then downstream again with the fix. A stage is cleared when its count or its log matches the stage before it.
-- Numbers: last week's M02 line is 135.65 (the finished course data gives 135.65 for ISO week 11). This week's report shows 203.50. The early query adds up each day's prices and divides by the number of days with data. Monday 135.00 and Tuesday 136.00, with M02's Tuesday rows stored twice: (135.00 + 136.00 + 136.00) / 2 = 203.50. Without the repeat: (135.00 + 136.00) / 2 = 135.50. M02 sent 12 reports on Tuesday; stored twice they are 24 rows (the seed-7 upload of 17 March holds 99 lines, 12 of them from M02).
+- Numbers: last week's M02 line is 135.65 (the finished course data gives 135.65 for ISO week 11). This week's report shows 203.50. The early query adds up each day's prices and divides by the number of days with data. Monday 135.00 and Tuesday 136.00 (made-up round figures), with M02's Tuesday rows stored twice: (135.00 + 136.00 + 136.00) / 2 = 203.50. Without the repeat: (135.00 + 136.00) / 2 = 135.50. M02 sent 12 reports on Tuesday; stored twice they are 24 rows (the seed-7 upload of 17 March holds 99 lines, 12 of them from M02).
 - Assumptions: one market, two days of the week so far, one cause.
 - Limitations: real causes can be several; how far a repeated day moves a figure depends on the query.
 

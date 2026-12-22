@@ -32,7 +32,7 @@ Stats: average on day 1, average on day 7, M02 rows inside the day 1 frame. Bars
 ## Copy blocks
 
 - **What this shows:** a moving average over a frame of N rows, on a rising price series for one market, with and without a partition by market.
-- **Try this:** (1) partition on, frame 7 to 3: the day 7 trail falls from 1.50 to 0.50. (2) frame 7, partition off: the day 1 average falls from 25.00 to 23.71. (3) frame 1: the average equals the price.
+- **Try this:** (1) partition on, set frame 7, then 3: the day 7 trail falls from 1.50 to 0.50. (2) frame 7, partition off: the day 1 average falls from 25.00 to 23.71. (3) frame 1: the average equals the price.
 - **What changed:** `describeFrameChange` names the frame or partition change and the new trail or day 1 average.
 - **Limits:** made-up straight-line rise; rows, not days; a simple illustration.
 

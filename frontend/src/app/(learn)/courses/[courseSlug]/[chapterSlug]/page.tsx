@@ -161,6 +161,7 @@ export default async function ChapterReaderPage({
         isGateChapter={chapter.isMilestone}
         nextLocked={content.nextLocked}
         reflectionPending={content.reflectionPending}
+        reflectionGaps={content.reflectionGaps}
         recap={content.recap}
         headingNotes={content.headingNotes}
         highlights={content.highlights}

@@ -87,6 +87,7 @@ export function ChapterReaderShell({
   isGateChapter = false,
   nextLocked,
   reflectionPending = false,
+  reflectionGaps,
   projectGoal = null,
   variant = null,
   recap,
@@ -123,6 +124,7 @@ export function ChapterReaderShell({
   isGateChapter?: boolean;
   nextLocked: boolean;
   reflectionPending?: boolean;
+  reflectionGaps?: { checklistItems: number; learningLogAnswers: number };
   projectGoal?: string | null;
   /** The learner's variant in a course family; the shell is already themed by it. */
   variant?: { productName: string; label: string } | null;
@@ -192,11 +194,18 @@ export function ChapterReaderShell({
       }, 0);
     };
     const unsubscribe = subscribeChapterProgressChanged(scheduleRefresh);
+    // A learner who ticks the last box, switches tabs and comes back should not be left looking at
+    // an old "complete your reflection" state, so reload the progress when the tab is shown again.
+    const onVisible = () => {
+      if (reflectionPending && document.visibilityState === "visible") scheduleRefresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       unsubscribe();
+      document.removeEventListener("visibilitychange", onVisible);
       if (pendingTimer !== null) window.clearTimeout(pendingTimer);
     };
-  }, [router]);
+  }, [router, reflectionPending]);
 
   const exitFocusMode = useCallback(async () => {
     skipFocusRestore.current = false;
@@ -592,6 +601,7 @@ export function ChapterReaderShell({
                     nextHref={next ? `/courses/${courseSlug}/${next.slug}` : undefined}
                     nextTitle={next?.title}
                     reflectionPending={reflectionPending}
+                    reflectionGaps={reflectionGaps}
                     courseCompleted={modules.reduce((total, module) => total + module.completedCount, 0)}
                     courseTotal={modules.reduce((total, module) => total + module.chapters.length, 0)}
                     recap={recap}

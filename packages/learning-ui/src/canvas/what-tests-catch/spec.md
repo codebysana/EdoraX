@@ -3,7 +3,7 @@ artifact: canvas-spec
 course: data-engineering
 chapter: 07.03-tests-contracts-and-docs
 slug: what-tests-catch
-version: 1
+version: 2
 owner: interaction-designer
 renderer: slider (renderers/slider/)
 ---
@@ -11,36 +11,32 @@ renderer: slider (renderers/slider/)
 # Canvas spec: What the tests on the fact table catch
 
 ## Teaching claim
-Each test checks one rule that someone wrote down. Duplicates break `unique`, rows with no market break `relationships`, and a wrong price that looks normal breaks no test. A passing build means the written rules held, not that the data is right.
+Each test points only at the rows that break its own rule. A row that breaks no written rule passes every test, however wrong it is. A passing build means the written rules held, not that the data is right.
 
 ## Why a canvas
-The learner sees the same table with three kinds of fault and changes how many of each there are. The wrong prices stay in the "missed" column however many tests pass, which prose says but a slider shows.
+The bad rows stay fixed while the learner chooses which tests exist. The learner can see which test catches which rows, that one test catches nothing here, and that two wrong prices survive every test.
 
 ## Model
-`testOutcome` in `data.ts`:
+`testOutcome` in `data.ts`. Fixed bad rows (20): 10 duplicated report_id rows, 4 rows with no market, 4 flour prices typed as 80.0 and 2 typed as 9.0. The shop price was 8.0.
 
-- failing tests = (duplicates > 0 ? 1 : 0) + (orphans > 0 ? 1 : 0), out of 3 tests (`unique` on report_id, `relationships` to dim_market, price above 0);
-- bad rows flagged = duplicates + orphans;
-- bad rows missed = wrong prices that look normal (above 0, so no test fails for them).
+Inputs are four on or off tests: `unique` on report_id (default on), `relationships` to dim_market (on), price above 0 (on), flour price between 4 and 20 (off).
 
-Inputs: duplicate report_id rows (0 to 40, step 2, default 10), rows with no market (0 to 40, step 2, default 4), wrong but normal prices (0 to 40, step 2, default 6).
+- `unique` points at the 10 duplicates, `relationships` at the 4 rows with no market, the range test at the 4 prices of 80.0;
+- price above 0 points at nothing, and no test points at the 2 prices of 9.0.
 
-Worked values:
+| Tests on | Failing | Flagged | Missed |
+|---|---|---|---|
+| unique, relationships, above 0 (default) | 2 of 3 | 14 | 6 |
+| all four | 3 of 4 | 18 | 2 |
+| none | 0 of 0 | 0 | 20 |
 
-| Duplicates | No market | Wrong prices | Tests failing | Flagged | Missed |
-|---|---|---|---|---|---|
-| 10 (default) | 4 | 6 | 2 of 3 | 14 | 6 |
-| 10 | 4 | 0 | 2 of 3 | 14 | 0 |
-| 0 | 0 | 6 | 0 of 3 | 0 | 6 |
-| 40 | 40 | 40 | 2 of 3 | 80 | 40 |
-
-Stats: tests failing, bad rows flagged, bad rows missed. Bars (scale 0 to 40): duplicates, no market, wrong prices (bad while above 0).
+Stats: tests failing, bad rows flagged, bad rows missed. Bars (scale 0 to 10): the four kinds of bad row, marked flagged or missed.
 
 ## Copy
-- What this shows: which kinds of fault a test points at, and the kind that no test sees.
-- Try this: defaults flag 14 of 20; wrong prices to 0 flags all 14; only wrong prices left makes all tests pass with 6 bad rows.
-- What changed: `describeTestsChange` names which input moved, how many tests fail now, and whether wrong prices still pass.
-- Limits: a simple illustration, one bad row per fault, a test points at every row of its kind, other faults and range tests exist.
+- What this shows: each test points only at the rows that break its own rule.
+- Try this: defaults flag 14 of 20; the range test adds the four prices of 80.0; removing price above 0 changes no row.
+- What changed: `describeTestsChange` names the test added or removed and how the flagged count moved.
+- Limits: a simple illustration with made-up faults and a made-up range.
 
 ## QA
-Tests in `frontend/tests/unit/canvas/what-tests-catch.test.ts`: defaults, the try-this values, the all-zero and all-maximum corners, and the `describeChange` sentences. The registry test also checks that every corner of the model is finite.
+Tests in `frontend/tests/unit/canvas/what-tests-catch.test.ts`: defaults, the try-this values, no tests at all and the `describeChange` sentences. The registry test also checks that every corner of the model is finite.

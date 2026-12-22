@@ -131,7 +131,7 @@ export const chooseTheGrain: TableStepsSpec = {
   ],
   tryThis: [
     "Before step 3, predict whether the daily table can tell you the price of flour on 4 March. Check your answer at step 3.",
-    "Imagine the week had 5 days with the same average of 32.67. Name two different sets of daily costs that give it.",
+    "Imagine another three-day week with the same average of 32.67. Name two different sets of daily costs that give it.",
     "Find the step where a question first becomes impossible to answer. Was it the first add-up or the second?",
   ],
   limits:

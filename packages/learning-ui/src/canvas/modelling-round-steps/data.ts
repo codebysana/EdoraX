@@ -11,7 +11,7 @@ export const modellingRoundSteps: StateMachineSpec = {
   title: "The four modelling steps, with a step back",
   purpose: "Follow a practice modelling round through the four steps, and see why a question that does not fit sends you back to the grain.",
   summary:
-    "Ibrahim names the business process, a water delivery round. He says the grain: one row is one delivery stop. He lists the dimensions: customer, driver, date and product. He picks the facts: bottles delivered, empties collected and the amount charged. Then Rasha asks which customers ordered but got no delivery. A table with one row per stop has no row for a failed order, so the question does not fit. Ibrahim steps back to the grain and changes it to one row per order line with a status. The facts and dimensions still hold, the question now fits, and he says the model aloud in two sentences.",
+    "Ibrahim names the business process, a water delivery round. He says the grain: one row is one delivery stop. He lists the dimensions: customer, driver, date and product. He picks the facts: bottles delivered, empties collected and the amount charged. Then Rasha asks which customers ordered but got no delivery. A table with one row per stop has no row for a failed order, so the question does not fit. Ibrahim steps back to the grain and changes it to one row per order line with a status. Bottles and money still fit an order line. Empties collected is true only for a stop, so it moves to a separate stop-level fact table. The question now fits, and he says the model aloud in two sentences.",
   states: [
     { id: "process", name: "Business process", sub: "what happens", col: 0, row: 0 },
     { id: "grain", name: "Grain", sub: "one row is...", col: 1, row: 0 },

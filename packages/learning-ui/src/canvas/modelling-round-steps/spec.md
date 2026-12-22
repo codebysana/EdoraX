@@ -19,7 +19,7 @@ The order and the loop back are the lesson. A lifecycle with a labelled "no" tha
 ## Model
 - Six states in a 3 by 2 snake: Business process, Grain, Dimensions (row 0); Facts, Does it fit?, Say it aloud (row 1).
 - Edges: then, described by, add, new question, no (back to Grain), yes.
-- Case: Doaa's water delivery round, practised by Ibrahim with Rasha. Grain first: one row per delivery stop; dimensions customer, driver, date, product; facts bottles delivered, empties collected, amount charged. New question: which customers ordered but got no delivery. The grain changes to one row per order line with a status (delivered, failed, cancelled); the facts hold (bottles delivered and amount are 0 for a failed line. Empties collected is true per stop, not per order line, so it moves to a separate stop-level fact table).
+- Case: Doaa's water delivery round, practised by Ibrahim with Rasha. Grain first: one row per delivery stop; dimensions customer, driver, date, product; facts bottles delivered, empties collected, amount charged. New question: which customers ordered but got no delivery. The grain changes to one row per order line with a status (delivered, failed, cancelled); bottles delivered and amount still hold, and are 0 for a failed line. Empties collected is true per stop, not per order line, so it moves to a separate stop-level fact table.
 - Nine steps. State names are at most 18 characters; edge labels at most 14, and 3 or fewer on the arrows between states in the same column ("add", "no").
 - Assumptions: one new question; the process stays the same.
 - Limitations: real models may need a second fact table instead of a changed grain.

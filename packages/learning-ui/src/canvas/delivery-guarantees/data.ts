@@ -121,9 +121,9 @@ export const deliveryGuarantees: SliderSpec = {
   intro:
     "A consumer reads a batch of 10 battery readings. It must write them to a table and save its position. Here it saves the position first and crashes before it writes anything. Predict what happens to the batch, then change the order, the crash and the sink.",
   inputs: [
-    { id: "workFirst", label: "Work first: 0 no, 1 yes", min: 0, max: 1, step: 1, default: 0, unit: "" },
-    { id: "crash", label: "Crash: 0 no, 1 early, 2 late", min: 0, max: 2, step: 1, default: 1, unit: "" },
-    { id: "safeToRepeat", label: "Safe to repeat: 0 no, 1 yes", min: 0, max: 1, step: 1, default: 0, unit: "" },
+    { id: "workFirst", label: "Work first", min: 0, max: 1, step: 1, default: 0, unit: "(0 no, 1 yes)" },
+    { id: "crash", label: "Crash", min: 0, max: 2, step: 1, default: 1, unit: "(0 none, 1 early, 2 late)" },
+    { id: "safeToRepeat", label: "Safe to repeat", min: 0, max: 1, step: 1, default: 0, unit: "(0 no, 1 yes)" },
   ],
   compute: computeDelivery,
   describeChange: describeDeliveryChange,

@@ -26,7 +26,7 @@ The three guarantees are easy to confuse in prose. Switching the order, the cras
 
 ## Rendering
 - Primary: the shared slider renderer. Four bars; bad tone only on lost and duplicate bars when they are above zero.
-- Phone: sliders stack; labels are 28 characters or fewer and carry the meaning of 0, 1 and 2.
+- Phone: sliders stack; labels are 28 characters or fewer, and the text after each value (the unit) says what 0, 1 and 2 mean.
 - Static fallback: chapter 10.3 works the three cases in prose and in a table.
 
 ## Controls

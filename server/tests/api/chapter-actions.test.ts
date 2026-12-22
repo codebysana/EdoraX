@@ -58,14 +58,27 @@ describe("chapter completion", () => {
 });
 
 describe("learning log and notes", () => {
-  it("merges checklist ticks and answers into one document", async () => {
-    expect((await request(app).put(`/api/v1/chapters/${fx.chapterA.id}/checklist/item-1`).set(auth()).send({ checked: true })).status).toBe(204);
-    const saved = await request(app).put(`/api/v1/chapters/${fx.chapterA.id}/learning-log`).set(auth()).send({ answers: { q1: "Because vendors ship separately." } });
-    expect(saved.status).toBe(200);
-    expect(saved.body.data.savedAt).toEqual(expect.any(String));
+  it("preserves checklist ticks and learning-log answers across concurrent saves", async () => {
+    const itemIds = Array.from({ length: 12 }, (_, index) => `check-${index}`);
+    const saves = await Promise.all([
+      ...itemIds.map((itemId) =>
+        request(app)
+          .put(`/api/v1/chapters/${fx.chapterA.id}/checklist/${itemId}`)
+          .set(auth())
+          .send({ checked: true })
+      ),
+      request(app)
+        .put(`/api/v1/chapters/${fx.chapterA.id}/learning-log`)
+        .set(auth())
+        .send({ answers: { q1: "Because vendors ship separately." } }),
+    ]);
+    expect(saves.slice(0, itemIds.length).every((result) => result.status === 204)).toBe(true);
+    const answerSave = saves[itemIds.length]!;
+    expect(answerSave.status).toBe(200);
+    expect(answerSave.body.data.savedAt).toEqual(expect.any(String));
 
     const log = (await progress())?.learningLog as { checklist: Record<string, { checked: boolean }>; answers: Record<string, { text: string }> };
-    expect(log.checklist["item-1"].checked).toBe(true);
+    for (const itemId of itemIds) expect(log.checklist[itemId]?.checked).toBe(true);
     expect(log.answers.q1.text).toBe("Because vendors ship separately.");
   });
 

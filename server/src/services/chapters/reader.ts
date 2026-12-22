@@ -14,7 +14,7 @@ import { ensureChapterStarted } from "../progress/compute.js";
 import { syllabusForEnrollment } from "../progress/enrollment-syllabus.js";
 import { loadCourseGate } from "../progress/gate.js";
 import { loadLearnerHabit } from "../progress/learner-habit.js";
-import { milestoneReflectionBlocked } from "../progress/reflection.js";
+import { milestoneReflectionGaps } from "../progress/reflection.js";
 import { isCompletableBlock, previousChapterId } from "../progress/rules.js";
 import {
   applyModuleVersions,
@@ -356,8 +356,11 @@ export async function loadChapterReader(courseSlug: string, chapterSlug: string,
   const checkpointsCompleted = currentProgress?.blocksCompleted ?? 0;
   const checkpointsTotal = chapter.blockCount;
   const remaining = checkpointsTotal - checkpointsCompleted;
-  const reflectionPending =
-    chapter.isMilestone && !chapterComplete && remaining <= 0 && milestoneReflectionBlocked(source, currentProgress?.learningLog);
+  const reflectionGaps =
+    chapter.isMilestone && !chapterComplete && remaining <= 0
+      ? milestoneReflectionGaps(source, currentProgress?.learningLog)
+      : { checklistItems: 0, learningLogAnswers: 0 };
+  const reflectionPending = reflectionGaps.checklistItems > 0 || reflectionGaps.learningLogAnswers > 0;
   const latest = latestChapterResponses(chapterResponses);
   const answeredIds = new Set(latest.map((response) => response.blockId));
   const predictGate = predictBlocks.length > 0;

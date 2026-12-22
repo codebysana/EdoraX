@@ -151,9 +151,7 @@ function ChapterCompletionMoment({
   if (isComplete) {
     statusLine = "Chapter complete. Your progress is saved.";
   } else if (reflectionPending) {
-    statusLine = nextLocked
-      ? "Complete the checklist and learning log to save your reflection and open the next chapter."
-      : "Complete the checklist and learning log when you are ready.";
+    statusLine = "Complete the checklist and learning log when you are ready.";
   } else if (canMarkComplete) {
     if (!hasCheckpoints) {
       statusLine = "Mark this chapter complete when you have finished reading.";

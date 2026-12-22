@@ -135,19 +135,17 @@ function mdxChecklistNode(options: {
     },
   ];
 
+  attributes.push({
+    type: "mdxJsxAttribute",
+    name: "isGate",
+    value: options.isGate,
+  });
+
   if (options.section) {
     attributes.unshift({
       type: "mdxJsxAttribute",
       name: "section",
       value: options.section,
-    });
-  }
-
-  if (options.isGate) {
-    attributes.push({
-      type: "mdxJsxAttribute",
-      name: "isGate",
-      value: true,
     });
   }
 

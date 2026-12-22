@@ -69,6 +69,13 @@ export async function chapterCounter(courses: RosterCourse[], releaseIds: string
   };
 }
 
+/** Lessons a new learner gets, by course id. Rows kept for learners on an earlier release are not counted. */
+export async function currentChapterCounts(courses: Parameters<typeof toRosterCourse>[0][]): Promise<Map<string, number>> {
+  const rosterCourses = courses.map(toRosterCourse);
+  const countChapters = await chapterCounter(rosterCourses, []);
+  return new Map(rosterCourses.map((course) => [course.id, countChapters(course, null, null)]));
+}
+
 export async function loadRosterRows(courses: RosterCourse[], options: RosterOptions = {}): Promise<MenteeRosterItem[]> {
   if (courses.length === 0) return [];
   const now = options.now ?? Date.now();

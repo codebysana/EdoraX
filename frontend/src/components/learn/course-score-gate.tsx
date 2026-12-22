@@ -66,7 +66,7 @@ export function CourseScoreGatePanel({
           ) : (
             <>You have finished {gate.chaptersCompleted} chapters.</>
           )}{" "}
-          Edorax is free, and your honest scores are how we make every course better for you and the learners after you. It takes
+          Your honest scores are how we make every course better for you and the learners after you. It takes
           under a minute, then {chapterTitle} opens. Chapters you have already opened stay open.
         </p>
 

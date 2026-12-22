@@ -7,6 +7,7 @@ import { mentoredCoursesWhere } from "./access.js";
 import { activityState, average } from "./helpers.js";
 import { WAITING_ON_MENTOR_SELECT, countsAsOpenForMentor, isWaitingOnMentor } from "./help-waiting.js";
 import { AI_GRADING_COURSE_SELECT, effectiveAiGrading } from "./ai-grading.js";
+import { currentChapterCounts } from "./roster.js";
 
 /** Sidebar data for the instructor shell: one row per mentored course plus the access state. */
 export async function loadTeachWorkspace(user: SessionUser): Promise<TeachWorkspace> {
@@ -21,6 +22,9 @@ export async function loadTeachWorkspace(user: SessionUser): Promise<TeachWorksp
         coverUrl: true,
         status: true,
         organizationId: true,
+        familySlug: true,
+        variantFamily: true,
+        activeReleaseId: true,
         _count: {
           select: {
             chapters: { where: { archivedAt: null } },
@@ -33,6 +37,7 @@ export async function loadTeachWorkspace(user: SessionUser): Promise<TeachWorksp
     }),
     loadInstructorAccessState(user),
   ]);
+  const chapterCounts = await currentChapterCounts(rows);
 
   return {
     instructorAccess,
@@ -44,7 +49,7 @@ export async function loadTeachWorkspace(user: SessionUser): Promise<TeachWorksp
       status: course.status,
       /** Organization courses: pricing, discounts and earnings belong to the organization. */
       organizationOwned: course.organizationId !== null,
-      chapterCount: course._count.chapters,
+      chapterCount: chapterCounts.get(course.id) ?? 0,
       learnerCount: course._count.enrollments,
       pendingReviews: course.enrollments.reduce((sum, item) => sum + item.pendingReviews, 0),
       openHelpRequests: course.helpThreads.filter(countsAsOpenForMentor).length,
@@ -71,6 +76,9 @@ export async function loadMentorCourses(user: SessionUser): Promise<MentorCourse
       updatedAt: true,
       sequential: true,
       integritySnapshots: true,
+      familySlug: true,
+      variantFamily: true,
+      activeReleaseId: true,
       ...AI_GRADING_COURSE_SELECT,
       _count: { select: { chapters: { where: { archivedAt: null } } } },
       enrollments: {
@@ -81,6 +89,7 @@ export async function loadMentorCourses(user: SessionUser): Promise<MentorCourse
     },
   });
 
+  const chapterCounts = await currentChapterCounts(rows);
   const courses = rows.map((course) => ({
     id: course.id,
     slug: course.slug,
@@ -88,7 +97,7 @@ export async function loadMentorCourses(user: SessionUser): Promise<MentorCourse
     description: course.description,
     coverUrl: course.coverUrl,
     status: course.status,
-    chapterCount: course._count.chapters,
+    chapterCount: chapterCounts.get(course.id) ?? 0,
     learnerCount: course.enrollments.length,
     averageProgress: average(course.enrollments.map((item) => item.percentComplete)),
     completedLearners: course.enrollments.filter((item) => item.status === "COMPLETED").length,

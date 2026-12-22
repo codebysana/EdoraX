@@ -44,4 +44,8 @@ describe("the quick score card", () => {
     const html = render({ kind: "COURSE", chaptersCompleted: 2, continueFrom: null });
     expect(html).not.toContain("Not now");
   });
+
+  it("does not call the site free, since some courses are paid", () => {
+    expect(render(pair(true))).not.toContain("free");
+  });
 });

@@ -235,7 +235,7 @@ export function PredictClient({
                 {result.isCorrect
                   ? "Correct"
                   : config.allowRetry
-                    ? "Not quite — pick another outcome."
+                    ? "Not quite. Pick another outcome."
                     : "Review your prediction"}
               </p>
               {result.explanation ? (

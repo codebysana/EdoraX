@@ -56,6 +56,7 @@ function inputsFrom(values: SliderValues): DeliveryInputs {
 }
 
 const CRASH_WORDS = ["no crash", "a crash before the work", "a crash after the work"];
+const ORDER_WORDS = ["saves first", "works first"];
 
 function planText(i: DeliveryInputs): string {
   const order = i.workFirst === 0 ? "saves its position first" : "does the work first";
@@ -77,8 +78,8 @@ export function computeDelivery(values: SliderValues): SliderResult {
 
   return {
     stats: [
-      { label: "Readings lost", value: `${o.lost}`, detail: `of ${BATCH} sent` },
-      { label: "Duplicate rows", value: `${o.duplicates}`, detail: "same reading twice" },
+      { label: "Readings lost", value: `${o.lost}`, detail: ORDER_WORDS[inputs.workFirst]! },
+      { label: "Duplicate rows", value: `${o.duplicates}`, detail: CRASH_WORDS[inputs.crash]! },
       { label: "Rows in the table", value: `${o.finalRows}`, detail: o.guarantee },
     ],
     bars: [
@@ -128,9 +129,9 @@ export const deliveryGuarantees: SliderSpec = {
   describeChange: describeDeliveryChange,
   barsTitle: "Readings and rows",
   tryThis: [
-    "Leave the defaults: the position is saved first and the crash comes before the work. All 10 readings are lost and the table has 0 rows. This is at most once.",
+    "Leave the defaults: the position is saved first and the crash comes before the work. All 10 readings are lost and the table has 0 rows. This is at most once. Set safe to repeat to 1: they stay lost. Then set it back to 0.",
     "Set work first to 1. The crash before the work now loses nothing, because the position was not saved. Then set the crash to late (2): the batch is written twice, so the table has 20 rows and 10 are duplicates. This is at least once.",
-    "With work first 1 and the late crash, set safe to repeat to 1. The table has 10 rows again. Now set work first back to 0 with the early crash: the safe sink does not bring back the 10 lost readings.",
+    "With work first 1 and the late crash, set safe to repeat to 1. The table has 10 rows again.",
   ],
   limits:
     "This is a simple illustration with one batch of 10 readings and one crash. Real consumers handle many batches, can crash in the middle of one, and a safe sink needs a real key for each reading, such as its id. Exactly-once between Kafka topics uses transactions, which this toy does not show.",

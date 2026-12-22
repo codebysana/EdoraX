@@ -21,7 +21,7 @@ The chapter draws the six tasks in a diagram. Stepping through one run, with a f
 - Outputs: the highlighted task, the active arrow, the step note and chips.
 - Rule: tasks and upstream tasks as in the 9.4 runner: `extract_registry` [], `land` [], `publish` [land], `dbt_build` [extract_registry, publish], `checks` [dbt_build], `report` [dbt_build, checks]. The arrow from dbt_build to report is left out because checks already waits for dbt_build. Retries 2 (three attempts), first wait 1 second.
 - Numbers: run date 12 March, `land` returns 135 rows and 2 rows go to quarantine (REFERENCE.md, section 5, rows per upload date).
-- Assumptions: one run for one date; one timeout on `land`; a plain error in `publish` for the second story.
+- Assumptions: one run for one date; one timeout on `land`, which `land` reports as temporary (the built runner does this only for a locked warehouse); a plain error in `publish` for the second story.
 - Limitations: no parallel runs, no timeouts, no alerts; the retry settings are the small runner's defaults.
 
 ## Rendering

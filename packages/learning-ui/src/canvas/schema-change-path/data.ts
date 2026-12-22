@@ -1,19 +1,19 @@
 import type { StateMachineSpec } from "../renderers/state-machine/types";
 
 // Course: data-engineering (course 15), chapter 8.4 "Backfills and schema evolution".
-// A batch goes through the contract check. A new optional field (the unit field
+// A batch goes through the data contract check. A new optional field (the unit field
 // from 15 March) is accepted and earlier rows get NULL. A batch that loses a
 // required field (an example: price) is stopped, the source is fixed, and a
 // backfill reruns the affected days. See spec.md.
 export const schemaChangePath: StateMachineSpec = {
   kind: "state-machine",
   title: "What happens when the batch changes shape",
-  purpose: "Follow two batches through the contract check: one with a new field, and one that lost a required field.",
+  purpose: "Follow two batches through the data contract check: one with a new field, and one that lost a required field.",
   summary:
-    "A new batch is checked against the contract. An added optional field, like unit from 15 March, is accepted and the older rows get NULL for it. A batch that is missing a required field, like price in this example, is stopped and nothing is written. The source is fixed, then a backfill reruns the affected days, and the batch lands.",
+    "A new batch is checked against the data contract. An added optional field, like unit from 15 March, is accepted and the older rows get NULL for it. A batch that is missing a required field, like price in this example, is stopped and nothing is written. The source is fixed, then a backfill reruns the affected days, and the batch lands.",
   states: [
     { id: "batch", name: "New batch", sub: "one upload day", col: 0, row: 0 },
-    { id: "check", name: "Contract check", sub: "shape and rules", col: 1, row: 0 },
+    { id: "check", name: "Data contract", sub: "shape and rules", col: 1, row: 0 },
     { id: "landed", name: "Landed", sub: "rows in the lake", col: 2, row: 0 },
     { id: "stopped", name: "Batch stopped", sub: "nothing written", col: 0, row: 1 },
     { id: "fixed", name: "Source fixed", sub: "form corrected", col: 1, row: 1 },
@@ -38,8 +38,8 @@ export const schemaChangePath: StateMachineSpec = {
     {
       state: "check",
       edge: 1,
-      title: "The contract check compares the batch",
-      note: "The contract lists nine required fields and one optional field, unit, which exists since 15 March. Every required field is present, so the shape is fine.",
+      title: "The data contract compares the batch",
+      note: "The data contract lists nine required fields and one optional field, unit, which exists since 15 March. Every required field is present, so the shape is fine.",
       chips: ["9 required fields present"],
     },
     {
@@ -104,5 +104,5 @@ export const schemaChangePath: StateMachineSpec = {
     "Name one more change to the phone form that would be accepted, and one that would be stopped.",
   ],
   limits:
-    "The unit field is from the seed-7 data. The missing price is an example, and real forms break in other ways, such as a renamed field or a changed type. Here the contract has one version, and a renamed field would be a breaking change that a team agrees with the source owner. The picture shows one batch at a time.",
+    "The unit field is from the seed-7 data. The missing price is an example, and real forms break in other ways, such as a renamed field or a changed type. Here the data contract has one version, and a renamed field would be a breaking change that a team agrees with the source owner. The picture shows one batch at a time.",
 };

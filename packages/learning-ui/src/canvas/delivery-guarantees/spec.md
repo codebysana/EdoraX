@@ -19,7 +19,7 @@ The three guarantees are easy to confuse in prose. Switching the order, the cras
 ## Model
 - Inputs (all whole numbers): work first (0 no, 1 yes, default 0), crash (0 none, 1 before the work, 2 after the work, default 1), safe to repeat (0 no, 1 yes, default 0).
 - Rule (`deliver` in `data.ts`): a batch of 10 readings. Position saved first and crash before the work: the batch is worked 0 times, so 10 readings are lost. Work first and crash after the work: the batch is worked twice, so a sink that adds a row every time holds 20 rows (10 duplicates) and a sink that keeps one row per reading holds 10. Every other combination works the batch once.
-- Stats: readings lost, duplicate rows, rows in the table (with the name of the guarantee). Bars: readings sent, rows in the table, lost, duplicates.
+- Stats: readings lost, duplicate rows, rows in the table (with the name of the guarantee). The first two cards name the chosen order and crash point in words, so the 0, 1 and 2 are never the only sign. Bars: readings sent, rows in the table, lost, duplicates.
 - Worked values: defaults give 10 lost, 0 duplicates, 0 rows (at most once). Work first with a late crash and an unsafe sink gives 0 lost, 10 duplicates, 20 rows (at least once). The same with a safe sink gives 10 rows (effectively once).
 - Assumptions: one batch, one crash, the consumer restarts and reads from its saved position.
 - Limitations: stated in `limits`. Not a model of Kafka transactions.
@@ -37,7 +37,7 @@ Three stat cards and four bars on a scale of 0 to 20.
 
 ## Copy
 - What this shows: the effect of the order of two steps, a crash and a safe sink on a batch of 10 readings.
-- Try this: predict the default; switch to work first and move the crash; make the sink safe, and then show that a safe sink does not bring back lost readings.
+- Try this: predict the default; make the sink safe and see the readings stay lost; switch to work first and move the crash; then check that a safe sink does not bring back lost readings.
 - What changed: `describeDeliveryChange` gives the old and new lost, duplicate and total counts and the reason.
 - Limits of the model: as in `limits`.
 

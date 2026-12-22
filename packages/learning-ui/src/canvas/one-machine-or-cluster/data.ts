@@ -125,7 +125,7 @@ export const oneMachineOrCluster: SliderSpec = {
   tryThis: [
     "Leave the defaults. The query needs 40 GB: one machine takes 80 seconds and the cluster takes 88 seconds, so one machine is faster even though the table is 200 GB.",
     "Raise the share of columns read to 100 percent. The query now needs all 200 GB: one machine takes 400 seconds and the cluster 168 seconds. The size on disk did not change; what the query reads did.",
-    "Go back to 20 percent and raise the cluster from 4 to 16 machines. The cluster time goes from 88 seconds to 97 seconds, because each machine adds coordination time that the shorter reading does not repay.",
+    "Go back to 20 percent and raise the cluster from 4 to 16 machines. The cluster time goes from 88 seconds to 97 seconds, because this model assumes that each machine adds 2 seconds of coordination. That is an assumption, not a measurement.",
   ],
   limits:
     "This is a simple illustration with made-up speeds, not a measurement, and it gives no size at which a cluster is worth its cost. Real speeds depend on the disk, the query, the file layout and how data moves between machines. The model ignores memory limits, joins that move data between machines, and the cost of running a cluster. Measure your own query on your own machine before you decide.",

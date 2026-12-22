@@ -152,9 +152,9 @@ export const volumeCheckThreshold: SliderSpec = {
   barsTitle: "Rows on 24 March",
   tryThis: [
     "Set the tolerance to 0%. An alarm now fires on any day below the average, so 16, 18 and 20 March raise false alarms as well as the real problem.",
-    "Set the tolerance to 10%. The false alarms disappear and the missing batch is still caught. Every normal day sits within 10% of its average.",
+    "Set the tolerance to 10%. Within this 14-day window the false alarms disappear and the missing batch is still caught.",
     "Set the tolerance to 65%. The alarm line drops to 34.2 rows, below the 37 that arrived, so the missing batch passes the check.",
   ],
   limits:
-    "This is a simple illustration with one real problem in 14 days, so it cannot tell you the best tolerance for another dataset. A series with bigger normal swings, such as weekends or holidays, needs a wider tolerance or a comparison with the same weekday. The check also looks only at drops, so a large spike never raises an alarm here.",
+    "This is a simple illustration with one real problem in 14 days, so it cannot tell you the best tolerance for another dataset. Just before this window, on 9 March, one market was offline and the day fell 14% below its average, so a tolerance of 10% would alert on it. Chapter 11.5 uses 50% so that its tests stay stable, and 25% is a better value for your own runs. A series with bigger normal swings, such as weekends or holidays, needs a wider tolerance or a comparison with the same weekday. The check also looks only at drops, so a large spike never raises an alarm here.",
 };

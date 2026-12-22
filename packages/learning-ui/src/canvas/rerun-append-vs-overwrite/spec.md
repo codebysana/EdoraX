@@ -35,7 +35,7 @@ Three bars on one fixed scale (400 rows), so a bar's length compares across slid
 
 ## Copy
 - What this shows: the table after a job has run several times, in three write modes.
-- Try this: (1) 2 runs in append mode give 200 rows and 2,482.0 shekels, and replace gives 100 rows and 1,241.0; (2) 4 runs then switch to replace or merge returns 100 rows; (3) replace and merge agree here.
+- Try this: (1) 3 runs in append mode give 300 rows and 3,723.0 shekels, and replace gives 100 rows and 1,241.0; (2) 4 runs then switch to replace or merge returns 100 rows; (3) replace and merge agree here.
 - What changed: `describeRerunChange` names the new rows, duplicates and total and the old rows and total.
 - Limits of the model: as in `limits`.
 

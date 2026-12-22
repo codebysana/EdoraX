@@ -19,9 +19,9 @@ export const joinFanOut: TableStepsSpec = {
         { key: "price", label: "price", align: "right" },
       ],
       rows: [
-        { report_id: "r-000141", item: "I01 flour", price: 4.5 },
-        { report_id: "r-000142", item: "I02 rice", price: 8.0 },
-        { report_id: "r-000143", item: "I05 oil", price: 12.0 },
+        { report_id: "r-demo-1", item: "I01 flour", price: 4.5 },
+        { report_id: "r-demo-2", item: "I02 rice", price: 8.0 },
+        { report_id: "r-demo-3", item: "I05 oil", price: 12.0 },
       ],
     },
     {
@@ -46,12 +46,12 @@ export const joinFanOut: TableStepsSpec = {
         { key: "contact", label: "contact" },
       ],
       rows: [
-        { report_id: "r-000141", price: 4.5, contact: "Rana" },
-        { report_id: "r-000141", price: 4.5, contact: "Fadi" },
-        { report_id: "r-000142", price: 8.0, contact: "Rana" },
-        { report_id: "r-000142", price: 8.0, contact: "Fadi" },
-        { report_id: "r-000143", price: 12.0, contact: "Rana" },
-        { report_id: "r-000143", price: 12.0, contact: "Fadi" },
+        { report_id: "r-demo-1", price: 4.5, contact: "Rana" },
+        { report_id: "r-demo-1", price: 4.5, contact: "Fadi" },
+        { report_id: "r-demo-2", price: 8.0, contact: "Rana" },
+        { report_id: "r-demo-2", price: 8.0, contact: "Fadi" },
+        { report_id: "r-demo-3", price: 12.0, contact: "Rana" },
+        { report_id: "r-demo-3", price: 12.0, contact: "Fadi" },
       ],
     },
     {

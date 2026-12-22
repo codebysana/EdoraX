@@ -75,7 +75,7 @@ export const modellingRoundSteps: StateMachineSpec = {
     {
       state: "facts",
       title: "Check the facts at the new grain",
-      note: "Bottles ordered is true for every row. Bottles delivered is 0 for a failed line, and so is the amount charged. Every fact is still true at the new grain, and the dimensions need only a driver assigned instead of a driver who drove.",
+      note: "Bottles ordered is true for every row. Bottles delivered is 0 for a failed line, and so is the amount charged. Empties collected is true for a stop, not for an order line, so it moves to a separate stop-level fact table. The dimensions need only a driver assigned instead of a driver who drove.",
       chips: ["bottles ordered", "bottles delivered: 0 if failed"],
     },
     {

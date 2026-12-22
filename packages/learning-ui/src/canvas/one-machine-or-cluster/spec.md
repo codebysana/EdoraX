@@ -49,7 +49,7 @@ Minimum (10 GB, 5 percent, 2 machines): needed 0.5 GB, one machine 1 s, cluster 
 Native range inputs with labels and values; the summary is read to screen readers; good tone has a text value next to it.
 
 ## Acceptance criteria
-- [x] The claim is testable: the 10.4 quizzes and 10.5 ask which choice is faster on a new case.
+- [x] The claim is testable: the 10.4 quiz asks for a decision from a measured time, a deadline and a memory figure; 10.5 applies the COST idea to a new case.
 - [x] The model is tested in `frontend/tests/unit/canvas/one-machine-or-cluster.test.ts`.
 - [x] Predict before (10.4 predict), transfer after (10.4 quiz).
 - [x] Reader fallback in prose.

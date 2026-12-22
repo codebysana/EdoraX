@@ -11,7 +11,7 @@ export const cteSteps: TableStepsSpec = {
   title: "A long query, read as named steps",
   purpose: "Step through a query written as named steps and watch the row count change at each one.",
   summary:
-    "Ten price reports go in. The step called good drops two bad rows and leaves 8. The step called basket keeps the three basket items and leaves 6. The step called day_total adds up per market and day and leaves 3 rows: 33.0 for M02 on 4 March, and 25.5 and 7.5 for M04. The two M04 totals hold only 2 and 1 items, so they are not full baskets. Checking the row count at every step finds this.",
+    "Ten price reports go in. The step called good drops two bad rows and leaves 8. The step called basket keeps the three basket items and leaves 6. The step called day_total adds up per market and day and leaves 3 rows: 33.0 for M02 on 4 March, and 25.5 and 7.5 for M04. The two M04 totals hold only 2 and 1 items, so they are not full baskets. The row counts show what each step dropped; the items column, compared with 3, shows which totals are incomplete.",
   tables: [
     {
       id: "reports",
@@ -153,7 +153,7 @@ export const cteSteps: TableStepsSpec = {
     },
     {
       title: "Check every step by its row count",
-      note: "Because each step has a name, you can look at its result and its count alone: 10, 8, 6, 3. When a total looks wrong, find the first step whose count you cannot explain. In this example every count has a reason.",
+      note: "Because each step has a name, you can look at its result and its count alone: 10, 8, 6, 3. Every count here has a reason, yet two totals are incomplete. Check both: rows between steps, and items per group against 3.",
       views: [{ table: "counts", highlight: [0, 1, 2], tone: "good" }],
       chips: ["10 to 8 to 6 to 3"],
       tone: "good",

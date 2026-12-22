@@ -14,7 +14,7 @@ Toy rule (a simple illustration, never a measurement):
 - Pages with a full scan = rows / 100.
 - Break-even share = (rows / 100 - log2(rows)) / (rows / 10).
 
-The factor was chosen to agree in direction with a measurement of chapter 3.5's `scripts/index_experiment.py` (SQLite, 200,000 rows): the query that needs 1 percent of the rows became about 15 to 20 times faster with the index, and the query that needs 12.5 percent gained little or nothing.
+The factor was chosen to agree in direction with a measurement of chapter 3.5's `scripts/index_experiment.py` (SQLite, 200,000 rows): the query that needs 1 percent of the rows became about 15 to 20 times faster with the index, and the query that needs 12.5 percent gained far less, from nothing to about four times. The rule is a teaching simplification, not a fit.
 
 Inputs: rows in the table, in thousands (10 to 1,000, step 10, default 200); share of rows matching, in percent (0.1 to 100, step 0.1, default 1).
 

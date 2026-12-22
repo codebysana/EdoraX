@@ -11,7 +11,7 @@ renderer: table-steps (HTML tables, shared stepper controls)
 # Canvas spec: A long query, read as named steps
 
 ## Teaching claim
-A long query becomes readable when each step has a name: drop the bad rows, keep the basket items, add up per market and day. Each named step has a small result you can check, and the row count changes at every step (10, 8, 6, 3). When a total looks wrong, you find the first step whose count you cannot explain.
+A long query becomes readable when each step has a name: drop the bad rows, keep the basket items, add up per market and day. Each named step has a small result you can check, and the row count changes at every step (10, 8, 6, 3). Row counts explain what each step dropped; the items count per group, compared with 3, shows whether a total is complete.
 
 ## Why a canvas
 A reader cannot see the row count inside a nested query. Stepping through the same query as named steps, with the rows that leave each step struck through, lets the learner predict the next count and see where a trustworthy-looking total (25.5 for M04) is not a full basket.

@@ -11,7 +11,7 @@ renderer: factor (weighted sum, shared weight controls)
 # Canvas spec: Which design fits which job?
 
 ## Teaching claim
-The app's normalised tables win for fast single-record changes and no repeated data; a star schema wins for simple, fast reporting and history. Which one comes out ahead depends on the weight you give each need, and the winner flips when the weight on report queries goes up.
+The app's normalised tables win for fast single-record changes and no repeated data; a star schema wins for simple, fast reporting, and for history when its dimensions keep dated rows (type 2). Which one comes out ahead depends on the weight you give each need, and the winner flips when the weight on report queries goes up.
 
 ## Why a canvas
 "It depends on the job" is easy to say and hard to feel. Changing one weight and watching the leader flip shows that the answer comes from the need, not from the design.

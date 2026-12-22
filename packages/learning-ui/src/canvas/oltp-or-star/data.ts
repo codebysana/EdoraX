@@ -10,7 +10,7 @@ export const oltpOrStar: FactorSpec = {
   title: "Which design fits which job?",
   purpose: "Change how much each need matters and see when the app's normalised tables or a star schema comes out ahead.",
   whatThisShows:
-    "Each design has a score from 1 to 5 on four needs. Each score is multiplied by how much that need matters, and the results are added up. The normalised app schema stores each fact once and changes one row fast. The star schema is shaped for reports and keeps history.",
+    "Each design has a score from 1 to 5 on four needs. Each score is multiplied by how much that need matters, and the results are added up. The normalised app schema stores each fact once and changes one row fast. The star schema is shaped for reports. Its history score assumes dated rows, called type 2, because the star shape alone keeps no history.",
   options: [
     { id: "normalised", name: "Normalised app schema" },
     { id: "star", name: "Star schema" },

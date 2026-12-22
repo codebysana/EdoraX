@@ -41,7 +41,7 @@ export const pipelineDagRetry: StateMachineSpec = {
       tone: "warn",
       outcome: "timeout",
       title: "land fails once with a timeout",
-      note: "land reads the upload folder, and the disk is busy, so the read times out. A timeout is a temporary problem: it may not happen again. The runner writes a retry line in the log and waits 1 second.",
+      note: "land reads the upload folder, and the disk is busy, so the read times out. A timeout is a temporary problem: it may not happen again. Here land is written to report it as temporary, so the runner writes a retry line in the log and waits 1 second.",
       chips: ["status: retry", "attempt 1 of 3"],
     },
     {
@@ -107,5 +107,5 @@ export const pipelineDagRetry: StateMachineSpec = {
     "Find a task with two arrows pointing at it. Why does dbt_build start later than extract_registry finishes?",
   ],
   limits:
-    "This is one run for one date, drawn as six boxes. Real schedulers can run independent tasks at the same time and keep a history of every run, which the picture leaves out. The wait of 1 second and the three attempts are the defaults of the small runner in chapter 9.4; Airflow and Dagster use their own settings.",
+    "This is one run for one date, drawn as six boxes. Real schedulers can run independent tasks at the same time and keep a history of every run, which the picture leaves out. The wait of 1 second and the three attempts are the defaults of the small runner in chapter 9.4. The runner in that chapter treats only a locked warehouse as temporary, so retrying a disk timeout needs one more line in land. Airflow and Dagster use their own settings.",
 };

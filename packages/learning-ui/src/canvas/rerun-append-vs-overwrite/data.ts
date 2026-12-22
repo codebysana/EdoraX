@@ -115,7 +115,7 @@ export const rerunAppendVsOverwrite: SliderSpec = {
   describeChange: describeRerunChange,
   barsTitle: "Rows for 4 March after this many runs",
   tryThis: [
-    "Leave the runs at 2 and the write mode on 0 (append). The table holds 200 rows, 100 of them duplicates, and the day's total price is 2,482.0 shekels. Switch the write mode to 1 (replace): 100 rows, no duplicates, 1,241.0 shekels.",
+    "Set the runs to 3 and leave the write mode on 0 (append). The table holds 300 rows, 200 of them duplicates, and the day's total price is 3,723.0 shekels. Switch the write mode to 1 (replace): 100 rows, no duplicates, 1,241.0 shekels.",
     "Set the runs to 4, then switch the write mode to 1 (replace) or 2 (merge). The table drops from 400 rows to 100, with no duplicates, and the total returns to 1,241.0. The result is the same however many times the job runs.",
     "Switch between 1 and 2 with 3 runs. Nothing changes, because here the job writes the whole day each time. The two differ when a rerun brings only some of a day's rows, which this model does not show.",
   ],

@@ -8,9 +8,9 @@ import type { FactorSpec } from "../renderers/factor/types";
 export const designRoundChoice: FactorSpec = {
   kind: "factor",
   title: "Daily, hourly or streaming: what matters most?",
-  purpose: "See how the weight you give fresh data, cost and the team's skills changes which way of running a pipeline comes out ahead.",
+  purpose: "See how a preference for fresh data, low cost or easy running tips the choice between three ways of running a pipeline.",
   whatThisShows:
-    "Each way of running the pipeline has a score from 1 to 5 on three criteria. Each score is multiplied by how much that criterion matters, and the results are added up. Change one weight, and every total that uses it moves.",
+    "Each way of running the pipeline has a score from 1 to 5 on three criteria. Each score is multiplied by how much that criterion matters, and the results are added up. Change one weight, and every total that uses it moves. Weights only compare preferences. A hard need for fresh data removes the options that cannot meet it, before any scoring.",
   options: [
     { id: "daily", name: "Daily batch" },
     { id: "hourly", name: "Hourly micro-batch" },

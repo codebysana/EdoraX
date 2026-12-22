@@ -17,11 +17,11 @@ Each test points only at the rows that break its own rule. A row that breaks no 
 The bad rows stay fixed while the learner chooses which tests exist. The learner can see which test catches which rows, that one test catches nothing here, and that two wrong prices survive every test.
 
 ## Model
-`testOutcome` in `data.ts`. Fixed bad rows (20): 10 duplicated report_id rows, 4 rows with no market, 4 flour prices typed as 80.0 and 2 typed as 9.0. The shop price was 8.0.
+`testOutcome` in `data.ts`. Fixed bad rows (20): 10 duplicated report_id rows, 4 rows with an unknown market code, 4 flour prices typed as 80.0 and 2 typed as 9.0. The shop price was 8.0.
 
 Inputs are four on or off tests: `unique` on report_id (default on), `relationships` to dim_market (on), price above 0 (on), flour price between 4 and 20 (off).
 
-- `unique` points at the 10 duplicates, `relationships` at the 4 rows with no market, the range test at the 4 prices of 80.0;
+- `unique` points at the 10 duplicates, `relationships` at the 4 rows with an unknown market code, the range test at the 4 prices of 80.0;
 - price above 0 points at nothing, and no test points at the 2 prices of 9.0.
 
 | Tests on | Failing | Flagged | Missed |

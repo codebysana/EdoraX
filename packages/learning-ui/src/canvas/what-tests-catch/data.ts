@@ -126,7 +126,7 @@ export const whatTestsCatch: SliderSpec = {
   title: "Which test catches which bad row",
   purpose: "Turn tests on and off and see which of the 20 bad rows each one points at.",
   intro:
-    "In this example the fact table holds 20 bad rows: 10 duplicated report_id rows, 4 rows with no market, 4 flour prices typed as 80.0 and 2 typed as 9.0. The shop price was 8.0. Three tests exist at the start. Predict how many bad rows they point at, then turn tests on and off.",
+    "In this example the fact table holds 20 bad rows: 10 duplicated report_id rows, 4 rows with an unknown market code, 4 flour prices typed as 80.0 and 2 typed as 9.0. The shop price was 8.0. Three tests exist at the start. Predict how many bad rows they point at, then turn tests on and off.",
   inputs: [
     { id: "unique", label: "unique on report_id, 1 = on", min: 0, max: 1, step: 1, default: 1, unit: "" },
     { id: "relationships", label: "relationships test, 1 = on", min: 0, max: 1, step: 1, default: 1, unit: "" },

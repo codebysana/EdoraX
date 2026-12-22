@@ -2,14 +2,14 @@ import type { SliderResult, SliderSpec, SliderValues } from "../renderers/slider
 
 // Course: data-engineering (course 15), chapter 3.4 "Query plans and indexes".
 // A toy cost rule counts pages read. With an index, the engine pays log2(rows)
-// pages to find the first match and 3 pages for each matching row. With a full
+// pages to find the first match and one page for every ten matching rows. With a full
 // scan it reads every page, and 100 rows fit on a page. The rule is an
 // illustration, not a measurement of any real engine. See spec.md.
 
 /** Rows that fit on one page in the toy rule. */
 export const ROWS_PER_PAGE = 100;
-/** Pages read for each matching row when the index points at it. */
-export const PAGES_PER_MATCH = 3;
+/** Pages read for each matching row when the index points at it: one page serves ten matches. */
+export const PAGES_PER_MATCH = 0.1;
 
 export type IndexInputs = {
   /** Rows in the table, in thousands. */
@@ -21,13 +21,13 @@ export type IndexInputs = {
 function inputsFrom(values: SliderValues): IndexInputs {
   const num = (v: unknown, fallback: number, min: number, max: number) =>
     typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
-  return { thousands: num(values.thousands, 200, 10, 1000), percent: num(values.percent, 0.1, 0.1, 100) };
+  return { thousands: num(values.thousands, 200, 10, 1000), percent: num(values.percent, 1, 0.1, 100) };
 }
 
 export const rowsIn = (thousands: number) => thousands * 1000;
 export const matchingRows = (thousands: number, percent: number) => Math.round((rowsIn(thousands) * percent) / 100);
 
-/** Pages read with the index: log2(rows) to find the first row, then 3 pages per matching row. */
+/** Pages read with the index: log2(rows) to find the first row, then one page per ten matching rows. */
 export function indexPages(thousands: number, percent: number): number {
   return Math.log2(rowsIn(thousands)) + PAGES_PER_MATCH * matchingRows(thousands, percent);
 }
@@ -70,7 +70,7 @@ export function computeIndexOrScan(values: SliderValues): SliderResult {
       {
         label: "Cheaper plan",
         value: winner === "index" ? "Index" : winner === "scan" ? "Full scan" : "Same",
-        detail: winner === "same" ? "equal pages" : `by ${pages(gap)} pages; break-even near ${breakEven.toFixed(2)}%`,
+        detail: winner === "same" ? "equal pages" : `by ${pages(gap)} pages; break-even near ${breakEven.toFixed(1)}%`,
       },
     ],
     bars: [
@@ -101,7 +101,7 @@ export function describeIndexChange(before: SliderValues, after: SliderValues): 
   const word = (c: Cheaper) => (c === "index" ? "the index" : c === "scan" ? "the full scan" : "neither plan");
   if (now === "same") return `${changed}: both plans now read ${scan} pages, so neither is cheaper.`;
   if (was !== now) {
-    return `${changed}: the index now reads ${idx} pages and the full scan ${scan}, so ${word(now)} is cheaper instead of ${word(was)}. The break-even point of this rule is near ${breakEvenPercent(b.thousands).toFixed(2)}%.`;
+    return `${changed}: the index now reads ${idx} pages and the full scan ${scan}, so ${word(now)} is cheaper instead of ${word(was)}. The break-even point of this rule is near ${breakEvenPercent(b.thousands).toFixed(1)}%.`;
   }
   return `${changed}: the index reads ${idx} pages and the full scan ${scan}. ${word(now)[0]!.toUpperCase()}${word(now).slice(1)} is still the cheaper plan.`;
 }
@@ -111,18 +111,18 @@ export const indexOrScan: SliderSpec = {
   title: "When does an index beat a full scan?",
   purpose: "Change the size of the table and the share of rows a query picks, and compare the pages read by an index and by a full scan under a simple rule.",
   intro:
-    "A table has 200,000 rows and a query picks 0.1 percent of them. The toy rule: with an index the engine reads log2(rows) pages plus 3 pages for each matching row. A full scan reads rows divided by 100 pages. Predict the cheaper plan when the query picks 12.5 percent of the rows, one market in eight.",
+    "A table has 200,000 rows and a query picks 1 percent of them. The toy rule: with an index the engine reads log2(rows) pages plus 1 page for every 10 matching rows. A full scan reads rows divided by 100 pages. Predict the cheaper plan when the query picks 12.5 percent of the rows, one market in eight.",
   inputs: [
     { id: "thousands", label: "Rows in the table", min: 10, max: 1000, step: 10, default: 200, unit: "thousand" },
-    { id: "percent", label: "Share of rows matching", min: 0.1, max: 100, step: 0.1, default: 0.1, unit: "%" },
+    { id: "percent", label: "Share of rows matching", min: 0.1, max: 100, step: 0.1, default: 1, unit: "%" },
   ],
   compute: computeIndexOrScan,
   describeChange: describeIndexChange,
   barsTitle: "Pages read",
   tryThis: [
-    "Raise the share of matching rows to 12.5 percent, one market in eight. The index reads about 75,018 pages and the full scan reads 2,000, so the full scan is cheaper.",
-    "Set the share to 0.3 percent, then 0.4 percent. The cheaper plan flips from the index to the full scan near 0.33 percent, the break-even point of this rule.",
-    "Keep the share at 0.1 percent and raise the table to 1,000 thousand rows. The index still wins, and by more pages, because the scan grows with the table and the index grows only with the matches.",
+    "Raise the share of matching rows to 12.5 percent, one market in eight. The index reads about 2,518 pages and the full scan reads 2,000, so the full scan is cheaper.",
+    "Set the share to 9 percent, then 11 percent. The cheaper plan flips from the index to the full scan near 9.9 percent, the break-even point of this rule.",
+    "Keep the share at 1 percent and raise the table to 1,000 thousand rows. The index still wins, and by more pages, because the scan grows with the table and the index grows only with the matches.",
   ],
   limits:
     "This is a simple illustration: the numbers come from a toy rule, not from a measurement of any engine. Real engines also use caches, read pages in order, and estimate how many rows match before they choose a plan, so the real break-even point is different and has to be measured on your own data.",

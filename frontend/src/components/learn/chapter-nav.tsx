@@ -25,6 +25,7 @@ type ChapterNavProps = {
   nextHref?: string;
   nextTitle?: string;
   reflectionPending?: boolean;
+  reflectionGaps?: { checklistItems: number; learningLogAnswers: number };
   courseCompleted: number;
   courseTotal: number;
   recap?: { checks: string; open: string; next: string };
@@ -191,6 +192,7 @@ export function ChapterNav({
   nextHref,
   nextTitle,
   reflectionPending,
+  reflectionGaps,
   courseCompleted,
   courseTotal,
   recap,
@@ -217,6 +219,7 @@ export function ChapterNav({
             nextHref={nextHref}
             nextTitle={nextTitle}
             reflectionPending={reflectionPending}
+            reflectionGaps={reflectionGaps}
             courseCompleted={courseCompleted}
             courseTotal={courseTotal}
             recap={recap}

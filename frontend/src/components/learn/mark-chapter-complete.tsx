@@ -14,6 +14,7 @@ import { playFeedback } from "@/lib/sound-feedback";
 import { toast } from "@/components/ui/app-toast";
 import { useMascot } from "@/lib/engagement/use-mascot";
 import { useHydrated } from "@/lib/use-browser-storage";
+import { describeReflectionGaps } from "@/components/learn/reflection-gaps";
 
 const MODAL_OPEN_DELAY_MS = 200;
 
@@ -28,6 +29,7 @@ export function ChapterCompletionStrip(props: {
   nextHref?: string;
   nextTitle?: string;
   reflectionPending?: boolean;
+  reflectionGaps?: { checklistItems: number; learningLogAnswers: number };
   courseCompleted: number;
   courseTotal: number;
   recap?: { checks: string; open: string; next: string };
@@ -48,6 +50,7 @@ function ChapterCompletionMoment({
   nextHref,
   nextTitle,
   reflectionPending = false,
+  reflectionGaps,
   courseCompleted,
   courseTotal,
   recap,
@@ -62,6 +65,7 @@ function ChapterCompletionMoment({
   nextHref?: string;
   nextTitle?: string;
   reflectionPending?: boolean;
+  reflectionGaps?: { checklistItems: number; learningLogAnswers: number };
   courseCompleted: number;
   courseTotal: number;
   recap?: { checks: string; open: string; next: string };
@@ -151,7 +155,10 @@ function ChapterCompletionMoment({
   if (isComplete) {
     statusLine = "Chapter complete. Your progress is saved.";
   } else if (reflectionPending) {
-    statusLine = "Complete the checklist and learning log when you are ready.";
+    const gapText = describeReflectionGaps(reflectionGaps);
+    statusLine = gapText
+      ? `Still to do above: ${gapText}. When they are done, this chapter can be marked complete.`
+      : "Complete the checklist and learning log when you are ready.";
   } else if (canMarkComplete) {
     if (!hasCheckpoints) {
       statusLine = "Mark this chapter complete when you have finished reading.";
@@ -200,7 +207,7 @@ function ChapterCompletionMoment({
             </span>
           ) : reflectionPending ? (
             <span className="inline-flex h-10 w-full min-w-44 items-center justify-center rounded-lg border border-border bg-muted px-4 text-sm font-medium text-muted-foreground sm:w-auto">
-              Complete your reflection
+              {describeReflectionGaps(reflectionGaps) ? "Finish the checklist and log above" : "Complete your reflection"}
             </span>
           ) : canMarkComplete ? (
             <Button

@@ -3,11 +3,16 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   axisTicks,
+  bendTrack,
+  bendyCurve,
   bestLine,
   bestSplitError,
   correlation,
+  deviation,
   dragPoints,
   dragValues,
+  drawScore,
+  groupsNow,
   handleRange,
   isDone,
   isOut,
@@ -15,9 +20,13 @@ import {
   lineError,
   lineOf,
   mean,
+  MAX_DRAWS,
+  MAX_TRIES,
   median,
   missSquare,
   movePlot,
+  percentTicks,
+  pileUp,
   plotDataSchema,
   plotFrame,
   plotRange,
@@ -30,6 +39,7 @@ import {
   startPlot,
   stepPlot,
   tickText,
+  usualMiss,
   type PlotData,
   type PlotState,
   type Point,
@@ -77,11 +87,45 @@ const swingRaw = {
 const togetherRaw = { ...base, drag: { label: "House G", from: [1400, 205000], follow: ["correlation"] }, say: "{correlation}, not {without}" };
 const cutRaw = { ...base, cut: { at: 900 }, say: "{x}: {left} and {right}, {error}" };
 
+const spreadRaw = {
+  title: "Two streets",
+  limits: "Ten made-up houses.",
+  x: { label: "Two streets" },
+  y: { label: "Price", max: 400 },
+  spread: { groups: [{ label: "Street A", values: [190, 195, 200, 205, 210] }, { label: "Street B", values: [190, 195, 200, 205, 210] }] },
+  say: "{mean}: {first} and {second}",
+};
+const triesRaw = {
+  ...valleyRaw,
+  x: { label: "Slope", min: 80, max: 220 },
+  valley: { points: valleyRaw.valley.points, start: -14.615, at: 100, tries: true },
+  say: "{x} gives {error}",
+  done: "{x} is near the bottom",
+};
+const KNOWN: Point[] = [700, 800, 950, 1050, 1200, 1300, 1450, 1550, 1700, 1800, 1950, 2100].map((x, i) => [x, [112, 98, 152, 138, 196, 168, 231, 205, 262, 241, 318, 292][i] * 1000]);
+const FRESH: Point[] = [[850, 118000], [1120, 164000], [1400, 190000], [1620, 246000], [1880, 281000]];
+const bendRaw = { ...base, y: { label: "Price", max: 400000 }, points: KNOWN, bend: { fresh: FRESH, max: 11 }, say: "{columns}: {known} and {fresh}" };
+const MISSES = Array.from({ length: 40 }, (_, i) => 10 + i * 6);
+const drawRaw = { title: "Draws", limits: "Forty made-up houses.", x: { label: "Miss", min: 0, max: 260 }, y: { label: "Draws" }, draw: { misses: MISSES, size: 10 }, say: "{count}: {score}, {low} to {high}" };
+const percentRaw = {
+  ...base,
+  y: { label: "Price", min: 80000, max: 2500000 },
+  points: [[800, 105000], [1200, 178000], [2100, 1900000]],
+  percent: { size: 25 },
+  say: "{small} to {large}",
+  done: "All the same.",
+};
+
 const line = plotDataSchema.parse(lineRaw);
 const drag = plotDataSchema.parse(dragRaw);
 const valley = plotDataSchema.parse(valleyRaw);
 const swing = plotDataSchema.parse(swingRaw);
 const together = plotDataSchema.parse(togetherRaw);
+const spread = plotDataSchema.parse(spreadRaw);
+const tries = plotDataSchema.parse(triesRaw);
+const bend = plotDataSchema.parse(bendRaw);
+const draw = plotDataSchema.parse(drawRaw);
+const percent = plotDataSchema.parse(percentRaw);
 const cut = plotDataSchema.parse(cutRaw);
 
 const problems = (raw: unknown) => {
@@ -229,11 +273,109 @@ describe("plot: a cut", () => {
   });
 });
 
+describe("plot: a group pulled apart", () => {
+  it("goes from a spread of 7.1 to 70.7 while the average stays at 200", () => {
+    expect(plotSentence(spread, startPlot(spread))).toBe("200: 7.1 and 7.1");
+    const s = movePlot(spread, startPlot(spread), "a", 300);
+    expect(groupsNow(spread, s)[1]).toEqual([100, 150, 200, 250, 300]);
+    expect(plotSentence(spread, s)).toBe("200: 7.1 and 70.7");
+    expect(deviation([1, 1, 1])).toBe(0);
+  });
+
+  it("keeps every dot inside the axes", () => {
+    for (const to of [-1e9, 1e9]) {
+      const all = groupsNow(spread, movePlot(spread, startPlot(spread), "a", to))[1];
+      expect(Math.min(...all)).toBeGreaterThanOrEqual(0);
+      expect(Math.max(...all)).toBeLessThanOrEqual(400);
+    }
+  });
+});
+
+describe("plot: tries that make a valley", () => {
+  it("gives the course's errors for slopes of 100, 140, 157, 180 and 200", () => {
+    let s = startPlot(tries);
+    expect(plotSentence(tries, s)).toMatch(/press Try it/);
+    const errors = [100, 140, 157, 180, 200].map((slope) => {
+      s = stepPlot(tries, movePlot(tries, s, "a", slope));
+      return lineError(tries.valley!.points, s.trail[s.trail.length - 1], tries.valley!.start);
+    });
+    expect(errors.map((e) => Math.round(e * 10) / 10)).toEqual([6735.9, 642, 25.7, 1065.5, 3721.2]);
+    expect(s.trail).toEqual([100, 140, 157, 180, 200]);
+    expect(isDone(tries, s)).toBe(false);
+  });
+
+  it("is done near the bottom, says the last try and keeps a few of them", () => {
+    let s = stepPlot(tries, movePlot(tries, startPlot(tries), "a", 158));
+    expect(plotSentence(tries, s)).toBe("158 is near the bottom");
+    // Moving the ball alone changes nothing until the next try.
+    s = movePlot(tries, s, "a", 90);
+    expect(plotSentence(tries, s)).toBe("158 is near the bottom");
+    for (let i = 0; i < 30; i += 1) s = stepPlot(tries, s);
+    expect(s.trail).toHaveLength(MAX_TRIES);
+  });
+});
+
+describe("plot: a curve that bends", () => {
+  it("matches numpy: 18,730 and 7,189 with one column, 0 and 116,146 with eleven", () => {
+    expect(plotSentence(bend, startPlot(bend))).toBe("1: 18,730 and 7,189");
+    expect(plotSentence(bend, movePlot(bend, startPlot(bend), "a", 7))).toBe("7: 13,024 and 7,204");
+    expect(plotSentence(bend, movePlot(bend, startPlot(bend), "a", 99))).toBe("11: 0 and 116,146");
+    expect(usualMiss(KNOWN, bendyCurve(KNOWN, 11))).toBeLessThan(0.01);
+  });
+
+  it("is the best line with one column", () => {
+    const best = bestLine(HOUSES);
+    expect(bendyCurve(HOUSES, 1)(1234)).toBeCloseTo(best.slope * 1234 + best.start, 4);
+  });
+
+  it("moves its ring in whole columns", () => {
+    const track = bendTrack(plotFrame(bend, false, 343, 290), 11);
+    expect(track.at(track.y(4))).toBeCloseTo(4);
+    expect(movePlot(bend, startPlot(bend), "a", 4.4).a).toBe(4);
+    expect(keyStep(bend)).toBe(1);
+  });
+});
+
+describe("plot: the same score drawn again", () => {
+  it("gives every learner the same draws, all different and all possible", () => {
+    const scores = Array.from({ length: MAX_DRAWS }, (_, n) => drawScore(MISSES, 10, n));
+    expect(scores).toEqual(Array.from({ length: MAX_DRAWS }, (_, n) => drawScore(MISSES, 10, n)));
+    expect(new Set(scores).size).toBeGreaterThan(20);
+    expect(Math.min(...scores)).toBeGreaterThanOrEqual(mean(MISSES.slice(0, 10)));
+    expect(Math.max(...scores)).toBeLessThanOrEqual(mean(MISSES.slice(-10)));
+    // No case is picked twice in one draw, so a draw of all but one is close to the full average.
+    expect(drawScore([1, 1, 1, 1, 100], 4, 3)).toBeLessThanOrEqual(25.75);
+    expect(mean(scores)).toBeGreaterThan(mean(MISSES) - 12);
+    expect(mean(scores)).toBeLessThan(mean(MISSES) + 12);
+  });
+
+  it("says the last score and the range, and piles up scores that are alike", () => {
+    expect(plotSentence(draw, startPlot(draw))).toBe("Each draw picks 10 of 40 at random and gives one score.");
+    expect(plotSentence(draw, steps(draw, 3))).toMatch(/^3: [\d.]+, [\d.]+ to [\d.]+$/);
+    expect(pileUp([10, 11, 40, 9], 11)).toEqual([0, 1, 0, 2]);
+  });
+});
+
+describe("plot: an axis in percent", () => {
+  it("gives every bar the same height only on the percent axis", () => {
+    const heights = (big: boolean) => {
+      const f = plotFrame(percent, big, 343, 290);
+      return percent.points!.map((p) => f.py(p[1]) - f.py(p[1] * 1.25));
+    };
+    expect(heights(false)[2]).toBeGreaterThan(heights(false)[0] * 15);
+    for (const h of heights(true)) expect(h).toBeCloseTo(heights(true)[0], 6);
+    expect(plotSentence(percent, startPlot(percent))).toBe("26,250 to 475,000");
+    expect(plotSentence(percent, startPlot(percent, true))).toBe("All the same.");
+    expect(percentTicks(80000, 2500000)).toEqual([100000, 200000, 500000, 1000000, 2000000]);
+  });
+});
+
 describe("plot: every handle", () => {
   it("stays in range at both ends and gives finite words", () => {
-    for (const data of [line, drag, swing, together, valley, cut]) {
+    for (const data of [line, drag, swing, together, valley, cut, spread, tries, bend]) {
       const [lo, hi] = handleRange(data);
-      expect(keyStep(data)).toBeLessThan((hi - lo) / 40);
+      // A curve is made from whole columns, so its steps cannot be smaller.
+      if (!data.bend) expect(keyStep(data)).toBeLessThan((hi - lo) / 40);
       for (const to of [lo, hi, -1e12, 1e12]) {
         const s = movePlot(data, startPlot(data), "a", to);
         expect(s.a).toBeGreaterThanOrEqual(lo);
@@ -272,10 +414,20 @@ describe("plot: checks", () => {
     expect(problems({ ...dragRaw, say: "{slope}" })[0]).toMatch(/unknown name \{slope\}/);
     expect(problems({ ...swingRaw, points: [[1000, 1], [1000, 2]] })[0]).toMatch(/every x is the same/);
     expect(problems({ ...togetherRaw, points: [[1000, 5], [1200, 5]] })[0]).toMatch(/every y is the same/);
+    const other = { label: "Street B", values: [100, 200, 330] };
+    expect(problems({ ...spreadRaw, spread: { groups: [spreadRaw.spread.groups[0], other] } })[0]).toMatch(/same average/);
+    expect(problems({ ...spreadRaw, spread: { groups: [other, { label: "B", values: [210, 210, 210] }] } }).join()).toMatch(/values that differ/);
+    expect(problems({ ...triesRaw, valley: { ...triesRaw.valley, tangent: true } })[0]).toMatch(/leave out tangent and step/);
+    expect(problems({ ...bendRaw, points: KNOWN.slice(0, 5) })[0]).toMatch(/bend.max 11 needs more than 11 dots/);
+    expect(problems({ ...drawRaw, x: { label: "Miss", min: 0, max: 100 } })[0]).toMatch(/x must hold every draw/);
+    expect(problems({ ...drawRaw, draw: { misses: MISSES.slice(0, 10), size: 10 } })[0]).toMatch(/smaller than/);
+    expect(problems({ ...percentRaw, y: { label: "Price", min: 0, max: 2500000 } })[0]).toMatch(/above 0/);
+    expect(problems({ ...percentRaw, y: { label: "Price", min: 80000, max: 2000000 } })[0]).toMatch(/too low for a bar/);
+    expect(problems({ ...lineRaw, x: { label: "Area" } }).join()).toMatch(/x.max is missing/);
     expect(problems({ ...cutRaw, cut: { at: 700 } })[0]).toMatch(/no dots/);
     expect(problems({ ...valleyRaw, done: undefined })[0]).toMatch(/needs done/);
     expect(problems({ ...valleyRaw, x: { label: "Slope", min: -20, max: 100 } }).join()).toMatch(/lowest place/);
-    expect(problems({ ...lineRaw, points: Array.from({ length: 9 }, (_, i) => [700 + i, 1]) })).not.toEqual([]);
+    expect(problems({ ...lineRaw, points: Array.from({ length: 13 }, (_, i) => [700 + i, 1]) })).not.toEqual([]);
   });
 });
 
@@ -287,6 +439,13 @@ describe("plot: the picture", () => {
     expect(html[2]).toContain(">Step<");
     expect(html[2]).toContain("Big steps");
     for (const h of html) expect(h).toContain("made-up houses.");
+  });
+
+  it("renders the newer kinds with one ring each, or only a button", () => {
+    const html = [spread, tries, bend, draw, percent].map((d) => renderToString(createElement(Plot, d)));
+    expect(html.map((h) => h.match(/role="slider"/g)?.length ?? 0)).toEqual([1, 1, 1, 0, 0]);
+    for (const [i, name] of [[1, "Try it"], [3, "Draw"], [4, "Count in percent"]] as const) expect(html[i]).toContain(`>${name}<`);
+    for (const h of html) expect(h).not.toMatch(/NaN|Infinity|undefined/);
   });
 
   it("names both lines, and shows the scale only with a correlation", () => {

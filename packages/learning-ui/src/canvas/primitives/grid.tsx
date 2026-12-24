@@ -5,6 +5,9 @@ import { cn } from "../../lib/utils";
 import { BeatButton, BeatFrame } from "./beat-frame";
 import { FOCUS_RING } from "./tones";
 import {
+  addSentence,
+  addedRow,
+  addedSum,
   cellText,
   everyColumn,
   gridKind,
@@ -21,6 +24,7 @@ import {
   showSentence,
   squaresBetween,
   sumText,
+  tapAdd,
   weightsSentence,
   type GridData,
   type Place,
@@ -28,11 +32,12 @@ import {
 
 // A table of numbers the learner taps: a row, a column or a cell to read it, a
 // column to multiply it by its weight and add it, a row to do that sum for the
-// whole row, or a square to paint a picture. The table itself is the control. See grid.spec.md.
+// whole row, a number to make it larger, or a square to paint a picture. The table itself is the control. See grid.spec.md.
 
 export function Grid(data: GridData) {
   const kind = gridKind(data);
   if (kind === "paint") return <PaintGrid data={data} />;
+  if (data.weights?.add) return <AddGrid data={data} />;
   if (kind === "weights") return data.rows!.length > 1 ? <RowsGrid data={data} /> : <WeightsGrid data={data} />;
   return <ShowGrid data={data} />;
 }
@@ -212,6 +217,94 @@ function WeightsGrid({ data }: { data: GridData }) {
       </table>
       <p className="mt-3 min-h-12 px-1 text-[15px] font-semibold leading-6 tabular-nums sm:min-h-6 text-blue-800 dark:text-blue-200">{sumText(data, taken)}</p>
       <Sentence>{weightsSentence(data, taken)}</Sentence>
+    </BeatFrame>
+  );
+}
+
+/** One row whose numbers grow with a tap. The sum is always worked out, so the learner sees what each number is worth. */
+function AddGrid({ data }: { data: GridData }) {
+  const columns = data.columns!;
+  const add = data.weights!.add!;
+  const none = columns.map(() => 0);
+  const [taps, setTaps] = useState<number[]>(none);
+  const [last, setLast] = useState<number | null>(null);
+  const { adds, total } = addedSum(data, taps);
+  const values = addedRow(data, taps);
+  const tap = (c: number) => {
+    setTaps((t) => tapAdd(t, c));
+    setLast(c);
+  };
+  const head = "h-11 border border-border bg-muted/40 text-foreground";
+
+  return (
+    <BeatFrame
+      label={data.title}
+      limits={data.limits}
+      hint={data.hint ?? "Tap a number with a plus. After five taps it starts again."}
+      controls={
+        <BeatButton
+          onClick={() => {
+            setTaps(none);
+            setLast(null);
+          }}
+        >
+          Start again
+        </BeatButton>
+      }
+    >
+      <table className="w-full table-fixed border-collapse select-none">
+        <caption className="sr-only">{data.title}</caption>
+        <thead>
+          <tr>
+            <td className="w-[19%]" />
+            {columns.map((label) => (
+              <th key={label} scope="col" className={cn(head, columns.length > 4 ? HEAD_TIGHT : HEAD)}>
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row" className={cn(head, HEAD)}>
+              {data.rows![0].label}
+            </th>
+            {columns.map((label, c) =>
+              add[c] ? (
+                <td key={label} className={cn(CELL, c === last ? LIT : "bg-card text-foreground")}>
+                  <button
+                    type="button"
+                    onClick={() => tap(c)}
+                    aria-label={`${label}: ${cellText(values[c])}. Add ${cellText(add[c])}`}
+                    className={cn("flex h-14 w-full cursor-pointer flex-col items-center justify-center", INSET_RING)}
+                  >
+                    <span className="text-base font-semibold leading-5">{cellText(values[c])}</span>
+                    <span className="text-[12px] font-semibold leading-4 text-blue-800 dark:text-blue-200">+ {cellText(add[c])}</span>
+                  </button>
+                </td>
+              ) : (
+                <td key={label} className={cn(CELL, "cursor-default bg-card text-foreground")}>
+                  {cellText(values[c])}
+                </td>
+              )
+            )}
+          </tr>
+          <tr>
+            <th scope="row" className={cn(head, HEAD)}>
+              Adds
+            </th>
+            {columns.map((label, c) => (
+              <td key={label} className={cn(CELL, "cursor-default", c === last ? LIT : "bg-card text-foreground")}>
+                {cellText(adds[c])}
+              </td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+      <p className="mt-3 px-1 text-xl font-semibold tabular-nums text-blue-800 dark:text-blue-200">
+        {data.weights!.result}: {cellText(total)}
+      </p>
+      <Sentence>{addSentence(data, taps, last)}</Sentence>
     </BeatFrame>
   );
 }

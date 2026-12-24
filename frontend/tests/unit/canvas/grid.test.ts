@@ -2,9 +2,13 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
+  addedRow,
+  addedSum,
+  addSentence,
   gridDataSchema,
   gridTable,
   isLit,
+  MAX_ADDS,
   moveFocus,
   nextValue,
   paintCell,
@@ -17,6 +21,7 @@ import {
   showSentence,
   squaresBetween,
   sumText,
+  tapAdd,
   weightsSentence,
 } from "@buildment/learning-ui/canvas/models/grid";
 import { Grid } from "@buildment/learning-ui/canvas/primitives/grid";
@@ -44,12 +49,17 @@ const weightsRaw = {
   weights: { start: 10000, values: [120, 8000, 5000, -300], result: "Price" },
 };
 const rowsRaw = { ...weightsRaw, title: "Price every house", rows: showRaw.rows };
+const addRaw = {
+  ...weightsRaw,
+  weights: { start: 2188.1188, values: [124.7525, 3356.4356, 15089.1089, -99.0099], add: [0, 1, 1, 0], result: "Price" },
+};
 const cells = Array.from({ length: 8 }, (_, r) => Array.from({ length: 8 }, (_, c) => (r === c ? 13 : 0)));
 const paintRaw = { title: "A digit", limits: "Drawn by hand.", paint: { cells, max: 16, tap: [0, 8, 16] } };
 
 const show = gridDataSchema.parse(showRaw);
 const weights = gridDataSchema.parse(weightsRaw);
 const rows = gridDataSchema.parse(rowsRaw);
+const adding = gridDataSchema.parse(addRaw);
 const paint = gridDataSchema.parse(paintRaw);
 
 const problems = (raw: unknown) => {
@@ -99,6 +109,40 @@ describe("grid: weights", () => {
     expect(weightsSentence(weights, [])).toContain("starts at 10,000");
     expect(weightsSentence(weights, [3])).toBe("Age: 20 times minus 300 is minus 6,000.");
     expect(weightsSentence(weights, [0, 1, 3, 2])).toBe("Carports: 1 times 5,000 is 5,000. Price: 153,000.");
+  });
+});
+
+describe("grid: a tap adds to a number", () => {
+  const none = [0, 0, 0, 0];
+  it("gives the course's prices: 150,119, one more carport 165,208, one more room 3,356 more", () => {
+    expect(addedSum(adding, none).total).toBe(150119);
+    expect(addedSum(adding, tapAdd(none, 2)).total).toBe(165208);
+    expect(addSentence(adding, tapAdd(none, 1), 1)).toBe("Rooms is now 4. One more adds 3,356.");
+    expect(addedRow(adding, [0, 2, 1, 0])).toEqual([1000, 5, 2, 20]);
+  });
+
+  it("goes back to the start after five taps", () => {
+    let taps = none;
+    for (let i = 0; i < MAX_ADDS; i += 1) taps = tapAdd(taps, 1);
+    expect(addedRow(adding, taps)[1]).toBe(8);
+    taps = tapAdd(taps, 1);
+    expect(taps).toEqual(none);
+    expect(addSentence(adding, taps, 1)).toBe("Rooms is back to 3.");
+    expect(addSentence(adding, none, null)).toMatch(/Tap a number/);
+  });
+
+  it("refuses an add that does not fit", () => {
+    const w = addRaw.weights;
+    expect(problems({ ...addRaw, weights: { ...w, add: [1] } })[0]).toMatch(/one per column/);
+    expect(problems({ ...addRaw, weights: { ...w, add: [0, 0, 0, 0] } })[0]).toMatch(/no tap changes/);
+    expect(problems({ ...addRaw, rows: showRaw.rows })[0]).toMatch(/weights.add works on one row/);
+    expect(problems({ ...addRaw, say: { column: "{product}" } })[0]).toMatch(/unknown name \{product\}/);
+  });
+
+  it("has a button only on the numbers that change", () => {
+    const html = renderToString(createElement(Grid, adding));
+    expect(html.slice(html.indexOf("<table"), html.indexOf("</table>")).match(/<button/g)).toHaveLength(2);
+    expect(html).toContain("Rooms: 3. Add 1");
   });
 });
 

@@ -14,7 +14,7 @@ Preview them all at `/zz-learning-blocks` (dev page, no login).
 | `command-explainer` | Explain a command part by part | Tap a part, arrow keys, "Explain all" |
 | `role-play` | Practise a conversation (customer, manager, patient) | Branching chat, read aloud, answer by voice |
 | `self-check-cards` | Recall practice | Flip, "I knew it" or "Not yet", review the misses |
-| `plot` | Show how a line, a curve or an average answers to the data | Drag an end of the line, a dot, a ball or a border; Step |
+| `plot` | Show how a line, a curve or an average answers to the data | Drag an end of the line, a dot, a ball, a border, a group or a curve; Step, Try it or Draw |
 | `grid` | Teach a table as rows, columns, a sum of products or a picture | Tap a row, a column or a cell |
 
 The step-by-step diagram is not a new renderer: a ```` ```flow ```` fence with a `packet:` line already steps through with Back and Next (see `diagram-components-plan.md`).
@@ -267,6 +267,83 @@ say: "Correlation with house G: {correlation}. Without it: {without}."
 hint: Drag house G away from the other houses.
 ```
 
+Pull one group of prices apart (chapter 3.2):
+
+```canvas
+renderer: plot
+title: Same average, different street
+limits: Ten made-up prices. The spread is the standard deviation, worked out as np.std does.
+x: { label: Two streets }
+y: { label: Price in thousands of dollars, max: 400 }
+spread:
+  groups:
+    - { label: Street A, values: [190, 195, 200, 205, 210] }
+    - { label: Street B, values: [190, 195, 200, 205, 210] }
+say: "Both streets have a mean of {mean}. Spread of street A: {first}. Spread of street B: {second}."
+hint: Drag the most expensive house on street B up.
+```
+
+Try slopes, and let each one leave a dot (chapter 5.1):
+
+```canvas
+renderer: plot
+title: Every slope has an error
+limits: Six made-up houses. The starting value of the line stays fixed, so only the slope changes.
+x: { label: "Slope: dollars for each square foot", min: 80, max: 220 }
+y: { label: Error }
+valley:
+  points: [[1, 150], [1.5, 215], [0.8, 105], [2, 300], [1.2, 178], [1.7, 255]]
+  start: -14.615
+  at: 100
+  tries: true
+say: "A slope of {x} gives an error of {error}."
+done: "A slope of {x} gives an error of {error}. That is close to the bottom of the valley."
+```
+
+Bend a curve until it knows every dot (chapter 6.1):
+
+```canvas
+renderer: plot
+title: A curve that memorises
+limits: Twelve made-up houses to learn from and five new ones. Hollow dots are the new houses.
+x: { label: Area in square feet, min: 600, max: 2200 }
+y: { label: Price in dollars, max: 400000 }
+points: [[700, 112000], [800, 98000], [950, 152000], [1050, 138000], [1200, 196000], [1300, 168000], [1450, 231000], [1550, 205000], [1700, 262000], [1800, 241000], [1950, 318000], [2100, 292000]]
+bend:
+  fresh: [[850, 118000], [1120, 164000], [1400, 190000], [1620, 246000], [1880, 281000]]
+  max: 11
+say: "Area columns: {columns}. Usual miss on the houses it knows: {known}. On new houses: {fresh}."
+hint: Drag the ring up to give the line more area columns.
+```
+
+Draw the test houses again and again (chapter 6.5):
+
+```canvas
+renderer: plot
+title: One model, many scores
+limits: Forty made-up misses. The dice are fixed, so everyone sees the same draws.
+x: { label: Usual miss in thousands of dollars, min: 40, max: 220 }
+y: { label: Draws }
+draw:
+  misses: [12, 18, 25, 31, 36, 40, 44, 48, 53, 57, 61, 66, 70, 75, 80, 84, 89, 94, 99, 104, 109, 115, 121, 127, 133, 140, 147, 155, 163, 172, 182, 193, 206, 220, 237, 258, 285, 320, 372, 460]
+  size: 10
+say: "Draw {count} scores {score}. So far the same model scored from {low} to {high}."
+```
+
+Switch the price axis to percent (chapter 7.3):
+
+```canvas
+renderer: plot
+title: The same percentage, small and large
+limits: Six made-up houses. Each bar adds 25 percent to the price of its house.
+x: { label: Area in square feet, min: 500, max: 4500 }
+y: { label: Price in dollars, min: 80000, max: 2500000 }
+points: [[800, 105000], [1200, 178000], [1700, 255000], [2400, 480000], [3100, 900000], [4200, 1900000]]
+percent: { size: 25 }
+say: "Every bar is 25 percent. It is {small} dollars on the cheapest house and {large} on the most expensive one."
+done: "Now every bar has the same height, because each step up the axis is the same percentage."
+```
+
 Drag a border between the dots:
 
 ```canvas
@@ -282,12 +359,16 @@ done: "Best split: {x} square feet. No other border leaves smaller misses. Avera
 ```
 
 - `x: { label, min, max }` and `y: { label, min, max }`. `y.min` starts at 0. Tick marks are chosen for you.
-- `points`: 2 to 8 dots as `[x, y]`.
+- `points`: 2 to 12 dots as `[x, y]`. Fewer is easier to read on a phone.
 - `line: { left, right, squares }`: `left` and `right` are the heights of the line at `x.min` and `x.max`.
 - `drag: { label, from, follow }`: one more dot that moves up and down. `follow` is what answers to it: `[mean]`, `[median]`, `[mean, median]`, `[line]` (the best straight line with this dot, and a dashed one without it) or `[correlation]` (a scale from -1 to 1, and the dot also moves sideways). A drag has no `done`.
-- `valley: { points, start, at, tangent, step }`: x is the slope of a line whose starting value is fixed, and the curve is the average squared miss on `points`. Write these points in small units (thousands), or the step size has to be tiny. `step.big` adds a "Big steps" switch with its own size and a wider x. A valley has no `y.max` and must have `done`.
+- `valley: { points, start, at, tangent, step }`: x is the slope of a line whose starting value is fixed, and the curve is the average squared miss on `points`. Write these points in small units (thousands), or the step size has to be tiny. `step.big` adds a "Big steps" switch with its own size and a wider x. A valley has no `y.max` and must have `done`. With `tries: true` the curve stays hidden and each press of Try it leaves a dot, so leave out `tangent` and `step`.
+- `spread: { groups }`: two groups, each with a `label` and 3 to 6 `values`, and the same average. The learner drags the top dot of the second one and the whole group stretches. No `points`, and `x` needs only a label.
+- `bend: { fresh, max }`: the best curve through `points`, made from 1 to `max` columns (x, x squared and so on). `fresh` are dots it never saw. `max` must be smaller than the number of dots.
+- `draw: { misses, size }`: 10 to 60 misses. Each press of Draw averages `size` of them into one score. The dice are fixed, and `x` must hold every score (the check says the range). No `points` and no `y.max`.
+- `percent: { size }`: a bar of that percentage on each dot, and a switch to an axis that counts in percent (a logarithm). `y.min` must be above 0, and `done` is the sentence after the switch.
 - `cut: { at }`: a border at one x value. Each side is predicted by its own average.
-- `say` is the sentence under the picture, and `done` replaces it at the best place. They can use `{slope}`, `{start}` and `{error}` for a line; `{value}`, `{mean}` and `{median}` for a dot, or `{value}`, `{slope}` and `{without}` with `[line]`, or `{value}`, `{correlation}` and `{without}` with `[correlation]`, where `{without}` is the same number without the dragged dot; `{x}`, `{way}` and `{error}` for a valley; `{x}`, `{left}`, `{right}` and `{error}` for a cut. A negative number reads "minus 171".
+- `say` is the sentence under the picture, and `done` replaces it at the best place. They can use `{slope}`, `{start}` and `{error}` for a line; `{value}`, `{mean}` and `{median}` for a dot, or `{value}`, `{slope}` and `{without}` with `[line]`, or `{value}`, `{correlation}` and `{without}` with `[correlation]`, where `{without}` is the same number without the dragged dot; `{x}`, `{way}` and `{error}` for a valley; `{x}`, `{left}`, `{right}` and `{error}` for a cut; `{mean}`, `{first}` and `{second}` (the two spreads) for a spread; `{columns}`, `{known}` and `{fresh}` (the usual misses) for a bend; `{score}`, `{low}`, `{high}` and `{count}` for a draw; `{small}` and `{large}` (the shortest and longest bar) for percent. A negative number reads "minus 171".
 
 ## grid
 
@@ -322,6 +403,20 @@ columns: [Area, Rooms, Carports, Age]
 rows:
   - { label: House A, values: [1000, 3, 1, 20] }
 weights: { start: 10000, values: [120, 8000, 5000, -300], result: Price in dollars }
+```
+
+Tap to add a room or a carport (chapter 1.3):
+
+```canvas
+renderer: grid
+title: Change a house, get a new price
+limits: The model learned from only six made-up houses.
+columns: [Area, Rooms, Carports, Age]
+rows:
+  - { label: House A, values: [1000, 3, 1, 20] }
+weights: { start: 2188.1188, values: [124.7525, 3356.4356, 15089.1089, -99.0099], add: [0, 1, 1, 0], result: Predicted price }
+say: { column: "{label} is now {value}. One more adds {change} dollars." }
+hint: Tap Rooms or Carports to add one more.
 ```
 
 Tap each house to multiply its row by the same weights (chapter 4.7):
@@ -365,9 +460,9 @@ say: { cell: "Row {row}, column {column} is now {value}. The picture is still 64
 
 - `columns`: 2 to 5 names of up to 8 letters. `rows`: 1 to 8, each with a `label` of up to 10 letters and one value per column.
 - `addRow` and `addColumn` each add a button. `addColumn.values` needs a value for every row, with the added row last.
-- `weights: { start, values, result }`: the sum begins at `start`, and `result` names the finished sum. With one row, the learner taps the columns one by one. With 2 to 8 rows, a tap on a row works out its whole sum: use at most 4 columns, and a `result` of at most 8 letters, because it heads the column of answers.
+- `weights: { start, values, result }`: the sum begins at `start`, and `result` names the finished sum. With one row, the learner taps the columns one by one. With 2 to 8 rows, a tap on a row works out its whole sum: use at most 4 columns, and a `result` of at most 8 letters, because it heads the column of answers. With one row, `add` says what a tap adds to each number (0 for a number that stays), and the whole sum is always worked out.
 - `paint: { cells, max, tap }`: 8 rows of 8 numbers from 0 to `max`. A tap moves a square to the next value in `tap`.
-- `say.row`, `say.column` and `say.cell` replace the built-in sentences. Rows and columns count from 0, as in Python. With `weights`, one row uses `say.column` (`{label}`, `{value}`, `{weight}`, `{product}`), and several rows use `say.row` (`{label}`, `{total}`).
+- `say.row`, `say.column` and `say.cell` replace the built-in sentences. Rows and columns count from 0, as in Python. With `weights`, one row uses `say.column` (`{label}`, `{value}`, `{weight}`, `{product}`, or with `add`: `{label}`, `{value}`, `{change}`, `{total}`), and several rows use `say.row` (`{label}`, `{total}`).
 
 ## Where the code is
 

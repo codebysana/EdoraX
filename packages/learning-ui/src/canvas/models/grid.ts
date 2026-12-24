@@ -29,7 +29,16 @@ const gridBaseSchema = z
      * One weight for each column, and the number the sum starts from. `result` names the finished sum. With one
      * row the learner builds that sum column by column. With more, a tap on a row works out its whole sum.
      */
-    weights: z.object({ start: num, values, result: z.string().min(1).max(24) }).passthrough().optional(),
+    weights: z
+      .object({
+        start: num,
+        values,
+        result: z.string().min(1).max(24),
+        /** What one tap adds to each number, with 0 for a number that stays. The whole sum is always worked out. */
+        add: z.array(num.min(0)).min(1).max(5).optional(),
+      })
+      .passthrough()
+      .optional(),
     /** An 8 by 8 picture. A tap moves a square to the next value in `tap`, then back to the first. */
     paint: z
       .object({ cells: z.array(z.array(num.min(0)).length(8)).length(8), max: num.positive(), tap: z.array(num.min(0)).min(2).max(4) })
@@ -50,6 +59,11 @@ export const GRID_WORDS: Record<GridKind, Partial<Record<"row" | "column" | "cel
   weights: { row: ["label", "total"], column: ["label", "value", "weight", "product"] },
   paint: { cell: ["row", "column", "value"] },
 };
+
+/** The names for a column when a tap changes its number. `change` is what one tap does to the sum. */
+const ADD_WORDS = ["label", "value", "change", "total"];
+/** After this many taps a number goes back to where it started. */
+export const MAX_ADDS = 5;
 
 const SAY: Record<GridKind, { row: string; column: string; cell: string }> = {
   show: { row: "Row {index} is {label}: {values}.", column: "Column {index} is {label}: {values}.", cell: "{row}, {column}: {value}." },
@@ -89,6 +103,10 @@ export function checkGrid(data: GridBase): string[] {
         if (data.weights.result.length > 8) problems.push("weights.result heads a column when there are several rows, so at most 8 letters");
       }
       if (data.addRow || data.addColumn) problems.push("weights do not go with addRow or addColumn");
+      const { add } = data.weights;
+      if (add && rows.length > 1) problems.push(`weights.add works on one row, found ${rows.length}`);
+      if (add && add.length !== columns.length) problems.push(`weights.add: ${add.length} values, need one per column (${columns.length})`);
+      if (add && add.every((v) => v === 0)) problems.push("weights.add: every value is 0, so no tap changes anything");
       if (data.weights.values.length !== columns.length) problems.push(`weights: ${data.weights.values.length} values, need one per column (${columns.length})`);
     }
   }
@@ -97,7 +115,7 @@ export function checkGrid(data: GridBase): string[] {
     if (text === undefined) continue;
     // With weights, one row is tapped by column and several rows are tapped by row.
     const other = kind === "weights" && (data.rows?.length ?? 0) > 1 === (key === "column");
-    const words = other ? undefined : GRID_WORDS[kind][key];
+    const words = other ? undefined : data.weights?.add && key === "column" ? ADD_WORDS : GRID_WORDS[kind][key];
     if (!words) {
       problems.push(`say.${key} is not used here`);
       continue;
@@ -232,6 +250,33 @@ export function rowsSentence(data: GridData, met: number[]): string {
   const row = met[met.length - 1];
   const last = fill(data.say.row ?? SAY.weights.row, { label: data.rows![row].label, total: sayCell(rowTotal(data, row)) });
   return met.length === data.rows!.length ? `${last} All ${met.length} rows met the same weights.` : last;
+}
+
+/** The row after some taps: each tap adds the same amount to one number. */
+export function addedRow(data: GridData, taps: number[]): number[] {
+  return data.rows![0].values.map((v, i) => v + (taps[i] ?? 0) * (data.weights!.add?.[i] ?? 0));
+}
+
+/** What each number adds to the sum, and the sum, in whole numbers. */
+export function addedSum(data: GridData, taps: number[]): { adds: number[]; total: number } {
+  const { start, values: weights } = data.weights!;
+  const adds = addedRow(data, taps).map((v, i) => v * weights[i]);
+  return { adds: adds.map(Math.round), total: Math.round(adds.reduce((a, v) => a + v, start)) };
+}
+
+/** One tap on a column. After MAX_ADDS taps it goes back to the start. */
+export function tapAdd(taps: number[], column: number): number[] {
+  return taps.map((n, i) => (i === column ? (n >= MAX_ADDS ? 0 : n + 1) : n));
+}
+
+/** The sentence after a tap that changes a number. */
+export function addSentence(data: GridData, taps: number[], last: number | null): string {
+  if (last === null) return "Tap a number with a plus to make it larger.";
+  const label = data.columns![last];
+  const value = sayCell(addedRow(data, taps)[last]);
+  if (!taps[last]) return `${label} is back to ${value}.`;
+  const change = sayCell(Math.round(data.weights!.values[last] * data.weights!.add![last]));
+  return fill(data.say.column ?? "{label} is now {value}. One more adds {change}.", { label, value, change, total: sayCell(addedSum(data, taps).total) });
 }
 
 // ---------- paint: a picture made of numbers ----------

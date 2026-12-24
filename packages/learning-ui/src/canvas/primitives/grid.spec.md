@@ -22,6 +22,7 @@ A grid is one of three kinds:
 | --- | --- | --- |
 | Show | `columns`, `rows`, optional `addRow` and `addColumn` | lights a row, a column or one number, and reads it out; the shape is always shown |
 | Weights, one row | `columns`, one row, `weights` | multiplies a column by its weight and adds it to the running sum; a second tap takes it out |
+| Weights with `add` | one row | makes one number larger, up to five taps, and works out the whole sum again |
 | Weights, several rows | the same keys, 2 to 8 rows, at most 4 columns | multiplies the whole row by the weights, shows each product under the table, and leaves the answer at the end of the row |
 | Paint | `paint` | moves a square to the next value in `paint.tap` |
 
@@ -78,6 +79,20 @@ columns: [Area, Rooms, Carports, Age]
 rows:
   - { label: House A, values: [1000, 3, 1, 20] }
 weights: { start: 10000, values: [120, 8000, 5000, -300], result: Price in dollars }
+```
+
+Tap to add a room or a carport (chapter 1.3):
+
+```canvas
+renderer: grid
+title: Change a house, get a new price
+limits: The model learned from only six made-up houses.
+columns: [Area, Rooms, Carports, Age]
+rows:
+  - { label: House A, values: [1000, 3, 1, 20] }
+weights: { start: 2188.1188, values: [124.7525, 3356.4356, 15089.1089, -99.0099], add: [0, 1, 1, 0], result: Predicted price }
+say: { column: "{label} is now {value}. One more adds {change} dollars." }
+hint: Tap Rooms or Carports to add one more.
 ```
 
 Tap each house to multiply its row by the same weights (chapter 4.7):

@@ -3,9 +3,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { cn } from "../../lib/utils";
 import { BeatButton, BeatFrame } from "./beat-frame";
+import { BendPicture, DrawPicture, PercentPicture, SpreadPicture, TEXT, TriesPicture, type PictureProps } from "./plot-pictures";
 import { FOCUS_RING, LABEL_HALO, NEUTRAL, TONES } from "./tones";
 import {
   axisTicks,
+  bendTrack,
   bestLine,
   correlation,
   describePlot,
@@ -17,10 +19,12 @@ import {
   keyStep,
   lineError,
   lineOf,
+  MAX_DRAWS,
   mean,
   median,
   missSquare,
   movePlot,
+  percentTicks,
   plotFrame,
   plotKind,
   plotRange,
@@ -33,23 +37,25 @@ import {
   stepPlot,
   tickText,
   type PlotData,
-  type PlotFrame,
   type PlotKind,
   type PlotState,
 } from "../models/plot";
 
-// Dots on two axes and one thing to drag: both ends of a line, one dot, a ball
-// on a curve, or a border. The learner touches the picture itself, and one
-// sentence under it says what changed. See plot.spec.md.
+// Dots on two axes and one thing to move: both ends of a line, one dot, a ball
+// on a curve, a border, a group or a curve that bends. The learner touches the
+// picture itself, and one sentence under it says what changed. See plot.spec.md.
 
 const HINT: Record<PlotKind, string> = {
   line: "Drag either end of the line.",
   drag: "Drag the ringed dot up and down.",
   valley: "Drag the ball along the curve.",
   cut: "Drag the ring left and right.",
+  spread: "Drag the ring up and down.",
+  bend: "Drag the ring up to bend the curve.",
+  draw: "Press Draw a few times.",
+  percent: "Press Count in percent.",
 };
 
-const TEXT = "text-[12px] sm:text-[13px]";
 /** Before the first measurement, and on the server. */
 const FALLBACK = { w: 420, h: 300 };
 
@@ -77,7 +83,8 @@ export function Plot(data: PlotData) {
   const done = isDone(data, state);
   const out = isOut(data, state);
   const steps = data.valley?.step;
-  const restart = out || (done && state.trail.length > 0);
+  const restart = out || (steps && done && state.trail.length > 0) || (data.draw && state.trail.length >= MAX_DRAWS);
+  const tries = data.valley?.tries ?? false;
 
   const move = (handle: "a" | "b", value: number) => {
     setGlide(false);
@@ -106,7 +113,7 @@ export function Plot(data: PlotData) {
       keyStep={keyStep(data, state.big)}
       glide={glide}
       onPixel={(px, py) => {
-        move(key, axis === "x" ? f.toX(px) : f.toY(py));
+        move(key, axis === "x" ? f.toX(px) : track ? track.at(py) : f.toY(py));
         if (free) move("b", f.toX(px));
       }}
       onValue={(v) => move(key, v)}
@@ -114,32 +121,43 @@ export function Plot(data: PlotData) {
     />
   );
 
+  const controls = data.percent ? (
+    <BeatButton pressed={state.big} onClick={() => reset(!state.big)}>
+      Count in percent
+    </BeatButton>
+  ) : steps || tries || data.draw ? (
+    <>
+      <BeatButton onClick={step}>{restart ? "Start again" : data.draw ? "Draw" : tries ? "Try it" : "Step"}</BeatButton>
+      {steps?.big ? (
+        <BeatButton pressed={state.big} onClick={() => reset(!state.big)}>
+          Big steps
+        </BeatButton>
+      ) : null}
+      {tries ? <BeatButton onClick={() => reset(false)}>Start again</BeatButton> : null}
+    </>
+  ) : (
+    <BeatButton onClick={() => reset(false)}>Start again</BeatButton>
+  );
+  const track = data.bend ? bendTrack(f, data.bend.max) : undefined;
+
   return (
     <BeatFrame
       label={data.title}
       limits={data.limits}
-      hint={data.hint ?? (steps ? "Drag the ball, or press Step." : free ? "Drag the ringed dot anywhere." : HINT[kind])}
-      controls={
-        steps ? (
-          <>
-            <BeatButton onClick={step}>{restart ? "Start again" : "Step"}</BeatButton>
-            {steps.big ? (
-              <BeatButton pressed={state.big} onClick={() => reset(!state.big)}>
-                Big steps
-              </BeatButton>
-            ) : null}
-          </>
-        ) : (
-          <BeatButton onClick={() => reset(false)}>Start again</BeatButton>
-        )
-      }
+      hint={data.hint ?? (steps ? "Drag the ball, or press Step." : free ? "Drag the ringed dot anywhere." : tries ? "Drag the ball left and right, then press Try it." : HINT[kind])}
+      controls={controls}
     >
       <div ref={box} className="relative h-[290px] w-full select-none sm:h-[380px]">
         <svg viewBox={`0 0 ${size.w} ${size.h}`} role="img" aria-label={describePlot(data)} className="block h-full w-full">
           <Axes data={data} state={state} f={f} h={size.h} />
           {kind === "line" ? <LinePicture data={data} state={state} f={f} /> : null}
           {kind === "drag" ? <DragPicture data={data} state={state} f={f} /> : null}
-          {kind === "valley" ? <ValleyPicture data={data} state={state} f={f} out={out} /> : null}
+          {kind === "valley" && !tries ? <ValleyPicture data={data} state={state} f={f} out={out} /> : null}
+          {tries ? <TriesPicture data={data} state={state} f={f} /> : null}
+          {kind === "spread" ? <SpreadPicture data={data} state={state} f={f} /> : null}
+          {kind === "bend" ? <BendPicture data={data} state={state} f={f} /> : null}
+          {kind === "draw" ? <DrawPicture data={data} state={state} f={f} /> : null}
+          {kind === "percent" ? <PercentPicture data={data} state={state} f={f} /> : null}
           {kind === "cut" ? <CutPicture data={data} state={state} f={f} /> : null}
         </svg>
         {kind === "line" ? (
@@ -150,14 +168,16 @@ export function Plot(data: PlotData) {
         ) : null}
         {data.drag ? handle("a", `${data.drag.label}, ${data.y.label}${free ? ` and ${data.x.label}` : ""}`, { x: f.px(state.b), y: f.py(state.a) }, "y") : null}
         {data.valley && !out
-          ? handle("a", `Ball, ${data.x.label}`, { x: f.px(state.a), y: f.py(lineError(data.valley.points, state.a, data.valley.start)) }, "x")
+          ? handle("a", `Ball, ${data.x.label}`, { x: f.px(state.a), y: tries ? f.B : f.py(lineError(data.valley.points, state.a, data.valley.start)) }, "x")
           : null}
+        {data.spread ? handle("a", `Top dot of ${data.spread.groups[1].label}, ${data.y.label}`, { x: f.px(2), y: f.py(state.a) }, "y") : null}
+        {track ? handle("a", "Bendiness, how many columns the curve is made from", { x: track.x, y: track.y(state.a) }, "y") : null}
         {kind === "cut" ? handle("a", `Border, ${data.x.label}`, { x: f.px(state.a), y: f.B }, "x") : null}
       </div>
       {free ? <CorrelationScale value={correlation(dragPoints(data, state))} /> : null}
       <p
         aria-live="polite"
-        className={cn("mt-2 min-h-[4.5rem] px-1 text-[15px] font-semibold leading-6 sm:min-h-12", done ? "text-emerald-700 dark:text-emerald-300" : "text-foreground")}
+        className={cn("mt-2 min-h-[4.5rem] px-1 text-[15px] font-semibold leading-6 sm:min-h-12", done && !data.percent ? "text-emerald-700 dark:text-emerald-300" : "text-foreground")}
       >
         {plotSentence(data, state)}
       </p>
@@ -255,13 +275,11 @@ function Handle({ label, at, size, axis, value, range, keyStep: by, glide, onPix
 
 // ---------- the pictures ----------
 
-type PictureProps = { data: PlotData; state: PlotState; f: PlotFrame };
-
 function Axes({ data, state, f, h }: PictureProps & { h: number }) {
   const range = plotRange(data, state.big);
-  const xTicks = axisTicks(...range.x, Math.max(3, Math.min(8, (f.R - f.L) / 70)));
+  const xTicks = data.spread ? [] : axisTicks(...range.x, Math.max(3, Math.min(8, (f.R - f.L) / 70)));
   // The height of a valley is an average square, which has no unit a learner can read. Only its shape matters.
-  const yTicks = data.valley ? [] : axisTicks(...range.y, 4);
+  const yTicks = data.valley || data.draw ? [] : data.percent && state.big ? percentTicks(...range.y) : axisTicks(...range.y, 4);
   return (
     <g>
       {yTicks.map((t) => (
@@ -336,12 +354,13 @@ function Averages({ data, state, f }: PictureProps) {
 /** The best line for every dot, and the one the other dots would have. The gap between them is what one dot did. */
 function BestLines({ data, state, f }: PictureProps) {
   const clip = useId().replace(/:/g, "");
+  const [lo, hi] = plotRange(data).x;
   const lines = [
     { label: "Without", pts: data.points ?? [], width: 2, dash: "7 5", stroke: NEUTRAL.doneStroke, text: NEUTRAL.text },
     { label: "With", pts: dragPoints(data, state), width: 3, dash: undefined, stroke: TONES.accent.stroke, text: TONES.accent.text },
   ].map((l) => {
     const { slope, start } = bestLine(l.pts);
-    return { ...l, y1: f.py(slope * data.x.min + start), y2: f.py(slope * data.x.max + start) };
+    return { ...l, y1: f.py(slope * lo + start), y2: f.py(slope * hi + start) };
   });
   // A steep line leaves the picture before the right edge, so its name stays at the top or the bottom.
   const labelY = spreadLabels(lines.map((l) => Math.min(f.B, Math.max(f.T, l.y2))), 16);

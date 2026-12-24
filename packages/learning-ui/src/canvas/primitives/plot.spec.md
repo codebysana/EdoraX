@@ -16,7 +16,7 @@ A line, a curve or an average is an answer to the data. Move one thing, and see 
 A still picture shows one line. The learner needs to feel why another line is worse. They drag the picture itself, so there is no slider above a table of numbers.
 
 ## Model
-A plot has dots on two axes and exactly one thing to drag:
+A plot has dots on two axes and exactly one thing to move:
 
 | Key | What the learner drags | What answers |
 | --- | --- | --- |
@@ -25,14 +25,22 @@ A plot has dots on two axes and exactly one thing to drag:
 | `drag` with `follow: [correlation]` | one more dot, in every direction | a scale from -1 to 1 |
 | `valley` | a ball on the curve of errors, or Step | an optional tangent, a trail of past steps |
 | `cut` | a border between the dots | the average of each side, the average squared miss |
+| `valley` with `tries` | a ball under a hidden curve, then Try it | a dot at the error of each try |
+| `spread` | the top dot of a group | the whole group stretches, its band grows, the average stays |
+| `bend` | a ring on a short track | a curve from stiff to bendy, its usual miss on known and on new dots |
+| `draw` | nothing: a Draw button | one more score on the pile, and the range so far |
+| `percent` | nothing: a switch | bars of one percentage, equal only on the percent axis |
 
 - The best line has the smallest average squared miss, as in scikit-learn. The correlation is the one pandas `corr` gives. It reads 1 only for a perfect line, so 0.997 stays 0.997.
 - A miss is the prediction minus the real value. The error is the average of the squared misses.
 - The valley: x is a slope, the starting value stays fixed, and the curve is the error of that line on `valley.points`. One step is `slope - size * derivative`, where the derivative is twice the average of miss times x.
+- The spread is the standard deviation that `np.std` gives. The usual miss is the average distance, up or down.
+- The bendy curve is built from shapes at right angles to each other, because a direct solve loses its digits at 11 columns. It matches numpy's fit.
+- A draw picks without repeats and uses fixed dice, so every learner sees the same 40 draws and the check knows the range.
 - Handles move in round numbers, about 500 across their range. Arrow keys move about a hundredth of it.
 - "Best place" (`done`): a line whose error is at most 1.6 times the smallest one; a ball within one two-hundredth of the width from the bottom (one seven-hundredth after a step, because steps land closer than a finger); a cut that no other cut beats.
 - `checkPlot` refuses: none or more than one thing to drag, a dot or a handle outside the axes, a valley whose lowest place is outside x, a cut with an empty side, `line` or `correlation` together with another `follow`, and an unknown name in braces.
-- Limits of the schema: 2 to 8 dots (7 with `drag`), one group of dots, and curves made only from a slope and its error.
+- Limits of the schema: 2 to 12 dots, 40 draws, 12 tries, and at most 11 columns in a curve.
 
 ## Rendering
 Inline SVG in which one unit is one pixel, so text stays 12px on a phone and 13px on a desktop. The height is fixed (290px, 380px from the `sm` width), so nothing jumps when it loads. The handles are HTML elements over the picture, because phones ignore `touch-action` inside an SVG.
@@ -123,6 +131,83 @@ points: [[1000, 150000], [1500, 215000], [800, 105000], [2000, 300000], [1200, 1
 drag: { label: House G, from: [1400, 205000], follow: [correlation] }
 say: "Correlation with house G: {correlation}. Without it: {without}."
 hint: Drag house G away from the other houses.
+```
+
+Pull one group of prices apart (chapter 3.2):
+
+```canvas
+renderer: plot
+title: Same average, different street
+limits: Ten made-up prices. The spread is the standard deviation, worked out as np.std does.
+x: { label: Two streets }
+y: { label: Price in thousands of dollars, max: 400 }
+spread:
+  groups:
+    - { label: Street A, values: [190, 195, 200, 205, 210] }
+    - { label: Street B, values: [190, 195, 200, 205, 210] }
+say: "Both streets have a mean of {mean}. Spread of street A: {first}. Spread of street B: {second}."
+hint: Drag the most expensive house on street B up.
+```
+
+Try slopes, and let each one leave a dot (chapter 5.1):
+
+```canvas
+renderer: plot
+title: Every slope has an error
+limits: Six made-up houses. The starting value of the line stays fixed, so only the slope changes.
+x: { label: "Slope: dollars for each square foot", min: 80, max: 220 }
+y: { label: Error }
+valley:
+  points: [[1, 150], [1.5, 215], [0.8, 105], [2, 300], [1.2, 178], [1.7, 255]]
+  start: -14.615
+  at: 100
+  tries: true
+say: "A slope of {x} gives an error of {error}."
+done: "A slope of {x} gives an error of {error}. That is close to the bottom of the valley."
+```
+
+Bend a curve until it knows every dot (chapter 6.1):
+
+```canvas
+renderer: plot
+title: A curve that memorises
+limits: Twelve made-up houses to learn from and five new ones. Hollow dots are the new houses.
+x: { label: Area in square feet, min: 600, max: 2200 }
+y: { label: Price in dollars, max: 400000 }
+points: [[700, 112000], [800, 98000], [950, 152000], [1050, 138000], [1200, 196000], [1300, 168000], [1450, 231000], [1550, 205000], [1700, 262000], [1800, 241000], [1950, 318000], [2100, 292000]]
+bend:
+  fresh: [[850, 118000], [1120, 164000], [1400, 190000], [1620, 246000], [1880, 281000]]
+  max: 11
+say: "Area columns: {columns}. Usual miss on the houses it knows: {known}. On new houses: {fresh}."
+hint: Drag the ring up to give the line more area columns.
+```
+
+Draw the test houses again and again (chapter 6.5):
+
+```canvas
+renderer: plot
+title: One model, many scores
+limits: Forty made-up misses. The dice are fixed, so everyone sees the same draws.
+x: { label: Usual miss in thousands of dollars, min: 40, max: 220 }
+y: { label: Draws }
+draw:
+  misses: [12, 18, 25, 31, 36, 40, 44, 48, 53, 57, 61, 66, 70, 75, 80, 84, 89, 94, 99, 104, 109, 115, 121, 127, 133, 140, 147, 155, 163, 172, 182, 193, 206, 220, 237, 258, 285, 320, 372, 460]
+  size: 10
+say: "Draw {count} scores {score}. So far the same model scored from {low} to {high}."
+```
+
+Switch the price axis to percent (chapter 7.3):
+
+```canvas
+renderer: plot
+title: The same percentage, small and large
+limits: Six made-up houses. Each bar adds 25 percent to the price of its house.
+x: { label: Area in square feet, min: 500, max: 4500 }
+y: { label: Price in dollars, min: 80000, max: 2500000 }
+points: [[800, 105000], [1200, 178000], [1700, 255000], [2400, 480000], [3100, 900000], [4200, 1900000]]
+percent: { size: 25 }
+say: "Every bar is 25 percent. It is {small} dollars on the cheapest house and {large} on the most expensive one."
+done: "Now every bar has the same height, because each step up the axis is the same percentage."
 ```
 
 Drag a border between the dots:

@@ -11,6 +11,8 @@ import { checkLogExplorer, logExplorerDataSchema } from "@buildment/learning-ui/
 import { checkCommandExplainer, commandExplainerDataSchema } from "@buildment/learning-ui/canvas/models/command-explainer";
 import { checkRolePlay, rolePlayDataSchema } from "@buildment/learning-ui/canvas/models/role-play";
 import { checkSelfCheckCards, selfCheckCardsDataSchema } from "@buildment/learning-ui/canvas/models/self-check-cards";
+import { checkPlot, plotDataSchema } from "@buildment/learning-ui/canvas/models/plot";
+import { checkGrid, gridDataSchema } from "@buildment/learning-ui/canvas/models/grid";
 import { PORTABLE_CANVAS_RENDERERS } from "@buildment/learning-ui/canvas/models/portable";
 import { PORTABLE_CANVAS_RENDERER_NAMES } from "@/shared/mdx/canvas-tags";
 
@@ -28,6 +30,8 @@ const RENDERERS: Record<string, Entry> = {
   "command-explainer": { schema: commandExplainerDataSchema, check: checkCommandExplainer as Entry["check"] },
   "role-play": { schema: rolePlayDataSchema, check: checkRolePlay as Entry["check"] },
   "self-check-cards": { schema: selfCheckCardsDataSchema, check: checkSelfCheckCards as Entry["check"] },
+  plot: { schema: plotDataSchema, check: checkPlot as Entry["check"] },
+  grid: { schema: gridDataSchema, check: checkGrid as Entry["check"] },
 };
 
 const root = path.resolve(__dirname, "../../../..");

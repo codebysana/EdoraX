@@ -26,7 +26,7 @@ describe("collectCanvasProblems", () => {
   });
 
   it("accepts the general-purpose renderers in a canvas fence", () => {
-    const names = ["chart", "scale-picker", "guess-reveal", "log-explorer", "command-explainer", "role-play", "self-check-cards", "architecture"];
+    const names = ["chart", "scale-picker", "guess-reveal", "log-explorer", "command-explainer", "role-play", "self-check-cards", "architecture", "plot", "grid"];
     for (const name of names) {
       const fence = "```canvas\nrenderer: " + name + "\ntitle: Example\nlimits: A small example.\n```\n";
       expect(collectCanvasProblems(fence), name).toEqual([]);

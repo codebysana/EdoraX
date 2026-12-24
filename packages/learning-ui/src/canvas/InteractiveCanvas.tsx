@@ -36,6 +36,10 @@ import { SelfCheckCards } from "./primitives/self-check-cards";
 import { checkSelfCheckCards, selfCheckCardsDataSchema } from "./models/self-check-cards";
 import { Architecture } from "./primitives/architecture";
 import { checkArchitecture, architectureDataSchema } from "./models/architecture";
+import { Plot } from "./primitives/plot";
+import { checkPlot, plotDataSchema } from "./models/plot";
+import { Grid } from "./primitives/grid";
+import { checkGrid, gridDataSchema } from "./models/grid";
 import {
   MAX_PORTABLE_VERSION,
   addrDataSchema,
@@ -317,6 +321,20 @@ function PortableCanvas({ renderer, data }: { renderer: unknown; data: unknown }
       const problems = checkArchitecture(parsed.value);
       if (problems.length) return reject(problems);
       return <Architecture {...parsed.value} />;
+    }
+    case "plot": {
+      const parsed = parsePortable(plotDataSchema, data);
+      if (!parsed.ok) return reject(parsed.problems);
+      const problems = checkPlot(parsed.value);
+      if (problems.length) return reject(problems);
+      return <Plot {...parsed.value} />;
+    }
+    case "grid": {
+      const parsed = parsePortable(gridDataSchema, data);
+      if (!parsed.ok) return reject(parsed.problems);
+      const problems = checkGrid(parsed.value);
+      if (problems.length) return reject(problems);
+      return <Grid {...parsed.value} />;
     }
     default:
       return reject([`unknown renderer "${String(renderer)}"`]);

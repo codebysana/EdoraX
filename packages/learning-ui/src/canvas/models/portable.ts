@@ -34,6 +34,8 @@ export const PORTABLE_CANVAS_RENDERERS = [
   "role-play",
   "self-check-cards",
   "architecture",
+  "plot",
+  "grid",
 ] as const;
 
 export type PortableCanvasRenderer = (typeof PORTABLE_CANVAS_RENDERERS)[number];
@@ -810,6 +812,8 @@ export { commandExplainerDataSchema } from "./command-explainer";
 export { rolePlayDataSchema } from "./role-play";
 export { selfCheckCardsDataSchema } from "./self-check-cards";
 export { architectureDataSchema } from "./architecture";
+export { plotDataSchema } from "./plot";
+export { gridDataSchema } from "./grid";
 
 export function parsePortable<T extends z.ZodType>(
   schema: T,

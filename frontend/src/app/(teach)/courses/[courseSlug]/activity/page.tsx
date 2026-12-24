@@ -11,7 +11,7 @@ import { CourseInsightsTabs } from "@/components/teach/course-insights-tabs";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { requireTeachSurface } from "@/server/auth/guards";
-import { serverApiFetchOrNotFound } from "@/lib/api-server";
+import { serverApiFetchCourse } from "@/lib/course-fetch";
 import { formatStudyHours } from "@/lib/format-study-duration";
 
 export default async function CourseActivityPage({
@@ -22,7 +22,7 @@ export default async function CourseActivityPage({
   const { courseSlug } = await params;
   await requireTeachSurface();
   const { course, days, rows, metrics, hasActivity } =
-    await serverApiFetchOrNotFound<CourseActivityView>(
+    await serverApiFetchCourse<CourseActivityView>(
       `/api/v1/teach/courses/${encodeURIComponent(courseSlug)}/activity`,
     );
 

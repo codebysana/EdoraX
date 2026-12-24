@@ -2,7 +2,7 @@ import { Users } from "lucide-react";
 import type { CourseMenteesView } from "@/shared/api/teach";
 import { requireTeachSurface } from "@/server/auth/guards";
 import { nowMs } from "@/server/time";
-import { serverApiFetchOrNotFound } from "@/lib/api-server";
+import { serverApiFetchCourse } from "@/lib/course-fetch";
 import { MenteesHeader } from "@/components/teach/mentees/mentees-header";
 import { CohortSummary } from "@/components/teach/mentees/cohort-summary";
 import { InvitePanel, type AssignmentQuery } from "@/components/teach/mentees/invite-panel";
@@ -19,7 +19,7 @@ export default async function CourseMenteesPage({ params, searchParams }: { para
   await requireTeachSurface();
   const requested = readListParams(query);
   const basePath = `/courses/${encodeURIComponent(courseSlug)}/mentees`;
-  const view = await serverApiFetchOrNotFound<CourseMenteesView>(`/api/v1/teach/courses/${encodeURIComponent(courseSlug)}/mentees?${listSearch({ ...requested, courseId: null })}`);
+  const view = await serverApiFetchCourse<CourseMenteesView>(`/api/v1/teach/courses/${encodeURIComponent(courseSlug)}/mentees?${listSearch({ ...requested, courseId: null })}`);
   const list = view.list;
   const listParams: ListParams = list ? list.query : requested;
 

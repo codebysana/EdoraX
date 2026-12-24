@@ -4,7 +4,7 @@ import { extractLeadChapterVideo } from "@/mdx/extract-lead-video";
 import { showNewestBlocks } from "@/blocks/block-state";
 import { VideoComponent } from "@/blocks/video/Component";
 import { requireTeachSurface } from "@/server/auth/guards";
-import { serverApiFetchOrNotFound } from "@/lib/api-server";
+import { serverApiFetchCourse } from "@/lib/course-fetch";
 import { extractHeadings } from "@/shared/lib/mdx-headings";
 import {
   CoursePreviewShell,
@@ -26,7 +26,7 @@ export default async function CourseDraftPreviewPage({
   await requireTeachSurface();
   showNewestBlocks();
 
-  const preview = await serverApiFetchOrNotFound<CourseDraftPreview>(
+  const preview = await serverApiFetchCourse<CourseDraftPreview>(
     `/api/v1/teach/courses/${encodeURIComponent(courseSlug)}/preview`
   );
   const { course, modules } = preview;

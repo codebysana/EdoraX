@@ -1,11 +1,15 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { cn } from "../../lib/utils";
 import { BeatButton, BeatFrame } from "./beat-frame";
 import { FOCUS_RING } from "./tones";
 import {
+  addSentence,
+  addedRow,
+  addedSum,
   cellText,
+  countWords,
   everyColumn,
   gridKind,
   gridTable,
@@ -19,20 +23,29 @@ import {
   rowsSentence,
   shapeText,
   showSentence,
+  shuffledRows,
+  shuffleScore,
+  shuffleSentence,
   squaresBetween,
   sumText,
+  tapAdd,
   weightsSentence,
+  wordsSentence,
   type GridData,
   type Place,
 } from "../models/grid";
 
 // A table of numbers the learner taps: a row, a column or a cell to read it, a
 // column to multiply it by its weight and add it, a row to do that sum for the
-// whole row, or a square to paint a picture. The table itself is the control. See grid.spec.md.
+// whole row, a number to make it larger, a column to shuffle it, or a square to
+// paint a picture. A message can also be typed and counted. The table itself is the control. See grid.spec.md.
 
 export function Grid(data: GridData) {
   const kind = gridKind(data);
   if (kind === "paint") return <PaintGrid data={data} />;
+  if (kind === "words") return <WordsGrid data={data} />;
+  if (data.weights?.shuffle) return <ShuffleGrid data={data} />;
+  if (data.weights?.add) return <AddGrid data={data} />;
   if (kind === "weights") return data.rows!.length > 1 ? <RowsGrid data={data} /> : <WeightsGrid data={data} />;
   return <ShowGrid data={data} />;
 }
@@ -216,6 +229,94 @@ function WeightsGrid({ data }: { data: GridData }) {
   );
 }
 
+/** One row whose numbers grow with a tap. The sum is always worked out, so the learner sees what each number is worth. */
+function AddGrid({ data }: { data: GridData }) {
+  const columns = data.columns!;
+  const add = data.weights!.add!;
+  const none = columns.map(() => 0);
+  const [taps, setTaps] = useState<number[]>(none);
+  const [last, setLast] = useState<number | null>(null);
+  const { adds, total } = addedSum(data, taps);
+  const values = addedRow(data, taps);
+  const tap = (c: number) => {
+    setTaps((t) => tapAdd(t, c));
+    setLast(c);
+  };
+  const head = "h-11 border border-border bg-muted/40 text-foreground";
+
+  return (
+    <BeatFrame
+      label={data.title}
+      limits={data.limits}
+      hint={data.hint ?? "Tap a number with a plus. After five taps it starts again."}
+      controls={
+        <BeatButton
+          onClick={() => {
+            setTaps(none);
+            setLast(null);
+          }}
+        >
+          Start again
+        </BeatButton>
+      }
+    >
+      <table className="w-full table-fixed border-collapse select-none">
+        <caption className="sr-only">{data.title}</caption>
+        <thead>
+          <tr>
+            <td className="w-[19%]" />
+            {columns.map((label) => (
+              <th key={label} scope="col" className={cn(head, columns.length > 4 ? HEAD_TIGHT : HEAD)}>
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row" className={cn(head, HEAD)}>
+              {data.rows![0].label}
+            </th>
+            {columns.map((label, c) =>
+              add[c] ? (
+                <td key={label} className={cn(CELL, c === last ? LIT : "bg-card text-foreground")}>
+                  <button
+                    type="button"
+                    onClick={() => tap(c)}
+                    aria-label={`${label}: ${cellText(values[c])}. Add ${cellText(add[c])}`}
+                    className={cn("flex h-14 w-full cursor-pointer flex-col items-center justify-center", INSET_RING)}
+                  >
+                    <span className="text-base font-semibold leading-5">{cellText(values[c])}</span>
+                    <span className="text-[12px] font-semibold leading-4 text-blue-800 dark:text-blue-200">+ {cellText(add[c])}</span>
+                  </button>
+                </td>
+              ) : (
+                <td key={label} className={cn(CELL, "cursor-default bg-card text-foreground")}>
+                  {cellText(values[c])}
+                </td>
+              )
+            )}
+          </tr>
+          <tr>
+            <th scope="row" className={cn(head, HEAD)}>
+              Adds
+            </th>
+            {columns.map((label, c) => (
+              <td key={label} className={cn(CELL, "cursor-default", c === last ? LIT : "bg-card text-foreground")}>
+                {cellText(adds[c])}
+              </td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+      <p className="mt-3 px-1 text-xl font-semibold tabular-nums text-blue-800 dark:text-blue-200">
+        {data.weights!.result}: {cellText(total)}
+      </p>
+      <Sentence>{addSentence(data, taps, last)}</Sentence>
+    </BeatFrame>
+  );
+}
+
 /** Several rows and one set of weights: matrix times vector. A tap on a row does its whole sum. */
 function RowsGrid({ data }: { data: GridData }) {
   // Rows that met the weights, the last tap last. Their answers stay in the table.
@@ -289,6 +390,105 @@ function RowsGrid({ data }: { data: GridData }) {
       </table>
       <p className="mt-3 min-h-12 px-1 text-[15px] font-semibold leading-6 tabular-nums sm:min-h-6 text-blue-800 dark:text-blue-200">{sumText(data, now === null ? [] : everyColumn(data), now ?? 0)}</p>
       <Sentence>{rowsSentence(data, met)}</Sentence>
+    </BeatFrame>
+  );
+}
+
+/** Several rows, their answers from the weights, and one column out of order. A column the model needs makes the answers worse. */
+function ShuffleGrid({ data }: { data: GridData }) {
+  const [shuffled, setShuffled] = useState<number | null>(null);
+  const columns = data.columns!;
+  const rows = shuffledRows(data, shuffled);
+  const { guesses, miss } = shuffleScore(data, rows);
+  const toggle = (col: number) => setShuffled((c) => (c === col ? null : col));
+  const keys = useGridKeys({ row: 0, col: 0 }, { row: 0, col: columns.length - 1 }, { row: 0, col: 0 }, (p) => toggle(p.col));
+  const small = columns.length > 3;
+  const head = cn("border border-border bg-muted/40 text-foreground", small ? HEAD_TIGHT : HEAD);
+  const look = (c: number) => cn(CELL, small && "text-[12px]", c === shuffled ? LIT : "bg-card text-foreground");
+
+  return (
+    <BeatFrame
+      label={data.title}
+      limits={data.limits}
+      hint={data.hint ?? "Tap a column to shuffle it. Tap it again to put it back."}
+      controls={<BeatButton onClick={() => setShuffled(null)}>Start again</BeatButton>}
+    >
+      <table className="w-full table-fixed border-collapse select-none">
+        <caption className="sr-only">{data.title}</caption>
+        <thead>
+          <tr>
+            <td className="w-[18%]" />
+            {columns.map((label, c) => (
+              // The name is the button for its column. A tap anywhere in the column does the same.
+              <th key={label} scope="col" onClick={() => toggle(c)} className={cn(look(c), small ? HEAD_TIGHT : HEAD)}>
+                <button type="button" {...keys({ row: 0, col: c })} aria-pressed={c === shuffled} className={cn("h-11 w-full cursor-pointer", INSET_RING)}>
+                  {label}
+                </button>
+              </th>
+            ))}
+            <th scope="col" className={cn(head, "w-[18%]")}>
+              {data.weights!.result}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, r) => (
+            <tr key={r}>
+              <th scope="row" className={cn("h-11 border border-border bg-muted/40 text-foreground", HEAD)}>
+                {data.rows![r].label}
+              </th>
+              {row.map((v, c) => (
+                <td key={c} onClick={() => toggle(c)} className={look(c)}>
+                  {cellText(v)}
+                </td>
+              ))}
+              <td className={cn(CELL, small && "text-[12px]", "cursor-default bg-card font-semibold text-foreground")}>{cellText(Math.round(guesses[r]))}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-3 px-1 text-xl font-semibold tabular-nums text-blue-800 dark:text-blue-200">Usual miss: {cellText(Math.round(miss))}</p>
+      <Sentence>{shuffleSentence(data, shuffled)}</Sentence>
+    </BeatFrame>
+  );
+}
+
+// ---------- words ----------
+
+function WordsGrid({ data }: { data: GridData }) {
+  const { list, start } = data.words!;
+  const [message, setMessage] = useState(start);
+  const id = useId();
+  const counts = countWords(message, list);
+
+  return (
+    <BeatFrame
+      label={data.title}
+      limits={data.limits}
+      hint={data.hint ?? "Change the message and watch the counts."}
+      controls={<BeatButton onClick={() => setMessage(start)}>Start again</BeatButton>}
+    >
+      <label htmlFor={id} className="block px-1 text-sm font-semibold text-foreground">
+        Message
+      </label>
+      <textarea
+        id={id}
+        rows={2}
+        maxLength={120}
+        value={message}
+        onChange={(e) => setMessage(e.target.value)}
+        // 16 pixels, or a phone zooms in on the box.
+        className={cn("mt-1 block w-full resize-none rounded-lg border border-border bg-card px-3 py-2 text-base text-foreground", FOCUS_RING)}
+      />
+      <ul aria-label="Word counts" className="mt-3 grid list-none grid-cols-4 gap-1 p-0">
+        {list.map((word, i) => (
+          <li key={word} className={cn("m-0 rounded-lg border border-border p-1 text-center", counts[i] ? LIT : "bg-card text-foreground")}>
+            <span className="block text-[12px] font-semibold leading-5 sm:text-[13px]">{word}</span>
+            <span className="block text-lg font-semibold leading-6 tabular-nums">{counts[i]}</span>
+          </li>
+        ))}
+      </ul>
+      <Sentence>{wordsSentence(data, message)}</Sentence>
     </BeatFrame>
   );
 }

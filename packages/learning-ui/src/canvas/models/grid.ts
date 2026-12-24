@@ -1,7 +1,7 @@
 // Grid as a pure model: a table of numbers the learner taps. A grid is one of
-// three kinds: a table to read by row, column or cell (`rows` and `columns`),
-// rows that meet their weights (add `weights`), or a picture made of numbers
-// (`paint`). No React here, and no import but zod: the publisher in
+// four kinds: a table to read by row, column or cell (`rows` and `columns`),
+// rows that meet their weights (add `weights`), a picture made of numbers
+// (`paint`) or a message turned into word counts (`words`). No React here, and no import but zod: the publisher in
 // Edorax-core copies this file whole.
 import { z } from "zod";
 
@@ -29,10 +29,29 @@ const gridBaseSchema = z
      * One weight for each column, and the number the sum starts from. `result` names the finished sum. With one
      * row the learner builds that sum column by column. With more, a tap on a row works out its whole sum.
      */
-    weights: z.object({ start: num, values, result: z.string().min(1).max(24) }).passthrough().optional(),
+    weights: z
+      .object({
+        start: num,
+        values,
+        result: z.string().min(1).max(24),
+        /** What one tap adds to each number, with 0 for a number that stays. The whole sum is always worked out. */
+        add: z.array(num.min(0)).min(1).max(5).optional(),
+        /** Several rows: a tap on a column puts its values in this `order`, and the answers get worse or not. */
+        shuffle: z
+          .object({ order: z.array(z.number().int().min(0)).min(3).max(8), answers: z.array(num).min(3).max(8) })
+          .passthrough()
+          .optional(),
+      })
+      .passthrough()
+      .optional(),
     /** An 8 by 8 picture. A tap moves a square to the next value in `tap`, then back to the first. */
     paint: z
       .object({ cells: z.array(z.array(num.min(0)).length(8)).length(8), max: num.positive(), tap: z.array(num.min(0)).min(2).max(4) })
+      .passthrough()
+      .optional(),
+    /** The learner types a message, and each word of the list gets its count. */
+    words: z
+      .object({ list: z.array(z.string().regex(/^[\p{L}\p{N}']+$/u, "one word, letters and digits only").max(9)).min(3).max(8), start: z.string().min(1).max(120) })
       .passthrough()
       .optional(),
     /** The sentence after a tap. Names in braces are filled in: see GRID_WORDS. */
@@ -42,29 +61,43 @@ const gridBaseSchema = z
   .passthrough();
 
 type GridBase = z.infer<typeof gridBaseSchema>;
-export type GridKind = "show" | "weights" | "paint";
+export type GridKind = "show" | "weights" | "paint" | "words";
 
 /** The names each sentence can fill in. Rows and columns count from 0, as Python does. */
 export const GRID_WORDS: Record<GridKind, Partial<Record<"row" | "column" | "cell", readonly string[]>>> = {
   show: { row: ["index", "label", "values"], column: ["index", "label", "values"], cell: ["row", "column", "value"] },
   weights: { row: ["label", "total"], column: ["label", "value", "weight", "product"] },
   paint: { cell: ["row", "column", "value"] },
+  words: { row: ["values", "total", "zeros"] },
 };
+
+/** The names for a column when a tap changes its number. `change` is what one tap does to the sum. */
+const ADD_WORDS = ["label", "value", "change", "total"];
+/** The names for a column when a tap shuffles it: the usual miss before and after. */
+const SHUFFLE_WORDS = ["label", "before", "after"];
+/** After this many taps a number goes back to where it started. */
+export const MAX_ADDS = 5;
 
 const SAY: Record<GridKind, { row: string; column: string; cell: string }> = {
   show: { row: "Row {index} is {label}: {values}.", column: "Column {index} is {label}: {values}.", cell: "{row}, {column}: {value}." },
   weights: { row: "{label} times the weights: {total}.", column: "{label}: {value} times {weight} is {product}.", cell: "" },
   paint: { row: "", column: "", cell: "Row {row}, column {column} is now {value}." },
+  words: { row: "The message is now the row {values}.", column: "", cell: "" },
 };
 
 /** Problems with the data in plain English. Empty when fine. */
 export function checkGrid(data: GridBase): string[] {
   const problems: string[] = [];
-  const kind: GridKind = data.paint ? "paint" : data.weights ? "weights" : "show";
-  if (data.paint) {
+  const kind = gridKind(data);
+  if (data.paint || data.words) {
     for (const key of ["columns", "rows", "weights", "addRow", "addColumn"] as const) {
-      if (data[key] !== undefined) problems.push(`a picture uses paint.cells, so leave out ${key}`);
+      if (data[key] !== undefined) problems.push(`${data.paint ? "a picture uses paint.cells" : "a message uses words.list"}, so leave out ${key}`);
     }
+  }
+  if (data.paint && data.words) problems.push("use paint or words, not both");
+  if (data.words) {
+    if (new Set(data.words.list.map((w) => w.toLowerCase())).size < data.words.list.length) problems.push("words.list has the same word twice");
+  } else if (data.paint) {
     const { cells, max, tap } = data.paint;
     if (cells.flat().some((v) => v > max)) problems.push(`paint.cells: a value is above max ${max}`);
     if (tap.some((v, i) => v > max || (i > 0 && v <= tap[i - 1]))) problems.push("paint.tap must go up and stay at or below max");
@@ -89,6 +122,18 @@ export function checkGrid(data: GridBase): string[] {
         if (data.weights.result.length > 8) problems.push("weights.result heads a column when there are several rows, so at most 8 letters");
       }
       if (data.addRow || data.addColumn) problems.push("weights do not go with addRow or addColumn");
+      const { add, shuffle } = data.weights;
+      if (add && shuffle) problems.push("weights: use add or shuffle, not both");
+      if (shuffle) {
+        const n = rows.length;
+        if (n < 3) problems.push(`weights.shuffle needs 3 rows or more, found ${n}`);
+        if (shuffle.answers.length !== n) problems.push(`weights.shuffle.answers: ${shuffle.answers.length} values, need one per row (${n})`);
+        if ([...shuffle.order].sort((a, b) => a - b).join() !== rows.map((_, i) => i).join()) problems.push(`weights.shuffle.order must hold each row number from 0 to ${n - 1} once`);
+        else if (shuffle.order.some((v, i) => v === i)) problems.push("weights.shuffle.order leaves a row in its place, so move every row");
+      }
+      if (add && rows.length > 1) problems.push(`weights.add works on one row, found ${rows.length}`);
+      if (add && add.length !== columns.length) problems.push(`weights.add: ${add.length} values, need one per column (${columns.length})`);
+      if (add && add.every((v) => v === 0)) problems.push("weights.add: every value is 0, so no tap changes anything");
       if (data.weights.values.length !== columns.length) problems.push(`weights: ${data.weights.values.length} values, need one per column (${columns.length})`);
     }
   }
@@ -96,8 +141,10 @@ export function checkGrid(data: GridBase): string[] {
     const text = data.say[key];
     if (text === undefined) continue;
     // With weights, one row is tapped by column and several rows are tapped by row.
-    const other = kind === "weights" && (data.rows?.length ?? 0) > 1 === (key === "column");
-    const words = other ? undefined : GRID_WORDS[kind][key];
+    const byColumn = (data.rows?.length ?? 0) < 2 || data.weights?.shuffle !== undefined;
+    const other = kind === "weights" && byColumn !== (key === "column");
+    const special = key !== "column" ? undefined : data.weights?.add ? ADD_WORDS : data.weights?.shuffle ? SHUFFLE_WORDS : undefined;
+    const words = other ? undefined : (special ?? GRID_WORDS[kind][key]);
     if (!words) {
       problems.push(`say.${key} is not used here`);
       continue;
@@ -116,8 +163,8 @@ export const gridDataSchema = gridBaseSchema.superRefine((data, ctx) => {
 
 export type GridData = z.infer<typeof gridDataSchema>;
 
-export function gridKind(data: GridData): GridKind {
-  return data.paint ? "paint" : data.weights ? "weights" : "show";
+export function gridKind(data: GridBase): GridKind {
+  return data.words ? "words" : data.paint ? "paint" : data.weights ? "weights" : "show";
 }
 
 // ---------- words ----------
@@ -232,6 +279,72 @@ export function rowsSentence(data: GridData, met: number[]): string {
   const row = met[met.length - 1];
   const last = fill(data.say.row ?? SAY.weights.row, { label: data.rows![row].label, total: sayCell(rowTotal(data, row)) });
   return met.length === data.rows!.length ? `${last} All ${met.length} rows met the same weights.` : last;
+}
+
+/** The row after some taps: each tap adds the same amount to one number. */
+export function addedRow(data: GridData, taps: number[]): number[] {
+  return data.rows![0].values.map((v, i) => v + (taps[i] ?? 0) * (data.weights!.add?.[i] ?? 0));
+}
+
+/** What each number adds to the sum, and the sum, in whole numbers. */
+export function addedSum(data: GridData, taps: number[]): { adds: number[]; total: number } {
+  const { start, values: weights } = data.weights!;
+  const adds = addedRow(data, taps).map((v, i) => v * weights[i]);
+  return { adds: adds.map(Math.round), total: Math.round(adds.reduce((a, v) => a + v, start)) };
+}
+
+/** One tap on a column. After MAX_ADDS taps it goes back to the start. */
+export function tapAdd(taps: number[], column: number): number[] {
+  return taps.map((n, i) => (i === column ? (n >= MAX_ADDS ? 0 : n + 1) : n));
+}
+
+/** The sentence after a tap that changes a number. */
+export function addSentence(data: GridData, taps: number[], last: number | null): string {
+  if (last === null) return "Tap a number with a plus to make it larger.";
+  const label = data.columns![last];
+  const value = sayCell(addedRow(data, taps)[last]);
+  if (!taps[last]) return `${label} is back to ${value}.`;
+  const change = sayCell(Math.round(data.weights!.values[last] * data.weights!.add![last]));
+  return fill(data.say.column ?? "{label} is now {value}. One more adds {change}.", { label, value, change, total: sayCell(addedSum(data, taps).total) });
+}
+
+/** The rows with one column shuffled, or as they are when `column` is null. */
+export function shuffledRows(data: GridData, column: number | null): number[][] {
+  const rows = data.rows!.map((r) => r.values);
+  if (column === null) return rows;
+  return rows.map((row, r) => row.map((v, c) => (c === column ? rows[data.weights!.shuffle!.order[r]][c] : v)));
+}
+
+/** What the model answers for some rows, and how far it is from the real answers on average. */
+export function shuffleScore(data: GridData, rows: number[][]): { guesses: number[]; miss: number } {
+  const { start, values, shuffle } = data.weights!;
+  const guesses = rows.map((row) => row.reduce((sum, v, c) => sum + v * values[c], start));
+  return { guesses, miss: guesses.reduce((sum, g, r) => sum + Math.abs(g - shuffle!.answers[r]), 0) / guesses.length };
+}
+
+/** The sentence for a table with one column shuffled, or none. */
+export function shuffleSentence(data: GridData, column: number | null): string {
+  const before = sayCell(Math.round(shuffleScore(data, shuffledRows(data, null)).miss));
+  if (column === null) return `The usual miss is ${before}. Tap a column name to shuffle that column.`;
+  const after = sayCell(Math.round(shuffleScore(data, shuffledRows(data, column)).miss));
+  return fill(data.say.column ?? "{label} is shuffled. The usual miss was {before} and is now {after}.", { label: data.columns![column], before, after });
+}
+
+// ---------- words: a message as a row of counts ----------
+
+/** How often each word of the list is in a message. Capitals do not matter, and only whole words count. */
+export function countWords(message: string, list: string[]): number[] {
+  const found = message.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? [];
+  return list.map((word) => found.filter((w) => w === word.toLowerCase()).length);
+}
+
+export function wordsSentence(data: GridData, message: string): string {
+  const counts = countWords(message, data.words!.list);
+  return fill(data.say.row ?? SAY.words.row, {
+    values: counts.join(", "),
+    total: String(counts.reduce((a, v) => a + v, 0)),
+    zeros: String(counts.filter((v) => v === 0).length),
+  });
 }
 
 // ---------- paint: a picture made of numbers ----------

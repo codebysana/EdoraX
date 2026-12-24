@@ -38,7 +38,7 @@ export function AskChapterBody({ className }: { className?: string }) {
         aria-selected={tab === "ask"}
         onClick={() => setTab("ask")}
         className={cn(
-          "min-h-9 rounded-md px-2.5 text-sm font-semibold transition-colors outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow",
+          "min-h-9 rounded-md px-2.5 text-sm font-semibold transition-colors outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
           tab === "ask" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
         )}
       >
@@ -50,7 +50,7 @@ export function AskChapterBody({ className }: { className?: string }) {
         aria-selected={tab === "quiz"}
         onClick={() => setTab("quiz")}
         className={cn(
-          "min-h-9 rounded-md px-2.5 text-sm font-semibold transition-colors outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow",
+          "min-h-9 rounded-md px-2.5 text-sm font-semibold transition-colors outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
           tab === "quiz" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
         )}
       >
@@ -62,7 +62,7 @@ export function AskChapterBody({ className }: { className?: string }) {
         aria-selected={tab === "voice"}
         onClick={() => setTab("voice")}
         className={cn(
-          "min-h-9 rounded-md px-2.5 text-sm font-semibold transition-colors outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow",
+          "min-h-9 rounded-md px-2.5 text-sm font-semibold transition-colors outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
           tab === "voice" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
         )}
       >
@@ -133,7 +133,7 @@ export function AskChapterBody({ className }: { className?: string }) {
               type="button"
               disabled={locked}
               onClick={() => void chapter.ask(starter)}
-              className="min-h-11 rounded-full border border-border bg-secondary px-4 py-2 text-left text-sm text-secondary-foreground outline-none transition-colors hover:bg-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow disabled:pointer-events-none disabled:opacity-50"
+              className="min-h-11 rounded-full border border-border bg-secondary px-4 py-2 text-left text-sm text-secondary-foreground outline-none transition-colors hover:bg-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-50"
             >
               {starter}
             </button>
@@ -250,7 +250,7 @@ export function AskChapterBody({ className }: { className?: string }) {
             onClick={() => setHistoryOpen((value) => !value)}
             aria-expanded={historyOpen}
             aria-controls={historyId}
-            className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md text-left text-sm font-semibold text-foreground outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+            className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md text-left text-sm font-semibold text-foreground outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Earlier questions ({earlier.length})
             <ChevronDown className={cn("size-4 transition-transform motion-reduce:transition-none", historyOpen && "rotate-180")} aria-hidden />
@@ -283,7 +283,7 @@ export function AskMentorLink({ className }: { className?: string }) {
       type="button"
       onClick={askMentor}
       className={cn(
-        "inline-flex min-h-11 items-center gap-2 rounded-md px-1 text-sm font-semibold text-muted-foreground underline underline-offset-4 outline-none transition-colors hover:text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow",
+        "inline-flex min-h-11 items-center gap-2 rounded-md px-1 text-sm font-semibold text-muted-foreground underline underline-offset-4 outline-none transition-colors hover:text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
         className
       )}
     >
@@ -311,7 +311,7 @@ export function AskChapterPanel() {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls={bodyId}
-        className="flex w-full items-center gap-4 rounded-md text-left outline-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-brand-yellow"
+        className="flex w-full items-center gap-4 rounded-md text-left outline-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
       >
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
           <Sparkles className="size-5" aria-hidden />

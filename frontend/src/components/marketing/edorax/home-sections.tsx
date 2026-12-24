@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { CatalogCourseSummary } from "@/shared/api/catalog";
 import { getHomeCatalogResult } from "@/lib/home-catalog";
 import { HOME_SKILLS, skillsForCourse, sortHomeCourses } from "@/lib/home-course-skills";
-import { withoutGuidedTracks } from "@/lib/guided-labs";
+import { coursePrice as cardPrice, isFreeCourse as isFree, shortPrice as formatMoney } from "@/lib/course-facts";
+import type { ShellLabTotals } from "@/lib/shell-labs-server";
 import { AUTHORITATIVE_REFERENCES, HOME_FAQS } from "@/lib/geo";
 import type { CourseCategory } from "@/shared/domain/enums";
 import { Dot } from "@/components/brand/dot";
@@ -20,9 +21,6 @@ import s from "./home-sections.module.css";
 // every title, hour count, price and total in them comes from the catalog, and a
 // slug missing from the catalog is skipped.
 
-const SHELL_LABS = [["Linux", 19], ["Docker", 8], ["Ansible", 9], ["Kubernetes", 10]] as const;
-const SHELL_LAB_COUNT = SHELL_LABS.reduce((sum, [, n]) => sum + n, 0);
-
 const TRACKS = [
   { id: "cloud", title: "Cloud and DevOps engineer", line: "From how networks work to running real systems on AWS.", slugs: ["networking", "docker-in-practice", "terraform-in-practice", "ansible-in-practice", "aws-in-practice"] },
   { id: "ai", title: "AI engineer", line: "Build with AI, then measure it, trust it and explain it in interviews.", slugs: ["build-with-ai", "rag-eval-harness", "ai-evals-harnesses", "ai-engineering-interview"] },
@@ -30,30 +28,12 @@ const TRACKS = [
   { id: "career", title: "Career and communication", line: "Say it clearly, work well with people and get the call.", slugs: ["communication", "business-communication", "collaboration", "career-brand", "founder-interviews"] },
 ];
 
-function isFree(c: CatalogCourseSummary) {
-  return c.pricingType === "FREE" || c.priceCents === 0;
-}
-
 // Colour and short label of a course card, by the course's broad category.
 const CATEGORY_CARD: Record<CourseCategory, { tone: CourseTone; label: string }> = {
   TECH: { tone: "tech", label: "Tech" },
   CLOUD_DEVOPS: { tone: "cloud", label: "Cloud & DevOps" },
   SOFT_SKILLS: { tone: "soft", label: "Soft skills" },
 };
-
-/** "$10" for a whole amount, "$9.50" otherwise. */
-function formatMoney(cents: number, currency: string) {
-  const amount = cents / 100;
-  try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: Number.isInteger(amount) ? 0 : 2 }).format(amount);
-  } catch {
-    return `${Number.isInteger(amount) ? amount : amount.toFixed(2)} ${currency}`;
-  }
-}
-
-function cardPrice(c: CatalogCourseSummary) {
-  return isFree(c) ? "Free" : formatMoney(c.priceCents, c.currency);
-}
 
 function number(n: number) {
   return n.toLocaleString("en-US");
@@ -69,7 +49,7 @@ function SectionHead({ eyebrow, title, line }: { eyebrow: string; title: string;
   );
 }
 
-export async function CatalogSections() {
+export async function CatalogSections({ shellLabs }: { shellLabs: ShellLabTotals | null }) {
   const { courses: catalog, failed } = await getHomeCatalogResult();
   if (catalog.length === 0) {
     // No courses to show, or the API did not answer. Keep the section and say so, instead of
@@ -107,11 +87,10 @@ export async function CatalogSections() {
     };
   }).filter((t) => t.courses.length >= 2);
 
-  // Every published course /catalog lists (the Dev Weekends guided tracks live under Labs), most
-  // popular first. The chips each one belongs to come from its own subcategory, tags and
+  // Every published course /catalog lists, technical courses first, then the most popular. The chips each one belongs to come from its own subcategory, tags and
   // category, the cover is the one its course page shows, and the instructor is the course's
   // own, so nothing here names a course.
-  const cards: CourseCard[] = sortHomeCourses(withoutGuidedTracks(catalog)).map((c) => {
+  const cards: CourseCard[] = sortHomeCourses(catalog).map((c) => {
     const look = CATEGORY_CARD[c.category] ?? CATEGORY_CARD.TECH;
     const chips = skillsForCourse(c);
     return {
@@ -143,16 +122,18 @@ export async function CatalogSections() {
         <div className={s.numbersRow}>
           <div>
             <span className={s.bigNum}>{number(catalog.length)}</span>
-            <span className={s.numLabel}>tracks, tech and people skills</span>
+            <span className={s.numLabel}>courses, tech and people skills</span>
           </div>
           <div>
             <span className={s.bigNum}>{number(hours)}</span>
             <span className={s.numLabel}>hours of hands-on learning</span>
           </div>
-          <div>
-            <span className={s.bigNum}>{SHELL_LAB_COUNT}</span>
-            <span className={s.numLabel}>shell labs on real Linux machines</span>
-          </div>
+          {shellLabs ? (
+            <div>
+              <span className={s.bigNum}>{shellLabs.total}</span>
+              <span className={s.numLabel}>shell labs on real Linux machines</span>
+            </div>
+          ) : null}
           <div>
             <span className={s.bigNum}>{number(chapters)}</span>
             <span className={s.numLabel}>chapters you can read or hear</span>
@@ -175,48 +156,6 @@ export function CatalogSectionsFallback() {
         Loading courses
       </span>
     </div>
-  );
-}
-
-export function ShellLabs() {
-  return (
-    <section id="labs" className={s.section}>
-      <div className={`${s.wrap} ${s.split}`}>
-        <div className={s.splitText}>
-          <SectionHead eyebrow="Shell labs, free in the desktop app" title="A real Linux machine, on your own computer." line="Press Start. The app builds a fresh machine in Docker, you type real commands, and the checks tick themselves because they look at the machine itself." />
-          <ul className={s.labCounts}>
-            {SHELL_LABS.map(([name, count]) => (
-              <li key={name}>
-                <span className={s.labNum}>{count}</span>
-                <span className={s.labName}>{name} challenges</span>
-              </li>
-            ))}
-          </ul>
-          <div className={s.ctaRow}>
-            <Link href="/labs/shell#download" className={s.btn}>
-              Get the desktop app
-            </Link>
-            <span className={s.ctaNote}>Windows, macOS (Apple silicon) and Linux</span>
-          </div>
-        </div>
-        <div className={s.splitMedia}>
-          {/* The real launch video. Only the small poster loads until someone presses play. */}
-          <video
-            className={s.video}
-            controls
-            playsInline
-            preload="none"
-            poster="/video/edorax-desktop-labs.webp"
-            width={1280}
-            height={720}
-            aria-label="The Edorax desktop app running a shell lab: real Linux commands, and checks that tick themselves"
-          >
-            <source src="/video/edorax-desktop-labs.mp4" type="video/mp4" />
-            <track kind="captions" srcLang="en" label="English" src="/video/edorax-desktop-labs.vtt" />
-          </video>
-        </div>
-      </div>
-    </section>
   );
 }
 
@@ -256,7 +195,7 @@ export function Certificates() {
   );
 }
 
-export function Pricing() {
+export function Pricing({ shellLabs }: { shellLabs: ShellLabTotals | null }) {
   return (
     <section id="pricing" className={s.section}>
       <div className={s.wrap}>
@@ -265,36 +204,29 @@ export function Pricing() {
           <div className={s.plan}>
             <span className={s.planName}>Free</span>
             <span className={s.planPrice}>0 USD</span>
-            <span className={s.planBody}>HTML, CSS and the Dev Weekends levels, plus every sandbox preview on this page.</span>
-            <Link href="/catalog" className={s.btnGhost}>
-              Browse free tracks
+            <span className={s.planBody}>HTML, CSS and the Dev Weekends levels, and every visual lab.</span>
+            <Link href="/catalog?price=free" className={s.btnGhost}>
+              Browse free courses
             </Link>
           </div>
           <div className={`${s.plan} ${s.planMain}`}>
             <span className={s.planTag}>Most learners start here</span>
-            <span className={s.planName}>One program</span>
+            <span className={s.planName}>One course</span>
             <span className={s.planPrice}>10 USD</span>
-            <span className={s.planBody}>Every chapter, interactive workspace, audio lesson, quiz and certificate for that track.</span>
+            <span className={s.planBody}>Every chapter, interactive workspace, audio lesson, quiz and certificate of that course.</span>
             <a href="#courses" className={s.btnYellow}>
-              Pick a track
+              Pick a course
             </a>
           </div>
           <div className={s.plan}>
             <span className={s.planName}>Shell labs</span>
             <span className={s.planPrice}>Free</span>
-            <span className={s.planBody}>{SHELL_LAB_COUNT} hands-on Linux environments in the desktop app. Sign in and your progress follows you.</span>
-            <a href="#labs" className={s.btnGhost}>
-              Get the app
-            </a>
+            <span className={s.planBody}>{shellLabs ? `${shellLabs.total} hands-on` : "Hands-on"} labs on real Linux machines, in your browser or in the desktop app. You need a free account.</span>
+            <Link href="/labs/shell" className={s.btnGhost}>
+              See the shell labs
+            </Link>
           </div>
         </div>
-        <p style={{ marginTop: "20px", fontSize: "14px", color: "#46507A" }}>
-          Live pricing synced from our catalog —{" "}
-          <Link href="/catalog" style={{ color: "#2434E0", fontWeight: 700 }}>
-            view current pricing
-          </Link>
-          .
-        </p>
       </div>
     </section>
   );
@@ -356,14 +288,14 @@ export function FinalCall() {
     <section className={s.final}>
       <div className={s.finalWrap}>
         <div>
-          <h2 className={s.finalTitle}>Start with one lesson. See where it takes you.</h2>
+          <h2 className={s.finalTitle}>Start with one lab. See where it takes you.</h2>
           <p className={s.finalLine}>No account needed to try. Make one when you want to keep your progress.</p>
           <div className={s.ctaRow}>
-            <Link href="/signup" className={s.btnYellow}>
-              Start free
-            </Link>
-            <Link href="/catalog" className={s.btnLightGhost}>
-              Browse catalog
+            <a href="#lab" className={s.btnYellow}>
+              Try a lab now
+            </a>
+            <Link href="/signup" className={s.btnLightGhost}>
+              Create a free account
             </Link>
           </div>
         </div>

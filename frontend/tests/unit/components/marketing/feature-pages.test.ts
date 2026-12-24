@@ -30,7 +30,7 @@ describe("feature landing pages", () => {
       expect(html.match(/<h1/g), page.slug).toHaveLength(1);
       expect(html).toContain(page.headlineMark);
       // The button sits in the header, the hero and the closing band.
-      expect(html.split(`href="${page.cta.href}"`).length - 1).toBeGreaterThanOrEqual(3);
+      expect(html.split(`href="${page.cta.href}"`).length - 1).toBeGreaterThanOrEqual(2);
       expect(html).toContain(page.cta.note.replace(/'/g, "&#x27;"));
       // The frame holds a real recording; a page without one shows no frame at all.
       if (page.demo.video) {

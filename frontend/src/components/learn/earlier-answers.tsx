@@ -93,7 +93,7 @@ export function EarlierAnswersButton() {
         aria-label="See your earlier answers"
         onMouseEnter={ensureLoaded}
         onFocus={ensureLoaded}
-        className="inline-flex size-8 items-center justify-center rounded-[8px] text-muted-foreground/70 transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+        className="inline-flex size-8 items-center justify-center rounded-[8px] text-muted-foreground/70 transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <History className="size-4 shrink-0" aria-hidden />
       </PopoverPrimitive.Trigger>
@@ -111,7 +111,7 @@ export function EarlierAnswersButton() {
 }
 
 const markClass =
-  "inline cursor-help rounded-[4px] bg-brand-yellow/20 px-1 py-px font-semibold text-foreground underline decoration-brand-yellow decoration-2 underline-offset-2 transition-colors outline-none hover:bg-brand-yellow/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow data-popup-open:bg-brand-yellow/35";
+  "inline cursor-help rounded-[4px] bg-brand-yellow/20 px-1 py-px font-semibold text-foreground underline decoration-brand-yellow decoration-2 underline-offset-2 transition-colors outline-none hover:bg-brand-yellow/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-popup-open:bg-brand-yellow/35";
 
 /**
  * Words in a question that point back to something the learner wrote. Highlighted like a

@@ -22,8 +22,8 @@ describe("skillsForCourse", () => {
 
   it("maps the broad categories that have a chip", () => {
     expect(skillsForCourse(course({ category: "CLOUD_DEVOPS" }))).toEqual(["Cloud & DevOps"]);
-    expect(skillsForCourse(course({ category: "SOFT_SKILLS" }))).toEqual(["Soft Skills"]);
-    expect(skillsForCourse(course({ category: "SOFT_SKILLS", subcategory: "Communication" }))).toEqual(["Soft Skills", "People Skills"]);
+    expect(skillsForCourse(course({ category: "SOFT_SKILLS" }))).toEqual(["People & Career"]);
+    expect(skillsForCourse(course({ category: "SOFT_SKILLS", subcategory: "Communication" }))).toEqual(["People & Career"]);
   });
 
   it("returns nothing when nothing matches, so the course shows only under All", () => {
@@ -50,5 +50,14 @@ describe("sortHomeCourses", () => {
     const copy = [...input];
     expect(sortHomeCourses(input).map((c) => c.title)).toEqual(["D", "C", "E", "A", "B"]);
     expect(input).toEqual(copy);
+  });
+
+  it("puts technical courses before people and career courses, however popular those are", () => {
+    const input = [
+      { title: "Faith", category: "SOFT_SKILLS" as const, ratingAverage: 5, ratingCount: 7 },
+      { title: "Docker", category: "CLOUD_DEVOPS" as const, ratingAverage: null, ratingCount: 0 },
+      { title: "Databases", category: "TECH" as const, ratingAverage: 4, ratingCount: 3 },
+    ];
+    expect(sortHomeCourses(input).map((c) => c.title)).toEqual(["Databases", "Docker", "Faith"]);
   });
 });

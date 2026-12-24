@@ -41,7 +41,7 @@ export function GuidedTrackList({ tracks }: { tracks: GuidedTrackView[] }) {
             {open && href ? (
               <Link
                 href={href}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border-2 border-primary px-5 text-base font-bold text-primary outline-none transition-colors hover:bg-secondary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border-2 border-primary px-5 text-base font-bold text-primary outline-none transition-colors hover:bg-secondary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 aria-label={`Open ${title}`}
               >
                 Open

@@ -551,7 +551,7 @@ function ChoiceCard({
       aria-pressed={selected}
       className={cn(
         "group relative flex min-h-[4.25rem] w-full items-center gap-3.5 rounded-lg border bg-background/60 p-4 text-left outline-none transition-all duration-150 motion-reduce:transition-none",
-        "border-border hover:border-primary hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow",
+        "border-border hover:border-primary hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
         selected && "border-primary bg-secondary ring-1 ring-primary",
         disabled && !selected && "opacity-60"
       )}

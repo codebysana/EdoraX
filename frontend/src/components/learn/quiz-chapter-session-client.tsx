@@ -615,7 +615,7 @@ export function QuizChapterSessionClient({
                       type="button"
                       onClick={() => setResultPopupOpen(false)}
                       aria-label="Close result"
-                      className="grid size-10 shrink-0 place-items-center rounded-md text-foreground outline-none hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+                      className="grid size-10 shrink-0 place-items-center rounded-md text-foreground outline-none hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       <X className="size-5" aria-hidden />
                     </button>

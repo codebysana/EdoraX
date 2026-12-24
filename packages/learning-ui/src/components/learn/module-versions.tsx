@@ -26,7 +26,7 @@ export type ModuleVersionActions = {
 export const NOTE_COUNTER_FROM = MODULE_VERSION_NOTE_MAX - 200;
 
 const focusRing =
-  "outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow";
+  "outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))]";
 
 /** "2 lessons, 15 min", or "1 lesson" when no lesson has an estimate. */
 export function versionSummary(option: Pick<ModuleVersionOption, "chapterCount" | "estimatedMinutes">): string {

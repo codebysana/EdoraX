@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SITE_SHARE_IMAGE } from "@/lib/site";
 import { buildHomeJsonLd } from "@/lib/geo";
 import { EdoraxLanding } from "@/components/marketing/edorax/edorax-landing";
+import { getShellLabTotals } from "@/lib/shell-labs-server";
 import { getSessionUser } from "@/server/auth/guards";
 import { homeRouteForRole } from "@/server/auth/access-rules";
 
@@ -16,13 +17,13 @@ export const metadata: Metadata = {
 const LT_ESCAPE = String.fromCharCode(92) + "u003c";
 
 export default async function HomePage() {
-  const user = await getSessionUser();
+  const [user, shellLabs] = await Promise.all([getSessionUser(), getShellLabTotals()]);
   const dashboardHref = user ? homeRouteForRole(user.role) : null;
   const jsonLd = buildHomeJsonLd();
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, LT_ESCAPE) }} />
-      <EdoraxLanding dashboardHref={dashboardHref} />
+      <EdoraxLanding dashboardHref={dashboardHref} shellLabs={shellLabs} />
     </>
   );
 }

@@ -1,12 +1,8 @@
 import "server-only";
 import { serverApiFetch } from "@/lib/api-server";
-import { DESKTOP_PLATFORMS, platformLabel } from "@/lib/desktop-updates";
-import type { DesktopPlatform } from "@/shared/api/desktop-updates";
-import type { PublicShellLab } from "@/lib/shell-labs";
+import { downloadsFromReleases, type DesktopDownload, type DesktopRelease } from "@/lib/desktop-release";
+import { shellTopicLabel, type PublicShellLab } from "@/lib/shell-labs";
 import type { BrowserLab } from "@/lib/browser-lab/types";
-
-/** Where the installers live when the server has no download link for a platform yet. */
-export const DESKTOP_RELEASES_URL = "https://github.com/devweekends/Edorax/releases";
 
 /** The public shell lab catalogue. An API that is down gives an empty list, so the page still opens. */
 export async function loadShellLabs(): Promise<PublicShellLab[]> {
@@ -81,23 +77,41 @@ export async function loadShellLabProgress(): Promise<Record<string, string[]>> 
   }
 }
 
-export interface DesktopDownload {
-  platform: DesktopPlatform;
-  label: string;
-  url: string;
-  version: string | null;
+const RELEASES_API = "https://api.github.com/repos/devweekends/Edorax/releases?per_page=10";
+
+/** The installer file for each system, from the newest desktop release on GitHub (asked once an hour). */
+export async function loadDesktopDownloads(): Promise<DesktopDownload[]> {
+  try {
+    const response = await fetch(RELEASES_API, { next: { revalidate: 3600 }, headers: { Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(4_000) });
+    const releases = response.ok ? ((await response.json()) as DesktopRelease[]) : [];
+    return downloadsFromReleases(Array.isArray(releases) ? releases : []);
+  } catch {
+    return downloadsFromReleases([]);
+  }
 }
 
-/** The installer link for each platform, from the same policy the desktop app reads. */
-export async function loadDesktopDownloads(): Promise<DesktopDownload[]> {
-  return Promise.all(
-    DESKTOP_PLATFORMS.map(async (platform): Promise<DesktopDownload> => {
-      try {
-        const policy = await serverApiFetch<{ latestVersion: string; downloadUrl: string }>(`/api/v1/desktop/version?platform=${platform}`, { token: null });
-        return { platform, label: platformLabel(platform), url: policy.downloadUrl || DESKTOP_RELEASES_URL, version: policy.latestVersion || null };
-      } catch {
-        return { platform, label: platformLabel(platform), url: DESKTOP_RELEASES_URL, version: null };
-      }
-    }),
-  );
+export type ShellLabTotals = { total: number; browser: number; topics: { id: string; label: string; count: number }[] };
+
+const TOTALS_TTL_MS = 300_000;
+let totalsCache: { value: ShellLabTotals; expiresAt: number } | null = null;
+
+/**
+ * How many shell labs there are, for every page that says a number. It comes from the same list the
+ * Labs page shows, so the numbers cannot disagree. Null when the API cannot be reached: then a page
+ * leaves the number out.
+ */
+export async function getShellLabTotals(): Promise<ShellLabTotals | null> {
+  if (totalsCache && Date.now() < totalsCache.expiresAt) return totalsCache.value;
+  // A page that only wants a number does not wait long for it.
+  const labs = await Promise.race([loadShellLabs(), new Promise<PublicShellLab[]>((resolve) => setTimeout(resolve, 2_000, []))]);
+  if (labs.length === 0) return totalsCache?.value ?? null;
+  const counts = new Map<string, number>();
+  for (const lab of labs) counts.set(lab.topic, (counts.get(lab.topic) ?? 0) + 1);
+  const value = {
+    total: labs.length,
+    browser: labs.filter((lab) => lab.browser).length,
+    topics: [...counts].map(([id, count]) => ({ id, label: shellTopicLabel(id as PublicShellLab["topic"]), count })).sort((a, b) => b.count - a.count),
+  };
+  totalsCache = { value, expiresAt: Date.now() + TOTALS_TTL_MS };
+  return value;
 }

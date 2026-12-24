@@ -94,7 +94,7 @@ export function ChapterScoreForm({
                 aria-pressed={on}
                 onClick={() => toggle(tag.key)}
                 className={cn(
-                  "inline-flex min-h-11 items-center rounded-full border px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow sm:min-h-9",
+                  "inline-flex min-h-11 items-center rounded-full border px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-9",
                   on
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card text-foreground hover:border-primary/50 hover:bg-secondary",

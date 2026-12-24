@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SITE_SHARE_IMAGE } from "@/lib/site";
+import { getSessionUser } from "@/server/auth/guards";
 import { areaById } from "@/lib/learn-areas";
 import { AreaHero, AreaPage } from "@/components/areas/area-page";
 import { pickFilter } from "@/components/areas/filter-chips";
@@ -34,7 +35,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function VoicePage({ searchParams }: { searchParams: SearchParams }) {
   const area = areaById("voice");
-  const query = await searchParams;
+  const [query, user] = await Promise.all([searchParams, getSessionUser()]);
   const rawMode = pickFilter(query.mode, VOICE_MODES as readonly string[]);
   const initialMode: VoiceMode | null = (rawMode as VoiceMode | null) ?? null;
   const initialPresetId = typeof query.topic === "string" ? query.topic : undefined;
@@ -47,7 +48,9 @@ export default async function VoicePage({ searchParams }: { searchParams: Search
         status={area.status}
         mood="happy"
         intro="Pick a mode and talk it through out loud. Switch between Learn new, Scenario, Interview, Exercise, and Recall, or type whenever you prefer."
-      />
+      >
+        {user ? null : <p className="border-2 border-border bg-card px-4 py-2 text-base font-bold">Free account needed to start a call. You can look around without one.</p>}
+      </AreaHero>
 
       <div className="mt-8">
         <VoiceHubClient initialMode={initialMode} initialPresetId={initialPresetId} />
@@ -55,7 +58,7 @@ export default async function VoicePage({ searchParams }: { searchParams: Search
 
       {/* data-nosnippet: sample transcript preview for visitors browsing before signing in. */}
       <details className="group mt-10 border-t border-border pt-4" data-nosnippet="">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center text-base font-bold outline-none focus-visible:outline-3 focus-visible:outline-brand-yellow [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center text-base font-bold outline-none focus-visible:outline-3 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
           Preview how a live tutor call looks
         </summary>
         <div className="mt-4 space-y-4">

@@ -142,6 +142,7 @@
 
 /* Numbers band */
 .numbers {
+  --focus: #ffc933;
   width: 100%;
   background: #0a0f2c;
   color: #f6f7fb;
@@ -569,6 +570,7 @@
 }
 
 .planMain {
+  --focus: #ffc933;
   background: #2434e0;
   border-color: #2434e0;
   color: #f6f7fb;
@@ -712,6 +714,7 @@
 
 /* Final call */
 .final {
+  --focus: #ffc933;
   width: 100%;
   background: #2434e0;
   color: #f6f7fb;

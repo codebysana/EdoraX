@@ -64,7 +64,7 @@ interface LabRuntime {
   stop(): Promise<void>;
 }
 const noSubscription = () => () => {};
-const focusRing = "outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow";
+const focusRing = "outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** The step body: lines that start with "1." become a numbered list, the rest are paragraphs. */
 function Body({ text }: { text: string }) {

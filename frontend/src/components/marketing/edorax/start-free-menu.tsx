@@ -9,9 +9,9 @@ import s from "./start-free-menu.module.css";
 
 const OPTIONS = [
   { href: "#lab", title: "Try a lab right here", body: "No account. Shell, visual, quiz and audio." },
-  { href: "/labs", title: "Visual system design labs", body: "Build and break systems in your browser." },
-  { href: "/labs/shell#download", title: "Shell labs in the desktop app", body: "Real Linux machines on your computer. Free." },
-  { href: "/catalog", title: "Free courses", body: "HTML, CSS and the Dev Weekends levels." },
+  { href: "/labs", title: "Visual system design labs", body: "Build and break systems in your browser. No account." },
+  { href: "/labs/shell", title: "Shell labs", body: "Real Linux machines in your browser. Free account needed." },
+  { href: "/catalog?price=free", title: "Free courses", body: "HTML, CSS and the Dev Weekends levels." },
   { href: "/signup", title: "Create a free account", body: "Keep your progress across devices." },
 ] as const;
 

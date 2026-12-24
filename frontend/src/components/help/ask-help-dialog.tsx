@@ -74,7 +74,7 @@ export function AskHelpDialog({
         onClick={() => setOpen(true)}
         title={triggerLabel}
         className={cn(
-          "relative inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border px-2.5 text-[15px] font-semibold transition-colors outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow sm:px-4",
+          "relative inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border px-2.5 text-[15px] font-semibold transition-colors outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:px-4",
           mentorReplied
             ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
             : isOpen

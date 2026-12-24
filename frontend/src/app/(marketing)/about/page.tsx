@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { AboutPageView } from "@/components/marketing/edorax/about-page";
 import { ABOUT_META_DESCRIPTION, buildAboutJsonLd } from "@/lib/geo";
+import { loadAudiobookLibrary } from "@/lib/audiobook-library";
+import { getShellLabTotals } from "@/lib/shell-labs-server";
 import { getHomeCatalogResult } from "@/lib/home-catalog";
 import { SITE_SHARE_IMAGE } from "@/lib/site";
 import { visualLabGroups } from "@/lib/visual-labs";
@@ -26,11 +28,10 @@ export const metadata: Metadata = {
   },
 };
 
-const SHELL_LAB_COUNT = 46;
 const LT_ESCAPE = String.fromCharCode(92) + "u003c";
 
 export default async function AboutPage() {
-  const [user, catalogResult] = await Promise.all([getSessionUser(), getHomeCatalogResult()]);
+  const [user, catalogResult, shellLabs, audiobooks] = await Promise.all([getSessionUser(), getHomeCatalogResult(), getShellLabTotals(), loadAudiobookLibrary()]);
   const dashboardHref = user ? homeRouteForRole(user.role) : null;
   const visualLabCount = visualLabGroups().reduce((sum, group) => sum + group.labs.length, 0);
   const courseCount = catalogResult.courses.length;
@@ -49,7 +50,8 @@ export default async function AboutPage() {
           courseCount,
           totalHours,
           visualLabCount,
-          shellLabCount: SHELL_LAB_COUNT,
+          shellLabCount: shellLabs?.total ?? null,
+          audiobooksOpen: audiobooks.books.length > 0,
         }}
       />
     </>

@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { Dot } from "@/components/brand/dot";
-import { Wordmark } from "@/components/brand/wordmark";
-import { CONTACT_EMAIL } from "@/lib/geo";
-import { FEATURE_PAGES, featurePath } from "./feature-pages";
+import { SiteFooter } from "@/components/site/site-footer";
+import { SiteHeader } from "@/components/site/site-header";
 import { GUIDES, guidePath, type GuideContent } from "./guides";
 import a from "./about-page.module.css";
 import g from "./guide-page.module.css";
@@ -28,49 +27,22 @@ function SourceRefs({ ids }: { ids: string[] }) {
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+type Viewer = { dashboardHref?: string | null };
+
+function Shell({ children, dashboardHref }: Viewer & { children: React.ReactNode }) {
   return (
     <div className={a.root}>
-      <header className={a.header}>
-        <div className={a.headerWrap}>
-          <Link href="/" aria-label="Edorax home" className={a.logo}>
-            <Wordmark tone="light" height={30} />
-          </Link>
-          <nav aria-label="Primary" className={a.nav}>
-            <Link href="/catalog" className={a.navLink}>Courses</Link>
-            <Link href="/guides" className={`${a.navLink} ${a.hideSm}`}>Guides</Link>
-            <Link href="/labs" className={`${a.navLink} ${a.hideSm}`}>Labs</Link>
-            <Link href="/login" className={a.navLink}>Sign in</Link>
-            <Link href="/catalog" className={`${a.btnSmall} ${a.hideSm}`}>Browse courses</Link>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader tone="light" account={dashboardHref ? { href: dashboardHref, label: "Dashboard" } : null} />
       {children}
-      <footer className={a.footer}>
-        <div className={a.footerWrap}>
-          <Link href="/" aria-label="Edorax home">
-            <Wordmark tone="dark" height={26} />
-          </Link>
-          <nav aria-label="Footer" className={a.footerNav}>
-            <Link href="/about">About</Link>
-            <Link href="/guides">Guides</Link>
-            {FEATURE_PAGES.map((page) => (
-              <Link key={page.slug} href={featurePath(page.slug)}>{page.name}</Link>
-            ))}
-            <Link href="/catalog">Courses</Link>
-            <Link href="/labs">Labs</Link>
-            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
 
-export function GuidesIndex() {
+export function GuidesIndex({ dashboardHref }: Viewer) {
   return (
-    <Shell>
-      <main id="main-content">
+    <Shell dashboardHref={dashboardHref}>
+      <main id="main-content" tabIndex={-1} style={{ outline: "none" }}>
         <section className={a.hero}>
           <div className={g.heroWrap}>
             <div className={a.eyebrow}>Guides</div>
@@ -103,11 +75,11 @@ export function GuidesIndex() {
   );
 }
 
-export function GuidePage({ guide }: { guide: GuideContent }) {
+export function GuidePage({ guide, dashboardHref }: Viewer & { guide: GuideContent }) {
   const checked = formatChecked(guide.checked);
   return (
-    <Shell>
-      <main id="main-content">
+    <Shell dashboardHref={dashboardHref}>
+      <main id="main-content" tabIndex={-1} style={{ outline: "none" }}>
         <section className={a.hero}>
           <div className={g.heroWrap}>
             <nav aria-label="Breadcrumb" className={g.crumbs}>

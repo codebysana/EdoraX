@@ -21,7 +21,7 @@ export function AskAiHeaderButton() {
       aria-expanded={windowOpen}
       aria-controls={ASK_AI_WINDOW_ID}
       aria-label="Ask AI about this chapter"
-      className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border-2 border-primary bg-primary px-2.5 text-[15px] font-bold text-primary-foreground transition-colors outline-none hover:bg-primary/90 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow sm:px-4"
+      className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border-2 border-primary bg-primary px-2.5 text-[15px] font-bold text-primary-foreground transition-colors outline-none hover:bg-primary/90 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:px-4"
     >
       <Sparkles className="size-5 shrink-0" aria-hidden />
       <span className="hidden sm:inline">Ask AI</span>
@@ -92,7 +92,7 @@ export function AskAiFloating({ focusMode = false }: { focusMode?: boolean }) {
         aria-controls={ASK_AI_WINDOW_ID}
         aria-label="Ask AI about this chapter"
         className={cn(
-          "fixed right-4 z-40 mb-[var(--audiobook-bar-space,0px)] inline-flex h-12 items-center gap-2 rounded-full bg-primary px-5 text-[15px] font-bold text-primary-foreground shadow-lg shadow-foreground/20 outline-none transition-colors hover:bg-primary/90 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow sm:right-6",
+          "fixed right-4 z-40 mb-[var(--audiobook-bar-space,0px)] inline-flex h-12 items-center gap-2 rounded-full bg-primary px-5 text-[15px] font-bold text-primary-foreground shadow-lg shadow-foreground/20 outline-none transition-colors hover:bg-primary/90 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:right-6",
           focusMode ? "bottom-20" : "bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6"
         )}
       >
@@ -137,7 +137,7 @@ export function AskAiFloating({ focusMode = false }: { focusMode?: boolean }) {
                   type="button"
                   onClick={closeWindow}
                   aria-label="Close Ask AI"
-                  className="grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-brand-yellow"
+                  className="grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-focus"
                 >
                   <X className="size-5" aria-hidden />
                 </button>

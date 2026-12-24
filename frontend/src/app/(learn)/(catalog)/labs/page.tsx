@@ -8,6 +8,7 @@ import { visualLabGroups } from "@/lib/visual-labs";
 import { loadGuidedTracks } from "@/lib/guided-labs-server";
 import { loadShellLabProgress, loadShellLabs } from "@/lib/shell-labs-server";
 import { shellLevelLabel, shellTopicLabel, type PublicShellLab } from "@/lib/shell-labs";
+import { getSessionUser } from "@/server/auth/guards";
 import { AreaPage } from "@/components/areas/area-page";
 import { CollectionTile, FeaturedLab, LabCard, LabGrid, LabSection, LabTag } from "@/components/areas/lab-card";
 import { Dot } from "@/components/brand/dot";
@@ -50,7 +51,7 @@ export default async function LabsPage({ searchParams }: { searchParams: SearchP
   const oldTopic = one(query.topic);
   if (oldKind && LAB_KINDS.some((item) => item.id === oldKind)) redirect(oldTopic && /^[a-z0-9-]+$/.test(oldTopic) ? `/labs/${oldTopic}` : `/labs#${oldKind}`);
 
-  const [guided, shellLabs, shellProgress] = await Promise.all([loadGuidedTracks(), loadShellLabs(), loadShellLabProgress()]);
+  const [guided, shellLabs, shellProgress, user] = await Promise.all([loadGuidedTracks(), loadShellLabs(), loadShellLabProgress(), getSessionUser()]);
   const shell = shellCollections(shellLabs);
   const visual = visualCollections(visualLabGroups());
   const shellInBrowser = shellLabs.filter((lab) => lab.browser).length;
@@ -65,6 +66,7 @@ export default async function LabsPage({ searchParams }: { searchParams: SearchP
   });
   const nextUp = [...shellLabs.filter((lab) => lab.browser), ...shellLabs.filter((lab) => !lab.browser)].find((lab) => stepsDone(lab, shellProgress[lab.slug]) === 0);
   const featured = inProgress ?? nextUp;
+  const account = user ? "" : " You need a free account.";
   const hasProgress = Object.keys(shellProgress).length > 0;
 
   return (
@@ -88,6 +90,7 @@ export default async function LabsPage({ searchParams }: { searchParams: SearchP
               ...(featured.minutes > 0 ? [`${featured.minutes} min`] : []),
               ...(featured.steps.length > 0 ? [`${featured.steps.length} steps`] : []),
               ...(featured.browser ? ["Nothing to install"] : []),
+              ...(user ? [] : ["Free account needed"]),
             ]}
             progress={{ done: stepsDone(featured, shellProgress[featured.slug]), total: featured.steps.length }}
             art={<Dot mood={inProgress ? "determined" : "wave"} size={132} />}
@@ -100,8 +103,8 @@ export default async function LabsPage({ searchParams }: { searchParams: SearchP
           count={shellLabs.length}
           intro={
             shellInBrowser > 0
-              ? `A real machine and a real terminal. Every step is checked on the machine itself. ${shellInBrowser} labs start in your browser.`
-              : "A real machine and a real terminal. Every step is checked on the machine itself."
+              ? `A real machine and a real terminal. Every step is checked on the machine itself. ${shellInBrowser} labs start in your browser.${account}`
+              : `A real machine and a real terminal. Every step is checked on the machine itself.${account}`
           }
         >
           {shell.length > 0 ? (
@@ -111,7 +114,7 @@ export default async function LabsPage({ searchParams }: { searchParams: SearchP
           )}
         </LabSection>
 
-        <LabSection id="visual" title="Visual labs" count={visual.reduce((sum, item) => sum + item.count, 0)} intro="Design a system on a board, choose what to break, and press Run. No code, and it runs in your browser.">
+        <LabSection id="visual" title="Visual labs" count={visual.reduce((sum, item) => sum + item.count, 0)} intro="Design a system on a board, choose what to break, and press Run. No code, and it runs in your browser. No account needed.">
           <Collections items={visual} />
         </LabSection>
 

@@ -601,7 +601,7 @@ function NativeVideoPlayer({
           <button
             type="button"
             onClick={togglePlay}
-            className="mt-1 inline-flex items-center gap-2 rounded-md bg-[#2434e0] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1d2cc7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+            className="mt-1 inline-flex items-center gap-2 rounded-md bg-[#2434e0] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1d2cc7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))]"
           >
             <RotateCcw className="size-3.5" aria-hidden />
             Try again
@@ -683,7 +683,7 @@ function NativeVideoPlayer({
               type="button"
               onClick={togglePlay}
               aria-label={playing ? "Pause" : "Play"}
-              className="flex size-8 items-center justify-center rounded-md text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-brand-yellow sm:size-9"
+              className="flex size-8 items-center justify-center rounded-md text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))] sm:size-9"
             >
               {playing ? (
                 <Pause className="size-4 fill-current sm:size-[18px]" aria-hidden />
@@ -697,7 +697,7 @@ function NativeVideoPlayer({
               onClick={() => skipBy(-10)}
               aria-label="Rewind 10 seconds"
               title="Rewind 10s (J)"
-              className="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-brand-yellow sm:size-9"
+              className="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))] sm:size-9"
             >
               <RotateCcw className="size-4" aria-hidden />
             </button>
@@ -707,7 +707,7 @@ function NativeVideoPlayer({
               onClick={() => skipBy(10)}
               aria-label="Forward 10 seconds"
               title="Forward 10s (L)"
-              className="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-brand-yellow sm:size-9"
+              className="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))] sm:size-9"
             >
               <RotateCw className="size-4" aria-hidden />
             </button>
@@ -718,7 +718,7 @@ function NativeVideoPlayer({
                 onClick={toggleMute}
                 aria-label={muted || volume === 0 ? "Unmute" : "Mute"}
                 title="Mute (M)"
-                className="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-brand-yellow sm:size-9"
+                className="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))] sm:size-9"
               >
                 <VolumeIcon className="size-4 sm:size-[18px]" aria-hidden />
               </button>
@@ -753,7 +753,7 @@ function NativeVideoPlayer({
                 aria-pressed={captionsOn}
                 title="Captions (C)"
                 className={cn(
-                  "relative flex h-8 items-center gap-1 rounded-md px-2 text-xs font-semibold transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-brand-yellow sm:h-9",
+                  "relative flex h-8 items-center gap-1 rounded-md px-2 text-xs font-semibold transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))] sm:h-9",
                   captionsOn ? "text-white" : "text-white/65"
                 )}
               >
@@ -775,7 +775,7 @@ function NativeVideoPlayer({
                 aria-label="Playback speed"
                 aria-expanded={speedMenuOpen}
                 aria-haspopup="menu"
-                className="flex h-8 min-w-10 items-center justify-center rounded-md px-2 font-mono text-xs font-semibold tabular-nums text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-brand-yellow sm:h-9"
+                className="flex h-8 min-w-10 items-center justify-center rounded-md px-2 font-mono text-xs font-semibold tabular-nums text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))] sm:h-9"
               >
                 {speed === 1 ? "1×" : `${speed}×`}
               </button>
@@ -814,7 +814,7 @@ function NativeVideoPlayer({
                 onClick={togglePip}
                 aria-label="Picture in picture"
                 title="Picture in picture"
-                className="hidden size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-brand-yellow sm:flex sm:size-9"
+                className="hidden size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))] sm:flex sm:size-9"
               >
                 <PictureInPicture2 className="size-4" aria-hidden />
               </button>
@@ -825,7 +825,7 @@ function NativeVideoPlayer({
               onClick={toggleFullscreen}
               aria-label={fullscreen ? "Exit full screen" : "Full screen"}
               title="Full screen (F)"
-              className="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-brand-yellow sm:size-9"
+              className="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))] sm:size-9"
             >
               {fullscreen ? <Minimize className="size-4" aria-hidden /> : <Maximize className="size-4" aria-hidden />}
             </button>

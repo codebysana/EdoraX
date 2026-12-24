@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SITE_SHARE_IMAGE, SITE_URL } from "@/lib/site";
+import { homeRouteForRole } from "@/server/auth/access-rules";
+import { getSessionUser } from "@/server/auth/guards";
 import { GuidePage } from "@/components/marketing/edorax/guide-page";
 import { GUIDES, findGuide, guidePath } from "@/components/marketing/edorax/guides";
 
@@ -31,6 +33,7 @@ export default async function GuideLandingPage({ params }: { params: Promise<{ s
   const { slug } = await params;
   const guide = findGuide(slug);
   if (!guide) notFound();
+  const user = await getSessionUser();
   const url = `${SITE_URL}${guidePath(guide.slug)}`;
   const jsonLd = [
     {
@@ -63,7 +66,7 @@ export default async function GuideLandingPage({ params }: { params: Promise<{ s
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, LT_ESCAPE) }} />
-      <GuidePage guide={guide} />
+      <GuidePage guide={guide} dashboardHref={user ? homeRouteForRole(user.role) : null} />
     </>
   );
 }

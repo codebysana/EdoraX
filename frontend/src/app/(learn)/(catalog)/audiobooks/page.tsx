@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_SHARE_IMAGE } from "@/lib/site";
-import { areaById } from "@/lib/learn-areas";
+import { areaById, audiobooksStatus } from "@/lib/learn-areas";
 import { COURSE_CATEGORY_INFO } from "@/lib/course-categories";
 import { loadAudiobookLibrary } from "@/lib/audiobook-library";
 import { formatBookLength, type Audiobook } from "@/lib/audiobooks";
 import { AreaHero, AreaPage, AreaSection } from "@/components/areas/area-page";
 import { BookCover } from "@/components/audiobooks/book-cover";
 import { ContinueListening, ShelfProgress } from "@/components/audiobooks/library-client";
+import { buttonVariants } from "@/components/ui/button";
 import { Dot } from "@/components/brand/dot";
 
 export const metadata: Metadata = {
@@ -22,7 +23,7 @@ function ShelfBook({ book }: { book: Audiobook }) {
     <li data-testid="audiobook">
       <Link
         href={`/audiobooks/${book.slug}`}
-        className="group block rounded-sm outline-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-brand-yellow"
+        className="group block rounded-sm outline-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
       >
         <BookCover book={book} className="transition-transform duration-200 motion-safe:group-hover:-translate-y-1" />
         <h3 className="mt-3 line-clamp-2 font-sans text-base font-bold leading-snug tracking-normal group-hover:underline">{book.title}</h3>
@@ -51,9 +52,13 @@ export default async function AudiobooksPage() {
       <AreaHero
         eyebrow="Audiobooks"
         title={area.name}
-        status={area.status}
+        status={audiobooksStatus(books.length)}
         mood="happy"
-        intro="Books you can listen to from start to finish. Chapters play one after another, the player stays with you as you move around Edorax, and your place in each book is kept on this device."
+        intro={
+          books.length > 0
+            ? "Books you can listen to from start to finish. Chapters play one after another, the player stays with you as you move around Edorax, and your place in each book is kept on this device."
+            : "Books you can listen to from start to finish. The first ones are on the way."
+        }
       >
         {books.length > 0 ? (
           <dl className="flex flex-wrap gap-x-8 gap-y-3" data-testid="audiobook-totals">
@@ -86,12 +91,15 @@ export default async function AudiobooksPage() {
       ) : (
         <div className="mt-10 flex flex-col items-center border border-border bg-card px-6 py-14 text-center" data-testid="audiobooks-empty">
           <Dot mood="sleep" size={112} />
-          <h2 className="mt-4 text-xl tracking-[-0.02em]">{catalogReachable ? "No audiobooks yet" : "Books could not be loaded"}</h2>
+          <h2 className="mt-4 text-xl tracking-[-0.02em]">{catalogReachable ? "The first book is not out yet" : "Books could not be loaded"}</h2>
           <p className="mt-2 max-w-sm text-base text-muted-foreground">
             {catalogReachable
-              ? "Audiobooks will appear here as soon as they are published."
+              ? "You can listen today inside a course: many chapters have narration you can play."
               : "The audiobooks are not reachable right now. Try again in a moment."}
           </p>
+          <Link href="/catalog" className={buttonVariants({ className: "mt-5" })}>
+            Explore courses
+          </Link>
         </div>
       )}
     </AreaPage>

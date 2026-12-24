@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SITE_SHARE_IMAGE } from "@/lib/site";
-import { LEARN_AREAS } from "@/lib/learn-areas";
+import { loadAudiobookLibrary } from "@/lib/audiobook-library";
+import { LEARN_AREAS, audiobooksStatus } from "@/lib/learn-areas";
 import { AREA_ICON } from "@/components/areas/area-icon";
 import { AreaHero, AreaPage, AreaSection, CardGrid, InfoCard } from "@/components/areas/area-page";
 
@@ -11,7 +12,9 @@ export const metadata: Metadata = {
   openGraph: { title: "Everything you can learn on Edorax", url: "/learn", images: [SITE_SHARE_IMAGE] },
 };
 
-export default function LearnHubPage() {
+export default async function LearnHubPage() {
+  const { books } = await loadAudiobookLibrary();
+  const areas = LEARN_AREAS.map((area) => (area.id === "audiobooks" ? { ...area, status: audiobooksStatus(books.length) } : area));
   return (
     <AreaPage>
       <AreaHero
@@ -21,9 +24,9 @@ export default function LearnHubPage() {
         intro="Read a course, listen to it on the go, build in a lab, practise for a few minutes, solve today's puzzle, or talk a topic through. Pick what suits your day."
       />
 
-      <AreaSection id="areas" title="The areas" intro="Courses, audiobooks and visual labs are open now. The rest are on the way; each page says what is coming.">
+      <AreaSection id="areas" title="The areas" intro="Each area says if it is open now or still on the way.">
         <CardGrid>
-          {LEARN_AREAS.map((area) => {
+          {areas.map((area) => {
             const Icon = AREA_ICON[area.id];
             return (
               <InfoCard

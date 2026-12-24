@@ -77,7 +77,7 @@ export function ScorePicker({
               autoFocus={autoFocus && index === 0}
               onClick={() => choose(score, false)}
               className={cn(
-                "flex h-12 items-center justify-center rounded-xl border text-base font-bold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow sm:h-11",
+                "flex h-12 items-center justify-center rounded-xl border text-base font-bold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:h-11",
                 checked
                   ? "border-primary bg-primary text-primary-foreground shadow-sm"
                   : "border-border bg-card text-foreground hover:border-primary/50 hover:bg-secondary",

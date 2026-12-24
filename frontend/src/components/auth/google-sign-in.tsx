@@ -13,7 +13,7 @@ export function GoogleSignIn({ redirectTo, className }: { redirectTo?: string | 
       <a
         href={href}
         data-testid="google-sign-in"
-        className="flex min-h-12 w-full items-center justify-center gap-3 rounded-md border-2 border-input bg-card px-4 text-[15px] font-bold text-foreground outline-none transition-colors hover:border-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+        className="flex min-h-12 w-full items-center justify-center gap-3 rounded-md border-2 border-input bg-card px-4 text-[15px] font-bold text-foreground outline-none transition-colors hover:border-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <GoogleMark />
         Continue with Google

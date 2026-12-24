@@ -50,7 +50,7 @@ export function QuizOptions({
             onClick={() => !disabled && onToggle(option.id)}
             disabled={disabled}
             className={cn(
-              "flex min-h-14 w-full items-center gap-3.5 rounded-md border-2 px-4 py-3 text-left text-[17px] leading-snug outline-none transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow",
+              "flex min-h-14 w-full items-center gap-3.5 rounded-md border-2 px-4 py-3 text-left text-[17px] leading-snug outline-none transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))]",
               plain && !isSelected && "border-border bg-card text-foreground",
               plain && !isSelected && !disabled && "cursor-pointer hover:border-primary",
               plain && isSelected && "border-primary bg-secondary font-bold text-foreground",

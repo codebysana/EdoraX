@@ -15,7 +15,7 @@ export function LeagueGoalCard({ view }: { view: LeaderboardHubView | null }) {
         href="/leaderboard"
         className={cn(
           "group flex items-start gap-3 rounded-2xl border bg-card p-5 outline-none transition-colors",
-          "hover:border-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+          "hover:border-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         )}
       >
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">

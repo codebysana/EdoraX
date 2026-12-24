@@ -3,6 +3,7 @@ import type { CatalogCourseSummary } from "@/shared/api/catalog";
 import { serverApiFetch } from "@/lib/api-server";
 import { SITE_URL } from "@/lib/site";
 import { LAB_KINDS, LEARN_AREAS } from "@/lib/learn-areas";
+import { legalPath, publishedLegalPages } from "@/lib/legal";
 import { LAB_SLUGS } from "@/shared/lab/slugs";
 import { FEATURE_PAGES, featurePath } from "@/components/marketing/edorax/feature-pages";
 import { GUIDES, guidePath } from "@/components/marketing/edorax/guides";
@@ -17,6 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/learn`, lastModified, changeFrequency: "weekly", priority: 0.8 },
     { url: `${SITE_URL}/guides`, lastModified, changeFrequency: "monthly", priority: 0.7 },
     ...GUIDES.map((guide) => ({ url: `${SITE_URL}${guidePath(guide.slug)}`, lastModified, changeFrequency: "monthly" as const, priority: 0.8 })),
+    ...publishedLegalPages().map((page) => ({ url: `${SITE_URL}${legalPath(page.slug)}`, lastModified, changeFrequency: "yearly" as const, priority: 0.3 })),
     ...FEATURE_PAGES.map((page) => ({ url: `${SITE_URL}${featurePath(page.slug)}`, lastModified, changeFrequency: "monthly" as const, priority: 0.8 })),
     ...LEARN_AREAS.filter((area) => area.href !== "/catalog").map((area) => ({ url: `${SITE_URL}${area.href}`, lastModified, changeFrequency: "weekly" as const, priority: 0.7 })),
     // Only plain paths are listed. Shell collections (/labs/linux) come from the API and are left out here.

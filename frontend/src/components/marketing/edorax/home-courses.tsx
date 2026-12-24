@@ -45,6 +45,8 @@ type PriceFilter = "all" | "free" | "paid";
 const CATEGORY_ORDER: CourseCategory[] = ["TECH", "CLOUD_DEVOPS", "SOFT_SKILLS"];
 /** How many cards the home page shows at once. 12 fills whole rows at 4, 3 and 2 columns; "View all courses" opens the full catalog. */
 export const HOME_COURSE_LIMIT = 12;
+/** Of those, how many are people and career courses, in a row of their own. */
+const HOME_PEOPLE_ROW = 4;
 const LEVEL_ORDER = ["beginner", "medium", "advanced"];
 const AVATAR_TONES = ["avatarBlue", "avatarNavy", "avatarYellow", "avatarSky"] as const;
 
@@ -72,6 +74,57 @@ function avatarTone(name: string) {
   let hash = 0;
   for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return AVATAR_TONES[hash % AVATAR_TONES.length]!;
+}
+
+function CourseTile({ course: c }: { course: CourseCard }) {
+  const hours = c.hours > 0 ? plural(c.hours, "hour") : null;
+  const chapters = c.chapters > 0 ? plural(c.chapters, "chapter") : null;
+  return (
+    <li>
+      <Link href={`/catalog/${c.slug}`} className={s.card}>
+        <span className={s.media}>
+          <CourseCover coverUrl={c.coverUrl} title={c.title} className={s.cover} />
+          <span className={`${s.pill} ${s[c.tone]}`}>{c.categoryLabel}</span>
+          <span className={c.free ? s.badgeFree : s.badgePrice}>{c.priceLabel}</span>
+        </span>
+        <span className={s.body}>
+          <span className={s.cardTitle}>{c.title}</span>
+          {hours || chapters ? (
+            <span className={s.meta}>
+              {hours ? (
+                <span className={s.metaItem}>
+                  <Clock size={14} aria-hidden="true" />
+                  {hours}
+                </span>
+              ) : null}
+              {hours && chapters ? <span aria-hidden="true">&middot;</span> : null}
+              {chapters ? (
+                <span className={s.metaItem}>
+                  <BookOpen size={14} aria-hidden="true" />
+                  {chapters}
+                </span>
+              ) : null}
+            </span>
+          ) : null}
+        </span>
+        <span className={s.foot}>
+          {c.instructorName ? (
+            <span className={s.by}>
+              <span className={`${s.avatar} ${s[avatarTone(c.instructorName)]}`} aria-hidden="true">
+                {initials(c.instructorName)}
+              </span>
+              <span className={s.byName}>by {c.instructorName}</span>
+            </span>
+          ) : (
+            <span />
+          )}
+          <span className={s.go} aria-hidden="true">
+            <ArrowRight size={16} />
+          </span>
+        </span>
+      </Link>
+    </li>
+  );
 }
 
 /** "Explore courses": every published course, with skill chips, search, filters and sorting. Everything comes from the live catalog. */
@@ -118,8 +171,11 @@ export function TopCourses({ courses, skills, notice }: { courses: CourseCard[];
     return sortCourses(matching, sort);
   }, [courses, skill, query, sort, price, level, type]);
 
-  const visible = shown.slice(0, HOME_COURSE_LIMIT);
   const activeFilters = [price !== "all", level !== "all", type !== "all"].filter(Boolean).length;
+  // Before anyone searches or filters, the technical courses lead and the others have their own row.
+  const browsing = skill === "All" && query.trim() === "" && sort === "popular" && activeFilters === 0;
+  const peopleRow = browsing ? shown.filter((c) => c.category === "SOFT_SKILLS").slice(0, HOME_PEOPLE_ROW) : [];
+  const visible = peopleRow.length > 0 ? shown.filter((c) => c.category !== "SOFT_SKILLS").slice(0, HOME_COURSE_LIMIT - HOME_PEOPLE_ROW) : shown.slice(0, HOME_COURSE_LIMIT);
   const dirty = skill !== "All" || query !== "" || sort !== "popular" || activeFilters > 0;
   const clearAll = () => {
     setSkill("All");
@@ -212,7 +268,7 @@ export function TopCourses({ courses, skills, notice }: { courses: CourseCard[];
         <h2 className={s.title}>
           Learn skills. Build things. Get <span className={s.mark}>better.</span>
         </h2>
-        <p className={s.sub}>Practical, hands-on programs designed to take you from learning to doing.</p>
+        <p className={s.sub}>Practical, hands-on courses designed to take you from learning to doing.</p>
 
         {courses.length === 0 ? (
           <p className={s.notice} role="status">
@@ -232,7 +288,7 @@ export function TopCourses({ courses, skills, notice }: { courses: CourseCard[];
               <div className={s.chips} ref={rail} onScroll={measure} role="group" aria-label="Filter by skill">
                 {["All", ...skills].map((label) => (
                   <button key={label} type="button" aria-pressed={skill === label} className={skill === label ? s.chipOn : s.chip} onClick={() => setSkill(label)}>
-                    {label === "All" ? "All Tracks" : label}
+                    {label === "All" ? "All courses" : label}
                     {label === "All" ? <span className={s.chipCount}>{courses.length}</span> : null}
                   </button>
                 ))}
@@ -251,7 +307,7 @@ export function TopCourses({ courses, skills, notice }: { courses: CourseCard[];
                 method="get"
                 onSubmit={(event) => event.preventDefault()}
                 toolname="search_edorax_catalog"
-                tooldescription="Search Edorax interactive tracks, skills, shell labs, and topics by keyword."
+                tooldescription="Search Edorax interactive courses, skills, shell labs, and topics by keyword."
                 className={s.search}
               >
                 <Search size={20} aria-hidden="true" />
@@ -261,8 +317,8 @@ export function TopCourses({ courses, skills, notice }: { courses: CourseCard[];
                   className={s.searchInput}
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search tracks, skills, or topics..."
-                  aria-label="Search tracks, skills, or topics"
+                  placeholder="Search courses, skills or topics"
+                  aria-label="Search courses, skills or topics"
                   toolparamdescription="Keyword, technology, or skill to search for (e.g., Docker, system design, Linux)"
                   maxLength={120}
                   autoComplete="off"
@@ -371,7 +427,7 @@ export function TopCourses({ courses, skills, notice }: { courses: CourseCard[];
             <div className={s.bar}>
               <h3 className={s.barTitle}>
                 <Flame size={26} className={s.flame} aria-hidden="true" />
-                {sort === "popular" ? "Popular Tracks" : "Featured Tracks"}
+                {peopleRow.length > 0 ? "Popular technical courses" : browsing ? "Popular courses" : "Matching courses"}
               </h3>
               <Link href="/catalog" className={s.viewAll}>
                 View full catalog <ArrowRight size={16} aria-hidden="true" />
@@ -379,70 +435,39 @@ export function TopCourses({ courses, skills, notice }: { courses: CourseCard[];
             </div>
 
             <p className="sr-only" aria-live="polite">
-              {plural(visible.length, "track")} shown
+              {plural(visible.length + peopleRow.length, "course")} shown
             </p>
 
             {shown.length === 0 ? (
               <p className={s.notice}>
-                No tracks match your search.{" "}
+                No courses match your search.{" "}
                 <button type="button" className={s.inlineClear} onClick={clearAll}>
                   Clear filters
                 </button>
               </p>
             ) : (
               <ul className={s.grid}>
-                {visible.map((c) => {
-                  const hours = c.hours > 0 ? plural(c.hours, "hour") : null;
-                  const chapters = c.chapters > 0 ? plural(c.chapters, "chapter") : null;
-                  return (
-                    <li key={c.id}>
-                      <Link href={`/catalog/${c.slug}`} className={s.card}>
-                        <span className={s.media}>
-                          <CourseCover coverUrl={c.coverUrl} title={c.title} className={s.cover} />
-                          <span className={`${s.pill} ${s[c.tone]}`}>{c.categoryLabel}</span>
-                          <span className={c.free ? s.badgeFree : s.badgePrice}>{c.priceLabel}</span>
-                        </span>
-                        <span className={s.body}>
-                          <span className={s.cardTitle}>{c.title}</span>
-                          {hours || chapters ? (
-                            <span className={s.meta}>
-                              {hours ? (
-                                <span className={s.metaItem}>
-                                  <Clock size={14} aria-hidden="true" />
-                                  {hours}
-                                </span>
-                              ) : null}
-                              {hours && chapters ? <span aria-hidden="true">&middot;</span> : null}
-                              {chapters ? (
-                                <span className={s.metaItem}>
-                                  <BookOpen size={14} aria-hidden="true" />
-                                  {chapters}
-                                </span>
-                              ) : null}
-                            </span>
-                          ) : null}
-                        </span>
-                        <span className={s.foot}>
-                          {c.instructorName ? (
-                            <span className={s.by}>
-                              <span className={`${s.avatar} ${s[avatarTone(c.instructorName)]}`} aria-hidden="true">
-                                {initials(c.instructorName)}
-                              </span>
-                              <span className={s.byName}>by {c.instructorName}</span>
-                            </span>
-                          ) : (
-                            <span />
-                          )}
-                          <span className={s.go} aria-hidden="true">
-                            <ArrowRight size={16} />
-                          </span>
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
+                {visible.map((c) => (
+                  <CourseTile key={c.id} course={c} />
+                ))}
               </ul>
             )}
+
+            {peopleRow.length > 0 ? (
+              <>
+                <div className={s.bar}>
+                  <h3 className={s.barTitle}>People, career and faith</h3>
+                  <Link href="/catalog?category=soft-skills" className={s.viewAll}>
+                    See them all <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                </div>
+                <ul className={s.grid}>
+                  {peopleRow.map((c) => (
+                    <CourseTile key={c.id} course={c} />
+                  ))}
+                </ul>
+              </>
+            ) : null}
           </>
         )}
       </div>

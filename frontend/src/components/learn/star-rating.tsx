@@ -84,7 +84,7 @@ export function StarRatingInput({
               onChange(next);
             }}
             className={cn(
-              "group relative grid place-items-center rounded-[10px] transition-all duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow",
+              "group relative grid place-items-center rounded-[10px] transition-all duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
               size === "lg" ? "size-11" : "size-10",
               !disabled && "hover:scale-110 active:scale-95",
               selected

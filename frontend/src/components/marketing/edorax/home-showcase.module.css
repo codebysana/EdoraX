@@ -1,6 +1,7 @@
 /* The visual labs band (dark) and the four-feature tabs (light) on the home page. */
 
 .dark {
+  --focus: #ffc933;
   width: 100%;
   background: #0a0f2c;
   color: #f6f7fb;
@@ -201,7 +202,7 @@
 .btnOutline:focus-visible,
 .tab:focus-visible,
 .tabOn:focus-visible {
-  outline: 3px solid #ffc933;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -450,12 +451,13 @@
 }
 
 .fullscreen:focus-visible {
-  outline: 3px solid #ffc933;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
 /* The on-page full screen: the window fills the page, the recording fits inside it. */
 .expanded {
+  --focus: #ffc933;
   position: fixed;
   inset: 0;
   z-index: 200;

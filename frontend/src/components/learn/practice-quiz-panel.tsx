@@ -48,7 +48,7 @@ export function PracticeQuizPanel() {
               type="button"
               disabled={generating || outOfQuestions}
               onClick={() => void generate(chip)}
-              className="min-h-10 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-left text-xs font-medium text-secondary-foreground outline-none transition-colors hover:bg-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow disabled:pointer-events-none disabled:opacity-50"
+              className="min-h-10 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-left text-xs font-medium text-secondary-foreground outline-none transition-colors hover:bg-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-50"
             >
               Quiz on: {chip}
             </button>
@@ -74,7 +74,7 @@ export function PracticeQuizPanel() {
           onChange={(event) => setFocus(event.target.value)}
           disabled={generating || checking || outOfQuestions}
           placeholder="Optional focus (e.g. edge cases, caching, harder)"
-          className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow disabled:opacity-50"
+          className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[13px] text-muted-foreground">{remainingLabel(status.remaining, status.dailyLimit)}</p>
@@ -155,7 +155,7 @@ export function PracticeQuizPanel() {
                         disabled={Boolean(itemResult) || checking}
                         onClick={() => selectOption(question.id, option.id, question.quizType)}
                         className={cn(
-                          "flex min-h-10 w-full items-start gap-2.5 rounded-md border px-3 py-2 text-left text-sm transition-colors outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow",
+                          "flex min-h-10 w-full items-start gap-2.5 rounded-md border px-3 py-2 text-left text-sm transition-colors outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
                           !itemResult && isSelected && "border-primary bg-primary/10 font-medium text-foreground",
                           !itemResult && !isSelected && "border-border bg-card text-foreground hover:bg-accent",
                           isCorrectOption && "border-ok bg-ok-soft text-foreground",

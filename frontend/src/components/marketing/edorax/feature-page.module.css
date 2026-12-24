@@ -2,6 +2,8 @@
    marker yellow #ffc933, rules #dce0f2, muted text #46507a. Square corners throughout. */
 
 .root {
+  /* These pages are always light, so the focus outline is ink here and yellow on the dark bands. */
+  --focus: #0a0f2c;
   width: 100%;
   box-sizing: border-box;
   background: #f6f7fb;
@@ -14,55 +16,13 @@
 .root a:focus-visible,
 .root summary:focus-visible,
 .root video:focus-visible {
-  outline: 3px solid #ffc933;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
-}
-
-/* Header */
-
-.header {
-  width: 100%;
-}
-
-.headerWrap {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px 24px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.logo {
-  display: flex;
-  align-items: center;
-}
-
-.nav {
-  display: flex;
-  align-items: center;
-  gap: 8px 28px;
-  font-size: 16px;
-}
-
-.navLink {
-  padding: 12px 0;
-  color: #0a0f2c;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.navLink:hover {
-  color: #2434e0;
 }
 
 /* Buttons */
 
 .btn,
-.btnSmall,
 .btnYellow {
   display: inline-flex;
   align-items: center;
@@ -73,15 +33,13 @@
   white-space: nowrap;
 }
 
-.btn,
-.btnSmall {
+.btn {
   background: #2434e0;
   color: #f6f7fb;
   border: 2px solid #2434e0;
 }
 
-.btn:hover,
-.btnSmall:hover {
+.btn:hover {
   background: #1c29b8;
   border-color: #1c29b8;
 }
@@ -91,12 +49,6 @@
   min-height: 56px;
   padding: 0 28px;
   font-size: 18px;
-}
-
-.btnSmall {
-  min-height: 46px;
-  padding: 0 20px;
-  font-size: 16px;
 }
 
 .btnYellow {
@@ -454,6 +406,7 @@
 /* Closing band */
 
 .final {
+  --focus: #ffc933;
   width: 100%;
   background: #2434e0;
   color: #f6f7fb;
@@ -547,44 +500,6 @@
   color: #46507a;
 }
 
-/* Footer */
-
-.footer {
-  width: 100%;
-  background: #0a0f2c;
-  color: #c9cff0;
-}
-
-.footerWrap {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 44px 24px 36px;
-  box-sizing: border-box;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 24px;
-}
-
-.footerNav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 28px;
-  font-size: 15px;
-}
-
-.footerNav a,
-.footerNav span {
-  padding: 10px 0;
-  color: #c9cff0;
-  text-decoration: none;
-}
-
-.footerNav a:hover {
-  color: #ffffff;
-}
-
 @media (max-width: 1024px) {
   .heroWrap {
     grid-template-columns: minmax(0, 1fr);
@@ -605,23 +520,6 @@
 @media (max-width: 640px) {
   .root {
     font-size: 16px;
-  }
-
-  .headerWrap {
-    padding: 14px 16px;
-  }
-
-  .logo svg {
-    height: 24px;
-    width: auto;
-  }
-
-  .nav {
-    gap: 16px;
-  }
-
-  .hideSm {
-    display: none;
   }
 
   .heroWrap {
@@ -689,9 +587,5 @@
 
   .finalDot {
     display: none;
-  }
-
-  .footerWrap {
-    padding: 36px 16px 28px;
   }
 }

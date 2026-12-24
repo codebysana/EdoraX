@@ -35,7 +35,7 @@ export default async function AudiobookPage({ params }: Params) {
     <div className="mx-auto w-full max-w-6xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
       <Link
         href="/audiobooks"
-        className="inline-flex min-h-11 items-center gap-2 rounded-sm text-base font-bold text-primary outline-none hover:underline focus-visible:outline-3 focus-visible:outline-brand-yellow"
+        className="inline-flex min-h-11 items-center gap-2 rounded-sm text-base font-bold text-primary outline-none hover:underline focus-visible:outline-3 focus-visible:outline-focus"
       >
         <ArrowLeft aria-hidden className="size-4" />
         All audiobooks

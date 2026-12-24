@@ -24,7 +24,7 @@ type Grade =
 const POLL_MS = 6000;
 const GRADE_POLL_MS = 10_000;
 const REPO = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;
-const focusRing = "outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow";
+const focusRing = "outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 const code = "rounded bg-secondary px-1.5 py-0.5 font-mono text-sm";
 
 function repoKey(slug: string) {
@@ -336,7 +336,7 @@ export function CodespaceShellLab({ lab, template, initialDone }: { lab: Browser
           )}
         </div>
 
-        <div className="flex min-w-0 flex-col gap-5 border-t border-border bg-[#0f1115] p-4 text-white sm:p-5 lg:border-l lg:border-t-0">
+        <div className="flex min-w-0 flex-col gap-5 border-t border-border bg-[#0f1115] p-4 text-white [--focus:#ffc933] sm:p-5 lg:border-l lg:border-t-0">
           <div className="flex items-center gap-2">
             <SquareTerminal className="size-5 text-white/70" aria-hidden />
             <h3 className="text-lg font-bold">Your Codespace</h3>

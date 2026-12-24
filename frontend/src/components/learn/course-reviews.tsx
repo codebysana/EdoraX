@@ -159,7 +159,7 @@ export function CourseReviews({ courseSlug, initial }: { courseSlug: string; ini
                   <button
                     type="button"
                     onClick={() => setDialogOpen(true)}
-                    className="mt-3 w-fit text-sm font-semibold cursor-pointer underline decoration-primary/60 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-brand-yellow"
+                    className="mt-3 w-fit text-sm font-semibold cursor-pointer underline decoration-primary/60 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-focus"
                   >
                     Show more
                   </button>

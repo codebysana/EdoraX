@@ -369,7 +369,7 @@ export function ChapterReaderShell({
               <Link
                 href={`/courses/${courseSlug}`}
                 aria-label={`Back to ${courseTitle}`}
-                className="grid size-11 place-items-center rounded-md text-foreground outline-none transition-colors hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-brand-yellow"
+                className="grid size-11 place-items-center rounded-md text-foreground outline-none transition-colors hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-focus"
               >
                 <ArrowLeft className="size-5" aria-hidden />
               </Link>

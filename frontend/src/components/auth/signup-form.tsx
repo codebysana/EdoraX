@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { startTransition, useActionState } from "react";
 import type { FormEvent } from "react";
 import { signupAction, type SignupState } from "@/server/actions/signup";
@@ -10,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { useAuthFormErrors } from "@/components/auth/use-auth-form-errors";
+import { legalPath, publishedLegalPages } from "@/lib/legal";
 
 const initial: SignupState = { fieldErrors: {}, formError: null };
 
@@ -17,6 +19,7 @@ export function SignupForm({ redirectTo }: { redirectTo?: string | null } = {}) 
   const [state, formAction, pending] = useActionState(signupAction, initial);
   const { errorFor, formError, clearField, setLocalErrors } =
     useAuthFormErrors(state);
+  const legal = publishedLegalPages();
   const nameError = errorFor("name");
   const emailError = errorFor("email");
   const passwordError = errorFor("password");
@@ -101,8 +104,12 @@ export function SignupForm({ redirectTo }: { redirectTo?: string | null } = {}) 
           className="pr-12"
           onChange={() => clearField("password")}
           aria-invalid={Boolean(passwordError)}
-          aria-describedby={passwordError ? "signup-password-error" : undefined}
+          aria-describedby={passwordError ? "signup-password-error signup-password-rules" : "signup-password-rules"}
         />
+        {/* The same rule the server checks (signupSchema). */}
+        <p id="signup-password-rules" className="text-sm text-muted-foreground">
+          Use at least 8 characters.
+        </p>
         {passwordError ? (
           <p
             id="signup-password-error"
@@ -137,6 +144,20 @@ export function SignupForm({ redirectTo }: { redirectTo?: string | null } = {}) 
           "Create account"
         )}
       </Button>
+      {legal.length > 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Before you join, read:{" "}
+          {legal.map((page, index) => (
+            <span key={page.slug}>
+              {index > 0 ? ", " : ""}
+              <Link href={legalPath(page.slug)} className="font-bold underline underline-offset-4">
+                {page.title}
+              </Link>
+            </span>
+          ))}
+          .
+        </p>
+      ) : null}
     </form>
   );
 }

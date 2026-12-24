@@ -2,11 +2,16 @@
    cobalt #2434e0, ink #0a0f2c, paper #f6f7fb, marker yellow #ffc933, rules #dce0f2,
    muted text #46507a. Square corners throughout. */
 
+/* As wide as the sections under it, so the title and the cards start on the same line. */
 .heroWrap {
-  max-width: 880px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 24px 24px 56px;
   box-sizing: border-box;
+}
+
+.heroWrap > * {
+  max-width: 832px;
 }
 
 .crumbs {

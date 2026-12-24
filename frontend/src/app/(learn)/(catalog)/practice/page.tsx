@@ -106,7 +106,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Sea
       </section>
 
       <details className="group mt-10 border-t border-border pt-4">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center text-lg font-bold outline-none focus-visible:outline-3 focus-visible:outline-brand-yellow [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center text-lg font-bold outline-none focus-visible:outline-3 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
           A session, start to finish
         </summary>
         <div className="mt-4">

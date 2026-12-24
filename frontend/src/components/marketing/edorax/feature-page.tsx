@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Dot } from "@/components/brand/dot";
-import { Wordmark } from "@/components/brand/wordmark";
+import { SiteFooter } from "@/components/site/site-footer";
+import { SiteHeader } from "@/components/site/site-header";
 import { FEATURE_PAGES, featurePath, type FeaturePageContent } from "./feature-pages";
-import { GUIDES, guidePath } from "./guides";
 import s from "./feature-page.module.css";
 
 // One layout for every feature landing page (/features/<slug>): a headline with two lines of
@@ -49,26 +49,13 @@ function Demo({ page }: { page: FeaturePageContent }) {
   );
 }
 
-export function FeaturePage({ page }: { page: FeaturePageContent }) {
+export function FeaturePage({ page, dashboardHref = null }: { page: FeaturePageContent; dashboardHref?: string | null }) {
   const others = FEATURE_PAGES.filter((other) => other.slug !== page.slug);
   return (
     <div className={s.root}>
-      <header className={s.header}>
-        <div className={s.headerWrap}>
-          <Link href="/" aria-label="Edorax home" className={s.logo}>
-            <Wordmark tone="light" height={30} />
-          </Link>
-          <nav aria-label="Main" className={s.nav}>
-            <Link href="/catalog" className={s.navLink}>Courses</Link>
-            <Link href="/labs" className={`${s.navLink} ${s.hideSm}`}>Labs</Link>
-            <Link href="/#pricing" className={`${s.navLink} ${s.hideSm}`}>Pricing</Link>
-            <Link href="/login" className={s.navLink}>Sign in</Link>
-            <Link href={page.cta.href} className={`${s.btnSmall} ${s.hideSm}`}>{page.cta.label}</Link>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader tone="light" account={dashboardHref ? { href: dashboardHref, label: "Dashboard" } : null} />
 
-      <main>
+      <main id="main-content" tabIndex={-1} style={{ outline: "none" }}>
         <section className={s.hero}>
           <div className={page.demo.video ? s.heroWrap : `${s.heroWrap} ${s.heroSolo}`}>
             <div className={s.copy}>
@@ -196,28 +183,7 @@ export function FeaturePage({ page }: { page: FeaturePageContent }) {
         </section>
       </main>
 
-      <footer className={s.footer}>
-        <div className={s.footerWrap}>
-          <Link href="/" aria-label="Edorax home">
-            <Wordmark tone="dark" height={26} />
-          </Link>
-          <nav aria-label="Footer" className={s.footerNav}>
-            {FEATURE_PAGES.map((item) => (
-              <Link key={item.slug} href={featurePath(item.slug)}>{item.name}</Link>
-            ))}
-            <Link href="/about">About</Link>
-            <Link href="/guides">Guides</Link>
-            {GUIDES.map((guide) => (
-              <Link key={guide.slug} href={guidePath(guide.slug)}>{guide.name} guide</Link>
-            ))}
-            <Link href="/catalog">Courses</Link>
-            <Link href="/labs">Labs</Link>
-            <Link href="/learn">All areas</Link>
-            <Link href="/#pricing">Pricing</Link>
-            <span>edorax.com</span>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

@@ -47,7 +47,7 @@ export function CopyCodeButton({
       type="button"
       onClick={handleCopy}
       aria-label={failed ? "Copy failed" : copied ? "Copied" : label}
-      className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+      className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))]"
     >
       {failed ? (
         <X className="size-3.5 text-red-500" aria-hidden />

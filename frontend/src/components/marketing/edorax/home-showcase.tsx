@@ -1,5 +1,6 @@
 "use client";
 
+import type { ShellLabTotals } from "@/lib/shell-labs-server";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import s from "./home-showcase.module.css";
@@ -185,12 +186,13 @@ const FEATURES: Feature[] = [
   {
     id: "shell",
     tab: "Shell labs",
-    title: "A real Linux machine, on your own computer",
-    line: "Press Start. The desktop app builds a fresh machine in Docker, you type real commands, and the checks tick themselves because they look at the machine itself.",
-    listTitle: "46 free labs",
-    items: ["19 Linux labs", "10 Kubernetes labs", "9 Ansible labs", "8 Docker labs"],
-    cta: { label: "Get the desktop app", href: "/labs/shell#download" },
-    note: "Windows, macOS (Apple silicon) and Linux",
+    title: "A real Linux machine, in your browser",
+    line: "Press Start. You get a fresh machine, you type real commands, and the checks tick themselves because they look at the machine itself. There is a desktop app too.",
+    // The counts come from the lab list, see withLabCounts.
+    listTitle: "Free labs",
+    items: ["Linux labs", "Kubernetes labs", "Ansible labs", "Docker labs"],
+    cta: { label: "See the shell labs", href: "/labs/shell" },
+    note: "Free account needed",
     window: "Shell lab",
     file: "edorax-desktop-labs",
     label: "Demo filmed in the Edorax desktop app: starting a shell lab and passing its checks",
@@ -208,7 +210,7 @@ const FEATURES: Feature[] = [
       "Runs on your own AI key",
     ],
     cta: { label: "See AI interview practice", href: "/features/ai-interview-practice" },
-    note: "In five tracks today",
+    note: "In five subjects today",
     window: "AI interview",
     file: "feature-ai-interview",
     label: "Demo filmed on edorax.com: an AI interview with follow-up questions and written feedback",
@@ -252,10 +254,16 @@ const FEATURES: Feature[] = [
 ];
 
 /** Four features behind tabs: what each one is, what you get, and the real thing in a window. */
-export function HomeFeatureTabs() {
+/** The shell labs panel with today's numbers from the lab list. Without them it keeps the plain names. */
+function withLabCounts(feature: Feature, shellLabs: ShellLabTotals | null): Feature {
+  if (feature.id !== "shell" || !shellLabs) return feature;
+  return { ...feature, listTitle: `${shellLabs.total} free labs`, items: shellLabs.topics.map((topic) => `${topic.count} ${topic.label} labs`) };
+}
+
+export function HomeFeatureTabs({ shellLabs = null }: { shellLabs?: ShellLabTotals | null }) {
   const [active, setActive] = useState(0);
   const uid = useId();
-  const feature = FEATURES[active];
+  const feature = withLabCounts(FEATURES[active], shellLabs);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;

@@ -124,7 +124,7 @@ function DialogBody({ courseSlug, onClose }: { courseSlug: string; onClose: () =
           type="button"
           onClick={onClose}
           aria-label="Close reviews"
-          className="grid size-9 shrink-0 place-items-center rounded-[8px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand-yellow"
+          className="grid size-9 shrink-0 place-items-center rounded-[8px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
         >
           <X className="size-5" aria-hidden />
         </button>
@@ -147,7 +147,7 @@ function DialogBody({ courseSlug, onClose }: { courseSlug: string; onClose: () =
                         disabled={row.count === 0 && !active}
                         title={`${row.count} rating${row.count === 1 ? "" : "s"}`}
                         className={cn(
-                          "grid w-full grid-cols-[minmax(0,1fr)_auto_2.5rem] items-center gap-3 rounded-[8px] px-2 py-1.5 text-xs tabular-nums transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-brand-yellow disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent",
+                          "grid w-full grid-cols-[minmax(0,1fr)_auto_2.5rem] items-center gap-3 rounded-[8px] px-2 py-1.5 text-xs tabular-nums transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-focus disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent",
                           active && "bg-muted font-semibold",
                         )}
                       >

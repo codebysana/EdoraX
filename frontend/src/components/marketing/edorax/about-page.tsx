@@ -1,16 +1,19 @@
 import Link from "next/link";
 import { Dot } from "@/components/brand/dot";
-import { Wordmark } from "@/components/brand/wordmark";
+import { SiteFooter } from "@/components/site/site-footer";
+import { SiteHeader } from "@/components/site/site-header";
 import { AUTHORITATIVE_REFERENCES, BRAND_SAME_AS, CONTACT_EMAIL } from "@/lib/geo";
 import { FEATURE_PAGES, featurePath } from "./feature-pages";
-import { GUIDES, guidePath } from "./guides";
 import s from "./about-page.module.css";
 
 export type AboutPageStats = {
   courseCount: number;
   totalHours: number;
   visualLabCount: number;
-  shellLabCount: number;
+  /** Null when the lab list could not be loaded: then no number is shown. */
+  shellLabCount: number | null;
+  /** False until the first book is published. */
+  audiobooksOpen: boolean;
 };
 
 const LOOP_STEPS = [
@@ -43,7 +46,7 @@ const PRINCIPLES = [
   },
   {
     title: "Real tools, not fill-in-the-blanks",
-    body: "System design boards run live traffic, latency, and failure checks. Shell challenges spin up fresh Linux containers in Docker through the free Edorax desktop app.",
+    body: "System design boards run live traffic, latency, and failure checks. Shell labs give you a fresh Linux machine in your browser, or in Docker through the free Edorax desktop app.",
   },
   {
     title: "Built for phones and slower connections",
@@ -73,7 +76,7 @@ const PRODUCT_AREAS = [
   {
     tag: "Shell labs",
     title: "Real Linux challenges",
-    body: "Run real commands across Linux, Docker, Ansible, and Kubernetes scenarios inside the free desktop app with machine-level checks.",
+    body: "Run real commands across Linux, Docker, Ansible, and Kubernetes scenarios in your browser or in the free desktop app, with checks on the machine itself.",
     href: "/labs/shell",
     cta: "See shell labs",
   },
@@ -117,35 +120,20 @@ export function AboutPageView({
           { value: formatCount(stats.courseCount), label: "courses, tech and career skills" },
           { value: formatCount(stats.totalHours), label: "hours of hands-on learning" },
           { value: formatCount(stats.visualLabCount), label: "visual labs right in your browser" },
-          { value: formatCount(stats.shellLabCount), label: "shell labs on real Linux machines" },
+          ...(stats.shellLabCount === null ? [] : [{ value: formatCount(stats.shellLabCount), label: "shell labs on real Linux machines" }]),
         ]
       : [
           { value: formatCount(stats.visualLabCount), label: "visual labs right in your browser" },
-          { value: formatCount(stats.shellLabCount), label: "shell labs on real Linux machines" },
+          ...(stats.shellLabCount === null ? [] : [{ value: formatCount(stats.shellLabCount), label: "shell labs on real Linux machines" }]),
           { value: "~4 min", label: "chapter audio per megabyte" },
           { value: "$10", label: "per paid course, no subscription" },
         ];
 
   return (
     <div className={s.root}>
-      <header className={s.header}>
-        <div className={s.headerWrap}>
-          <Link href="/" aria-label="Edorax home" className={s.logo}>
-            <Wordmark tone="light" height={30} />
-          </Link>
-          <nav aria-label="Primary" className={s.nav}>
-            <Link href="/catalog" className={s.navLink}>Courses</Link>
-            <Link href="/labs" className={`${s.navLink} ${s.hideSm}`}>Labs</Link>
-            <Link href="/#pricing" className={`${s.navLink} ${s.hideSm}`}>Pricing</Link>
-            <Link href={dashboardHref ?? "/login"} className={s.navLink}>
-              {dashboardHref ? "Dashboard" : "Sign in"}
-            </Link>
-            <Link href="/catalog" className={`${s.btnSmall} ${s.hideSm}`}>Browse courses</Link>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader tone="light" account={dashboardHref ? { href: dashboardHref, label: "Dashboard" } : null} />
 
-      <main id="main-content">
+      <main id="main-content" tabIndex={-1} style={{ outline: "none" }}>
         <section className={s.hero}>
           <div className={s.heroWrap}>
             <div>
@@ -161,9 +149,9 @@ export function AboutPageView({
               </p>
               <div className={s.heroActions}>
                 <Link href="/catalog" className={s.btn}>Browse courses</Link>
-                <Link href="/labs" className={s.btnGhost}>Try a lab free</Link>
+                <Link href="/labs/visual" className={s.btnGhost}>Try a visual lab</Link>
               </div>
-              <p className={s.note}>No account needed to try. Free starter courses included.</p>
+              <p className={s.note}>Visual labs need no account. Courses need a free one.</p>
             </div>
 
             <div className={s.window}>
@@ -233,11 +221,11 @@ export function AboutPageView({
           <div className={s.wrap}>
             <div className={s.head}>
               <div className={s.eyebrow}>In the product today</div>
-              <h2 id="about-product" className={s.h2}>One workspace, six ways to learn and teach.</h2>
+              <h2 id="about-product" className={s.h2}>One account, many ways to learn and teach.</h2>
               <p className={s.line}>Move between reading, simulations, real Linux containers, audio, voice practice, and mentor review in one account.</p>
             </div>
             <ul className={s.areas}>
-              {PRODUCT_AREAS.map((area) => (
+              {PRODUCT_AREAS.filter((area) => stats.audiobooksOpen || area.href !== "/audiobooks").map((area) => (
                 <li key={area.href}>
                   <Link href={area.href} className={s.areaCard}>
                     <div>
@@ -264,11 +252,10 @@ export function AboutPageView({
                   <span className={s.priceNote}>per paid course · free starter courses included</span>
                 </div>
                 <p className={s.body}>
-                  Browser previews, visual system design boards, desktop shell labs, and foundational courses are free. Paid courses are priced individually with one-time access—no recurring subscription trap.
+                  Browser previews, visual system design boards, desktop shell labs, and foundational courses are free. Paid courses are priced individually with one-time access, with no subscription.
                 </p>
-                <p className={s.freshness}>Pricing is synced live with our catalog.</p>
                 <div className={s.inlineLinks}>
-                  <Link href="/catalog" className={s.inlineLink}>Browse live courses &amp; prices →</Link>
+                  <Link href="/catalog" className={s.inlineLink}>See courses and prices →</Link>
                   <Link href="/#pricing" className={s.inlineLink}>See pricing details →</Link>
                 </div>
               </article>
@@ -338,11 +325,11 @@ export function AboutPageView({
         <section className={s.final}>
           <div className={s.finalWrap}>
             <div>
-              <h2 className={s.finalTitle}>Try a lesson before you make an account.</h2>
-              <p className={s.finalLine}>Open a visual lab, start a free course, or browse the full catalog.</p>
+              <h2 className={s.finalTitle}>Try a lab before you make an account.</h2>
+              <p className={s.finalLine}>The visual labs open without an account. For a course, free ones too, you make a free account first.</p>
               <div className={s.finalActions}>
-                <Link href="/catalog" className={s.btnYellow}>Start learning free</Link>
-                <Link href="/labs" className={s.btnLightGhost}>Explore labs</Link>
+                <Link href="/labs/visual" className={s.btnYellow}>Try a visual lab</Link>
+                <Link href="/catalog?price=free" className={s.btnLightGhost}>See the free courses</Link>
               </div>
             </div>
             <span className={s.finalDot} aria-hidden="true">
@@ -352,28 +339,7 @@ export function AboutPageView({
         </section>
       </main>
 
-      <footer className={s.footer}>
-        <div className={s.footerWrap}>
-          <Link href="/" aria-label="Edorax home">
-            <Wordmark tone="dark" height={26} />
-          </Link>
-          <nav aria-label="Footer" className={s.footerNav}>
-            <Link href="/about">About</Link>
-            <Link href="/guides">Guides</Link>
-            {GUIDES.map((guide) => (
-              <Link key={guide.slug} href={guidePath(guide.slug)}>{guide.name} guide</Link>
-            ))}
-            {FEATURE_PAGES.map((page) => (
-              <Link key={page.slug} href={featurePath(page.slug)}>{page.name}</Link>
-            ))}
-            <Link href="/catalog">Courses</Link>
-            <Link href="/labs">Labs</Link>
-            <Link href="/learn">All areas</Link>
-            <Link href="/#pricing">Pricing</Link>
-            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

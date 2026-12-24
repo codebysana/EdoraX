@@ -63,10 +63,10 @@ function ResultCheckRow({
           <span aria-hidden className="lab-mono mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-bold text-muted-foreground">
             {index}
           </span>
-          <h4 className="text-[14px] font-semibold leading-snug text-foreground">
+          <h3 className="text-[14px] font-semibold leading-snug tracking-normal text-foreground [font-family:inherit]">
             {text(check.label)}
             <span className="sr-only">: Fail</span>
-          </h4>
+          </h3>
         </div>
         {onInspect ? (
           <button type="button" onClick={onInspect} className="shrink-0 text-[12px] font-semibold text-[color:var(--lab-accent)] hover:underline">

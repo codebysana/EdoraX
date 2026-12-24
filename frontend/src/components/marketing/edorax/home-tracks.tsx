@@ -39,12 +39,12 @@ export function CareerTracks({ tracks }: { tracks: TrackView[] }) {
       <div className={s.wrap}>
         <span className={s.eyebrow}>
           <Star size={14} aria-hidden="true" />
-          Career tracks
+          Career paths
         </span>
         <h2 className={s.title}>
           What do you want to <span className={s.mark}>become?</span>
         </h2>
-        <p className={s.sub}>Pick a role. See the modules in order, how long it takes and what it costs.</p>
+        <p className={s.sub}>Pick a role. See the courses in order, how long it takes and what it costs.</p>
 
         <div className={s.layout}>
           <div className={s.roles} role="radiogroup" aria-label="Pick a role">
@@ -84,7 +84,7 @@ export function CareerTracks({ tracks }: { tracks: TrackView[] }) {
                 <div className={s.stat}>
                   <BookOpen size={16} className={s.statIcon} aria-hidden="true" />
                   <span className={s.statValue}>{track.courses.length}</span>
-                  <span className={s.statLabel}>{track.courses.length === 1 ? "Module" : "Modules"}</span>
+                  <span className={s.statLabel}>{track.courses.length === 1 ? "Course" : "Courses"}</span>
                 </div>
                 <div className={s.stat}>
                   <Clock size={16} className={s.statIcon} aria-hidden="true" />
@@ -95,15 +95,13 @@ export function CareerTracks({ tracks }: { tracks: TrackView[] }) {
                   <div className={s.stat}>
                     <Wallet size={16} className={s.statIcon} aria-hidden="true" />
                     <span className={s.statValue}>{track.totalLabel}</span>
-                    <Link href="/catalog" className={s.statLabel} style={{ color: "#2434E0", textDecoration: "none", fontWeight: 700 }}>
-                      Live Total
-                    </Link>
+                    <span className={s.statLabel}>Total</span>
                   </div>
                 ) : null}
               </div>
             </div>
 
-            <h4 className={s.roadTitle}>Your Learning Roadmap</h4>
+            <h4 className={s.roadTitle}>Your learning path</h4>
 
             <ol className={s.road}>
               {track.courses.map((c, i) => (
@@ -142,8 +140,7 @@ export function CareerTracks({ tracks }: { tracks: TrackView[] }) {
               <span className={s.ctaText}>
                 <strong>Ready to start your journey?</strong>
                 <span>
-                  Begin with {first.title}. Live pricing synced from the catalog &middot;{" "}
-                  <Link href="/catalog" style={{ color: "#2434E0" }}>View live catalog</Link>
+                  Begin with {first.title}.
                 </span>
               </span>
               <Link href={`/catalog/${first.slug}`} className={s.startBtn}>

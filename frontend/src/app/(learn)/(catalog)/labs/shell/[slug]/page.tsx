@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, MonitorDown, SquareTerminal } from "lucide-react";
 import { SITE_SHARE_IMAGE } from "@/lib/site";
 import { AreaHero, AreaPage, AreaSection, StepList } from "@/components/areas/area-page";
-import { DesktopDownloadButtons, DesktopDownloadMenu } from "@/components/areas/desktop-download";
+import { DesktopDownloadButtons, DesktopDownloadMenu, DesktopRequirements } from "@/components/areas/desktop-download";
 import { Rich } from "@/components/shell-labs/rich";
 import { BrowserShellLab } from "@/components/shell-labs/browser-shell-lab";
 import { loadBrowserShellLab, loadCodespaceShellLab, loadDesktopDownloads, loadHostedShellLab, loadShellLab } from "@/lib/shell-labs-server";
@@ -48,7 +48,7 @@ export default async function ShellLabPage({ params, searchParams }: { params: P
     <AreaPage>
       <Link
         href={`/labs/${lab.topic}`}
-        className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-base font-bold text-primary outline-none hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+        className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-base font-bold text-primary outline-none hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <ArrowLeft className="size-4" aria-hidden />
         {shellTopicLabel(lab.topic)} labs
@@ -113,14 +113,9 @@ export default async function ShellLabPage({ params, searchParams }: { params: P
               <p className="mt-1 max-w-2xl text-base text-muted-foreground">
                 {user
                   ? "Confirm your email address to start. You get real Linux machines and a terminal right here, with nothing to install."
-                  : "Sign in to start. You get real Linux machines and a terminal right here, with nothing to install."}
+                  : "You need a free account to start. You get real Linux machines and a terminal right here, with nothing to install."}
               </p>
-              <Link
-                href={user ? "/verify-email" : `/login?redirectTo=${encodeURIComponent(`/labs/shell/${lab.slug}`)}`}
-                className="mt-4 inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-base font-bold text-primary-foreground outline-none hover:bg-primary/90 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
-              >
-                {user ? "Confirm your email" : "Sign in to start"}
-              </Link>
+              <StartLab slug={lab.slug} signedIn={Boolean(user)} />
             </div>
           </div>
         </section>
@@ -139,14 +134,9 @@ export default async function ShellLabPage({ params, searchParams }: { params: P
               <p className="mt-1 max-w-2xl text-base text-muted-foreground">
                 {user
                   ? "Confirm your email address to start. The lab runs on a real Linux machine inside this tab, with nothing to install."
-                  : "Sign in to start. The lab runs on a real Linux machine inside this tab, with nothing to install."}
+                  : "You need a free account to start. The lab runs on a real Linux machine inside this tab, with nothing to install."}
               </p>
-              <Link
-                href={user ? "/verify-email" : `/login?redirectTo=${encodeURIComponent(`/labs/shell/${lab.slug}`)}`}
-                className="mt-4 inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-base font-bold text-primary-foreground outline-none hover:bg-primary/90 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
-              >
-                {user ? "Confirm your email" : "Sign in to start"}
-              </Link>
+              <StartLab slug={lab.slug} signedIn={Boolean(user)} />
             </div>
           </div>
         </section>
@@ -167,9 +157,10 @@ export default async function ShellLabPage({ params, searchParams }: { params: P
               Download the free Edorax desktop app, sign in with this account, and open <strong className="text-foreground">{lab.title}</strong> in the Labs
               tab. Your progress is saved on your account.
             </p>
+            <DesktopRequirements className="mt-4" />
             <DesktopDownloadButtons className="mt-4" options={downloads} />
             <p className="mt-3 text-sm text-muted-foreground">
-              {version ? `Version ${version}. ` : ""}You need Docker Desktop running. The installers are not signed yet, so Windows or macOS may show a warning the first time.{" "}
+              {version ? `Version ${version}. ` : ""}
               <Link href="/labs/shell#desktop" className="font-bold text-primary underline-offset-4 hover:underline">
                 How the app works
               </Link>
@@ -189,5 +180,25 @@ export default async function ShellLabPage({ params, searchParams }: { params: P
       </AreaSection>
       )}
     </AreaPage>
+  );
+}
+
+/** The way into a lab for a visitor: a new account first, and sign-in for people who have one. Both come back here. */
+function StartLab({ slug, signedIn }: { slug: string; signedIn: boolean }) {
+  const back = `?redirectTo=${encodeURIComponent(`/labs/shell/${slug}`)}`;
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+      <Link
+        href={signedIn ? "/verify-email" : `/signup${back}`}
+        className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-base font-bold text-primary-foreground outline-none hover:bg-primary/90 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      >
+        {signedIn ? "Confirm your email" : "Create a free account"}
+      </Link>
+      {signedIn ? null : (
+        <Link href={`/login${back}`} className="inline-flex min-h-11 items-center text-base font-bold text-primary underline underline-offset-4 outline-none focus-visible:outline-3 focus-visible:outline-focus">
+          I have an account
+        </Link>
+      )}
+    </div>
   );
 }

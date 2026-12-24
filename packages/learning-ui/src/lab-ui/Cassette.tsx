@@ -8,7 +8,7 @@ import { useEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Minus, Plus, X } from "lucide-react";
 import { Glyph } from "./Glyph";
-import type { LabRole } from "./bench";
+import type { LabRole, LoadState } from "./bench";
 
 export const CASSETTE_FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--lab-accent)]";
 const SEG = `lab-mono rounded-[4px] border px-2 py-1 text-[11px] font-bold ${CASSETTE_FOCUS}`;
@@ -38,8 +38,9 @@ export function Cassette({
   const ref = useRef<HTMLDivElement>(null);
   // Move focus into the cassette when it opens or switches part.
   useEffect(() => { if (floating) ref.current?.focus(); }, [id, title, floating]);
+  // Above the tab of the closed tests (z-20), which would cover the close key on a phone.
   const place = floating
-    ? "absolute inset-x-0 bottom-0 z-20 max-h-[58%] overflow-y-auto rounded-t-[8px] border-b-0 shadow-[0_-4px_0_0_var(--lab-edge-shadow)] @xl:bottom-auto @xl:left-[var(--cx,auto)] @xl:right-[var(--cx-r,12px)] @xl:top-[var(--cy,8px)] @xl:inset-x-auto @xl:max-h-[calc(100%-16px)] @xl:w-[272px] @xl:rounded-[8px] @xl:border-b-[1.5px] @xl:shadow-[0_4px_0_0_var(--lab-edge-shadow)]"
+    ? "absolute inset-x-0 bottom-0 z-[25] max-h-[58%] overflow-y-auto rounded-t-[8px] border-b-0 shadow-[0_-4px_0_0_var(--lab-edge-shadow)] @xl:bottom-auto @xl:left-[var(--cx,auto)] @xl:right-[var(--cx-r,12px)] @xl:top-[var(--cy,8px)] @xl:inset-x-auto @xl:max-h-[calc(100%-var(--cy,8px)-8px)] @xl:w-[272px] @xl:rounded-[8px] @xl:border-b-[1.5px] @xl:shadow-[0_4px_0_0_var(--lab-edge-shadow)]"
     : "relative w-[272px] rounded-[8px] shadow-[0_4px_0_0_var(--lab-edge-shadow)]";
   return (
     <div
@@ -65,8 +66,8 @@ export function Cassette({
         </div>
         {badge}
         {onClose ? (
-          <button type="button" onClick={onClose} aria-label="Close" className={`lab-mono flex h-7 items-center gap-1 rounded-[4px] border border-slate-500 px-1.5 text-[9px] font-bold uppercase text-slate-200 hover:bg-white/10 ${CASSETTE_FOCUS}`}>
-            <X className="h-3 w-3" aria-hidden /> Esc
+          <button type="button" onClick={onClose} aria-label="Close" className={`lab-touch-target lab-mono flex h-7 items-center justify-center gap-1 rounded-[4px] border border-slate-500 px-1.5 text-[9px] font-bold uppercase text-slate-200 hover:bg-white/10 ${CASSETTE_FOCUS}`}>
+            <X className="h-3 w-3" aria-hidden /> <span className="lab-mouse-only">Esc</span><span className="lab-touch-only">Close</span>
           </button>
         ) : null}
       </div>
@@ -76,8 +77,8 @@ export function Cassette({
 }
 
 /** The two-cell readout under the header: what it can serve and how busy it is. */
-export function CassetteReadout({ items, tone = "ok" }: { items: { label: string; value: string; tone?: "last" | "plain" }[]; tone?: "ok" | "warm" | "hot" }) {
-  const color = tone === "ok" ? "text-emerald-300" : tone === "warm" ? "text-amber-300" : "text-orange-300";
+export function CassetteReadout({ items, tone = "ok" }: { items: { label: string; value: string; tone?: "last" | "plain" }[]; tone?: LoadState["key"] }) {
+  const color = tone === "ok" ? "text-emerald-300" : tone === "warm" ? "text-amber-300" : tone === "hot" ? "text-orange-300" : "text-red-300";
   return (
     <div className="lab-mono mb-2.5 grid gap-px overflow-hidden rounded-[5px] bg-slate-600 text-[11px]" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
       {items.map((it) => (

@@ -22,7 +22,7 @@ export function ExerciseVoiceHelper({
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        className="inline-flex min-h-11 items-center gap-2 border border-border bg-card px-3.5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+        className="inline-flex min-h-11 items-center gap-2 border border-border bg-card px-3.5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <Mic className="size-4 text-primary" aria-hidden />
         <span>Talk through this exercise</span>

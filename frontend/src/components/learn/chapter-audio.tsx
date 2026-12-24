@@ -305,7 +305,7 @@ export function ChapterAudio({
       value={speed}
       onChange={(event) => changeSpeed(Number(event.target.value))}
       aria-label="Playback speed"
-      className="min-h-11 shrink-0 cursor-pointer rounded-md border-2 border-foreground bg-card px-3 text-[15px] font-bold tabular-nums text-foreground outline-none hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+      className="min-h-11 shrink-0 cursor-pointer rounded-md border-2 border-foreground bg-card px-3 text-[15px] font-bold tabular-nums text-foreground outline-none hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       {NARRATION_SPEEDS.map((option) => (
         <option key={option} value={option}>
@@ -332,7 +332,7 @@ export function ChapterAudio({
             aria-expanded={pinnedOpen}
             aria-label="Audio controls"
             title="Audio controls"
-            className="relative flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+            className="relative flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <Headphones className="size-6" aria-hidden />
             {/* What the audio is doing, so the button tells you without opening it. */}
@@ -347,7 +347,7 @@ export function ChapterAudio({
                   type="button"
                   onClick={toggle}
                   aria-label={`${label}: ${title}`}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {status === "playing" ? <Pause className="size-5" aria-hidden /> : <Play className="size-5 translate-x-px" aria-hidden />}
                 </button>
@@ -426,7 +426,7 @@ export function ChapterAudio({
           type="button"
           onClick={toggle}
           aria-label={`${label}: ${title}`}
-          className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+          className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {status === "playing" ? <Pause className="size-6" aria-hidden /> : <Play className="size-6 translate-x-px" aria-hidden />}
         </button>
@@ -464,7 +464,7 @@ export function ChapterAudio({
         <a
           href={src}
           download
-          className="inline-flex min-h-11 basis-full items-center sm:basis-0 sm:flex-1 justify-center gap-2 rounded-md border-2 border-foreground px-3 text-[15px] font-bold text-foreground outline-none hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+          className="inline-flex min-h-11 basis-full items-center sm:basis-0 sm:flex-1 justify-center gap-2 rounded-md border-2 border-foreground px-3 text-[15px] font-bold text-foreground outline-none hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <Download className="size-5" aria-hidden />
           Save for offline, {formatMegabytes(bytes)}
@@ -485,7 +485,7 @@ function FollowButton({ following, label, onClick, className }: { following: boo
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md border-2 border-foreground px-3 text-[15px] font-bold outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow",
+        "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md border-2 border-foreground px-3 text-[15px] font-bold outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
         following ? "bg-foreground text-background hover:bg-foreground/90" : "bg-card text-foreground hover:bg-muted",
         className,
       )}

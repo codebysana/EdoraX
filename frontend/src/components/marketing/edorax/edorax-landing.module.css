@@ -1,6 +1,11 @@
+/* This page is always light, so the focus outline is ink here and yellow on the dark bands. */
+.root {
+  --focus: #0a0f2c;
+}
+
 .root a:focus-visible,
 .root button:focus-visible {
-  outline: 3px solid #FFC933;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -65,28 +70,6 @@
   .pad {
     padding-top: 56px !important;
     padding-bottom: 56px !important;
-  }
-
-  /* One row: wordmark, Sign in, Try a question. Section links live in the footer. */
-  .header {
-    flex-wrap: nowrap !important;
-    padding-top: 14px !important;
-    padding-bottom: 14px !important;
-  }
-
-  .header svg {
-    height: 24px;
-    width: auto;
-  }
-
-  .nav {
-    flex-wrap: nowrap !important;
-    gap: 16px !important;
-  }
-
-  .navLink,
-  .hideSm {
-    display: none !important;
   }
 
 

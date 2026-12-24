@@ -89,3 +89,10 @@ export async function loadFirstChapter(courseSlug: string): Promise<FirstChapter
     source: applyTokens(source, contentTokenValues(resolveCourseFamily(course.familySlug, course.variantFamily), null)),
   };
 }
+
+/** True when the open first chapter of the course shows this uploaded picture. */
+export async function openChapterShows(courseId: string, filename: string): Promise<boolean> {
+  const course = await prisma.course.findUnique({ where: { id: courseId }, select: { slug: true } });
+  const view = course ? await loadFirstChapter(course.slug) : null;
+  return Boolean(view?.source.includes(`/media/courses/${courseId}/content/${filename}`));
+}

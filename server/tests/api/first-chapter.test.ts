@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/db/prisma.js";
-import { pickFirstChapter } from "../../src/services/catalog/first-chapter.js";
+import { openChapterShows, pickFirstChapter } from "../../src/services/catalog/first-chapter.js";
 import { publicChapterSource } from "../../src/services/catalog/public-source.js";
 import { ensureBaselineRelease } from "../../src/services/courses/releases.js";
 import { createCourseFixture, QUIZ_CONFIG } from "../helpers/fixtures.js";
@@ -89,6 +89,19 @@ describe("the open first chapter of a paid course", () => {
     expect((await attempt(fx.quizBlock.id, { selected: ["b"] })).body.data.isCorrect).toBe(false);
     expect(await prisma.response.count({ where: { blockId: fx.quizBlock.id } })).toBe(0);
     expect(await prisma.blockStats.count({ where: { blockId: fx.quizBlock.id } })).toBe(0);
+  });
+
+  it("opens a picture only when the open chapter shows it", async () => {
+    const shown = `${"a".repeat(32)}.png`;
+    const hidden = `${"b".repeat(32)}.png`;
+    const address = (name: string) => `/api/v1/media/courses/${fx.course.id}/content/${name}`;
+    await prisma.chapter.update({ where: { id: fx.chapterA.id }, data: { source: `# A\n\n![A](${address(shown)})` } });
+    await prisma.chapter.updateMany({ where: { courseId: fx.course.id, slug: "chapter-c" }, data: { source: `# C\n\n![C](${address(hidden)})` } });
+    expect(await openChapterShows(fx.course.id, shown)).toBe(true);
+    expect(await openChapterShows(fx.course.id, hidden)).toBe(false);
+    expect((await request(app).get(address(hidden))).status).toBe(401);
+    expect((await request(app).get(address(shown))).status).not.toBe(401);
+    await prisma.chapter.update({ where: { id: fx.chapterA.id }, data: { source: "# A" } });
   });
 
   it("refuses answers anywhere else", async () => {

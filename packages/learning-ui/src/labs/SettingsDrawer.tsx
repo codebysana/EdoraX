@@ -1,7 +1,7 @@
 "use client";
 
 // The settings cassette. It opens from the Tune key that appears on a component when
-// you hover or focus it, never by default, one at a time. On a wide board it grows
+// you hover, focus or select it (always there on touch), never by default, one at a time. On a wide board it grows
 // out beside the component it belongs to; on a narrow one (a phone) it is a deck
 // docked along the bottom while the component is panned into view above it. The
 // frame and the tactile controls are shared UI (packages/learning-ui, lab-ui); this
@@ -10,7 +10,7 @@
 import type { ComponentProps, CSSProperties } from "react";
 import { Trash2 } from "lucide-react";
 import {
-  CASSETTE_FOCUS, Cassette as SharedCassette, CassetteReadout, CassetteSection, CassetteSlider, CassetteSwitch, SegmentedGroup, Stepper, anchorStyle,
+  CASSETTE_FOCUS, Cassette as SharedCassette, CassetteReadout, CassetteSection, CassetteSlider, CassetteSwitch, SegmentedGroup, Stepper, anchorStyle, loadPercent, loadState,
 } from "../lab-ui";
 import type { ComponentKind, PropertyDef, PropertyGroup } from "./catalog";
 import { COMPONENT_CATALOG, roleOf, sizesFor } from "./catalog";
@@ -155,8 +155,8 @@ export function SettingsDrawer({
   const def = COMPONENT_CATALOG[kind];
   const { mode, nameOf } = useNames();
   const part = mode === "aws" ? AWS_PARTS[kind] : undefined;
-  const busy = tier ? Math.round(tier.utilisation * 100) : 0;
-  const tone = !tier || tier.utilisation < 0.7 ? "ok" : tier.utilisation < 0.9 ? "warm" : "hot";
+  // A managed service grows by itself, so how busy it is does not apply.
+  const busy = tier && !tier.managed ? loadState(tier.utilisation) : null;
 
   return (
     <Cassette
@@ -178,7 +178,10 @@ export function SettingsDrawer({
       {cfg.down ? (
         <div className="lab-mono mb-2.5 rounded-[5px] bg-black/40 px-2 py-1.5 text-[11px] font-bold uppercase tracking-wider text-red-300">Down. Requests through it fail.</div>
       ) : tier && tier.reachable ? (
-        <CassetteReadout tone={tone} items={[{ label: "Can serve", value: tier.managed ? "grows itself" : `${Math.round(tier.capacity).toLocaleString()}/s`, tone: "plain" }, { label: "How busy", value: tier.managed ? "n/a" : `${busy}%`, tone: "last" }, { label: "Cost", value: `$${tier.cost.toFixed(2)}/h`, tone: "plain" }]} />
+        <>
+        <CassetteReadout tone={busy?.key ?? "ok"} items={[{ label: "Can serve", value: tier.managed ? "grows itself" : `${Math.round(tier.capacity).toLocaleString()}/s`, tone: "plain" }, { label: "How busy", value: tier.managed ? "n/a" : `${loadPercent(tier.utilisation)}%`, tone: "last" }, { label: "Cost", value: `$${tier.cost.toFixed(2)}/h`, tone: "plain" }]} />
+        {busy?.hint ? <p className="mb-2.5 text-[11px] leading-snug text-slate-200" data-testid="load-hint">{busy.hint}</p> : null}
+        </>
       ) : (
         <div className="lab-mono mb-2.5 rounded-[5px] bg-black/40 px-2 py-1.5 text-[11px] text-slate-300">Not linked into the request path yet.</div>
       )}
@@ -214,8 +217,8 @@ export function SettingsDrawer({
         </button>
         {kind !== "client" ? (
           <button type="button" onClick={onRemove} aria-label={`Remove ${nameOf(kind)}`}
-            className={`flex h-[34px] w-[34px] items-center justify-center rounded-[5px] border border-slate-500 text-slate-300 hover:border-red-400 hover:text-red-300 ${CASSETTE_FOCUS}`}>
-            <Trash2 className="h-4 w-4" aria-hidden />
+            className={`lab-touch-target lab-mono flex h-[34px] items-center justify-center gap-1.5 rounded-[5px] border border-slate-500 px-2.5 text-[11px] font-bold uppercase tracking-wide text-slate-200 hover:border-red-400 hover:text-red-300 ${CASSETTE_FOCUS}`}>
+            <Trash2 className="h-4 w-4" aria-hidden /> Remove
           </button>
         ) : null}
       </div>

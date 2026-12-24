@@ -11,6 +11,7 @@
 import type { Board, BoardNode, ChallengeDef, ChallengeScenario, CheckDef, CheckMetric, Fault, HldLabSpec } from "./types";
 import type { ComponentKind, Role } from "./catalog";
 import { COMPONENT_CATALOG, roleOf } from "./catalog";
+import { loadPercent } from "../lab-ui/bench";
 import { runTieredModel, type ModelOptions, type ModelResult, type Targets, type TierLoad } from "./tiered-architecture";
 
 export const STEADY: ChallengeScenario = {
@@ -157,7 +158,7 @@ function pathCheck(def: Extract<CheckDef, { type: "path" }>, board: Board): Chec
 function worstTier(result: ModelResult): TierLoad | undefined {
   return [...result.tiers].filter((t) => t.reachable && !t.managed).sort((a, b) => b.utilisation - a.utilisation)[0];
 }
-const busy = (t: TierLoad) => `${labelOf(t.kind)} is ${Math.round(t.utilisation * 100)}% busy`;
+const busy = (t: TierLoad) => `${labelOf(t.kind)} is ${loadPercent(t.utilisation)}% busy`;
 
 function measure(metric: CheckMetric, r: ModelResult, load: number): number {
   switch (metric) {
@@ -177,7 +178,7 @@ function whyMetricFailed(metric: CheckMetric, r: ModelResult, scenario: PhaseRep
     case "p99": {
       const slow = [...r.tiers].filter((t) => t.waitMs > 0.5).sort((x, y) => y.waitMs - x.waitMs).slice(0, 2);
       return slow.length > 0
-        ? `Requests wait in line at ${slow.map((t) => `the ${lower(labelOf(t.kind))} (${Math.round(t.utilisation * 100)}% busy, +${Math.round(t.waitMs)} ms)`).join(" and ")}${during}. Give them more capacity, or take load off them.`
+        ? `Requests wait in line at ${slow.map((t) => `the ${lower(labelOf(t.kind))} (${loadPercent(t.utilisation)}% busy, +${Math.round(t.waitMs)} ms)`).join(" and ")}${during}. Give them more capacity, or take load off them.`
         : "The path itself is too slow: fewer hops would help.";
     }
     case "capacity":

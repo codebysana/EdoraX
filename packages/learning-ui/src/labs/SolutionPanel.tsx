@@ -63,17 +63,17 @@ export function PartExplainer({
         {aws ? <p className="mb-1 text-[11px] leading-snug text-slate-300">{aws.meaning}</p> : null}
         {part ? (
           <>
-            <h4 className={h}>Why it is here</h4>
+            <h3 className={h}>Why it is here</h3>
             <p className="text-[12.5px] leading-snug text-slate-50">{text(part.why)}</p>
             {part.checks.length > 0 ? (
               <>
-                <h4 className={h}>Checks it helps pass</h4>
+                <h3 className={h}>Checks it helps pass</h3>
                 <ul className="list-disc pl-4 text-[12px] leading-snug text-slate-100">
                   {part.checks.map((c) => <li key={c}>{text(checkLabels[c] ?? c)}</li>)}
                 </ul>
               </>
             ) : null}
-            <h4 className={h}>Without it</h4>
+            <h3 className={h}>Without it</h3>
             <p className="text-[12.5px] leading-snug text-slate-50">{text(part.without)}</p>
           </>
         ) : (
@@ -88,7 +88,7 @@ export function PartExplainer({
 
         {kind !== "client" ? (
           <>
-            <h4 className={h}>Settings in the reference</h4>
+            <h3 className={h}>Settings in the reference</h3>
             <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-[12px]">
               {settings.map((p) => (
                 <div key={p.id} className="contents">

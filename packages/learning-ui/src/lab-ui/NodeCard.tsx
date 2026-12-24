@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Info, SlidersHorizontal } from "lucide-react";
 import { Glyph } from "./Glyph";
 import { ReplicaMatrix } from "./ReplicaMatrix";
-import { loadState, type LabRole } from "./bench";
+import { loadPercent, loadState, type LabRole } from "./bench";
 
 /** How the learner's design stands against the reference solution (the blueprint ghost). */
 export interface NodeGhost {
@@ -67,6 +67,7 @@ export function NodeCard(p: NodeCardProps) {
   const state = load != null ? loadState(load) : null;
   const ghost = p.ghost;
   const armed = Boolean(p.armed) && !down;
+  const over = state?.key === "over";
   const border = down
     ? "border-[color:var(--lab-down)]"
     : armed
@@ -77,6 +78,8 @@ export function NodeCard(p: NodeCardProps) {
         ? "border-dashed border-[color:var(--lab-accent)]"
         : ghost?.state === "matched"
           ? "border-[color:var(--lab-ok)]"
+          : over
+            ? "border-[color:var(--lab-down)]"
           : state?.key === "hot"
             ? "border-[color:var(--lab-hot)]"
             : !linked
@@ -127,7 +130,7 @@ export function NodeCard(p: NodeCardProps) {
         ) : load != null ? (
           <div className="flex items-center gap-2">
             <ReplicaMatrix units={units} load={load} lost={lost} />
-            <span className="lab-mono shrink-0 text-[11px] font-bold tabular-nums" style={{ color: state!.ink }}>{Math.round(load * 100)}%</span>
+            <span className="lab-mono shrink-0 text-[11px] font-bold tabular-nums" style={{ color: state!.ink }}>{loadPercent(load)}%</span>
           </div>
         ) : p.caption ? (
           <span className="lab-mono text-[10px] uppercase tracking-wide text-muted-foreground">{p.caption}</span>
@@ -136,9 +139,10 @@ export function NodeCard(p: NodeCardProps) {
         ) : null}
       </div>
       <div className="mt-1 flex min-h-[13px] items-center gap-1.5">
-        {state?.tag ? <span title={state.hint} className="lab-mono rounded-[3px] px-1 text-[9px] font-bold tracking-wider text-white" style={{ backgroundColor: state.key === "hot" ? "var(--lab-hot-ink)" : "var(--lab-warm-ink)" }}>{state.tag}</span> : null}
+        {state?.tag ? <span title={state.hint} className="lab-mono rounded-[3px] px-1 text-[9px] font-bold tracking-wider text-white" style={{ backgroundColor: state.badge }}>{state.tag}</span> : null}
         {armed ? <span title="This part breaks when you press Run tests." className="lab-mono rounded-[3px] border border-dashed border-[color:var(--lab-down)] px-1 text-[9px] font-bold tracking-wider text-[color:var(--lab-down-ink)]" data-testid="armed-tag">ARMED</span> : null}
-        {lost ? <span title="One machine is down. The others take over its work (failover)." className="lab-mono rounded-[3px] bg-[color:var(--lab-ok-ink)] px-1 text-[9px] font-bold tracking-wider text-white">1 DOWN, OTHERS COVER</span> : null}
+        {lost && over ? <span title="One machine is down, and the others cannot take on all of its work." className="lab-mono rounded-[3px] border border-[color:var(--lab-down)] px-1 text-[9px] font-bold tracking-wider text-[color:var(--lab-down-ink)]">1 DOWN</span> : null}
+        {lost && !over ? <span title="One machine is down. The others take over its work (failover)." className="lab-mono rounded-[3px] bg-[color:var(--lab-ok-ink)] px-1 text-[9px] font-bold tracking-wider text-white">1 DOWN, OTHERS COVER</span> : null}
         {ghost?.state === "missing" ? <span className="lab-mono rounded-[3px] bg-[color:var(--lab-accent)] px-1 text-[9px] font-bold tracking-wider text-[color:var(--lab-on-accent)]">MISSING IN YOUR DESIGN</span> : null}
         {ghost?.state === "matched" ? <span className="lab-mono text-[10px] font-bold text-[color:var(--lab-ok-ink)]">✓ matches yours</span> : null}
         {!down && !armed && linked && !state?.tag && !lost && !ghost && p.note ? <span className="truncate text-[10px] text-muted-foreground" title={p.note}>{p.note}</span> : null}

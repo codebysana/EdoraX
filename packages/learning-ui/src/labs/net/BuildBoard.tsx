@@ -25,7 +25,7 @@ import {
 import type { BuildState } from "./build-model";
 import type { Selection } from "./BuildCanvas";
 import { BuildCanvas } from "./BuildCanvas";
-import { TestsDock, TestsDockClose } from "../../lab-ui";
+import { TOUCH_CSS, TestsDock, TestsDockClose } from "../../lab-ui";
 import { BuildGoals } from "./BuildGoals";
 import { BuildPalette } from "./BuildPalette";
 import { BuildSettings } from "./BuildSettings";
@@ -83,7 +83,7 @@ export function BuildBoard({ spec }: { spec: NetLabSpec }) {
     setPending(null);
     setArmed(id);
     const part = id ? partById(parts, id) : undefined;
-    setNote(part ? `${part.label} picked up. Tap the canvas, or focus it and press Enter, to place it.` : "Nothing picked up.");
+    setNote(part ? `${part.label} picked up. Select the canvas to place it.` : "Nothing picked up.");
   }
 
   function connect(from: string, to: string) {
@@ -105,7 +105,7 @@ export function BuildBoard({ spec }: { spec: NetLabSpec }) {
     }
     setArmed(null);
     setPending(id);
-    setNote(`Cabling from ${deviceById(state, id)?.label}. Select the other device to finish, or press Escape to cancel.`);
+    setNote(`Cabling from ${deviceById(state, id)?.label}. Select the other device to finish, or ${deviceById(state, id)?.label} again to cancel.`);
   }
 
   function activate(id: string) {
@@ -128,7 +128,7 @@ export function BuildBoard({ spec }: { spec: NetLabSpec }) {
       return;
     }
     setSelected({ type: "device", id });
-    setNote(`${device.label} selected. Its settings are below.`);
+    setNote(`${device.label} selected. Its settings and the Remove button are below.`);
   }
 
   function dropDevice(id: string) {
@@ -202,6 +202,7 @@ export function BuildBoard({ spec }: { spec: NetLabSpec }) {
 
   return (
     <div className="@container w-full space-y-3 rounded-2xl border border-border bg-background p-3">
+      <style>{TOUCH_CSS}</style>
       {spec.tasks && spec.tasks.length > 0 && (
         <ol className="list-decimal space-y-1 rounded-xl bg-muted/50 px-8 py-2 text-sm">
           {spec.tasks.map((t) => (
@@ -263,7 +264,7 @@ export function BuildBoard({ spec }: { spec: NetLabSpec }) {
         onActivate={activate}
         onSelectCable={(id) => {
           setSelected({ type: "cable", id });
-          setNote("Cable selected. Remove it from the settings below.");
+          setNote("Cable selected. The Remove button is below.");
         }}
         onConnect={connect}
         onStartCable={startCable}
@@ -296,7 +297,7 @@ export function BuildBoard({ spec }: { spec: NetLabSpec }) {
                 type="button"
                 onClick={() => dropCable(c.a)}
                 aria-label={`Remove the cable from ${describeEnd(state, c.a)} to ${describeEnd(state, c.b)}`}
-                className="min-h-7 rounded-md px-1.5 text-muted-foreground hover:bg-muted"
+                className="lab-touch-target min-h-7 rounded-md px-1.5 text-muted-foreground hover:bg-muted"
               >
                 ×
               </button>

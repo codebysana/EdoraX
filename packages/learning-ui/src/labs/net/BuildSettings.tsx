@@ -29,7 +29,7 @@ interface Props {
 }
 
 const inputClass = "w-full min-w-0 min-h-9 rounded-lg border border-border bg-background px-2 py-1 font-mono text-sm";
-const smallButton = "min-h-9 rounded-lg border border-border px-3 py-1 text-sm font-medium hover:bg-muted";
+const smallButton = "lab-touch-target min-h-9 rounded-lg border border-border px-3 py-1 text-sm font-medium hover:bg-muted";
 
 function FieldError({ id, message }: { id: string; message: string | null }) {
   if (!message) return null;
@@ -216,7 +216,7 @@ export function BuildSettings({ state, selected, onChange, onRemoveDevice, onRem
   }
   return (
     <p className="text-sm text-muted-foreground">
-      Select a device to set its addresses, gateway and routes. Select a cable to remove it. A device is selected by tapping it, or by focusing it and pressing Enter.
+      Select a device to set its addresses, gateway and routes. Select a cable to remove it. <span className="lab-mouse-only">Click it, or focus it and press Enter.</span><span className="lab-touch-only">Tap it to select it.</span>
     </p>
   );
 }

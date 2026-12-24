@@ -191,7 +191,7 @@ export function BuildCanvas(p: Props) {
                 <g
                   role="button"
                   tabIndex={readOnly ? -1 : 0}
-                  aria-label={`Cable from ${a.label} ${endpointIface(c.a)} to ${b.label} ${endpointIface(c.b)}. Press Enter to select it, Delete to remove it.`}
+                  aria-label={`Cable from ${a.label} ${endpointIface(c.a)} to ${b.label} ${endpointIface(c.b)}. Select it to get a Remove button, or press Delete to remove it.`}
                   aria-pressed={isSel}
                   onClick={() => !readOnly && p.onSelectCable(c.a)}
                   onKeyDown={(e) => {
@@ -252,7 +252,7 @@ export function BuildCanvas(p: Props) {
               : `${d.label}, open its terminal`
             : pending && pending !== d.id
               ? `${d.label}, ${kindWord(d)}. Press Enter to cable it to ${deviceById(state, pending)?.label ?? "the other device"}.`
-              : `${d.label}, ${kindWord(d)}. Press Enter to select it, arrow keys to move it, Delete to remove it.`;
+              : `${d.label}, ${kindWord(d)}. Select it for its settings and a Remove button. On a keyboard, arrow keys move it and Delete removes it.`;
           return (
             <div
               key={d.id}

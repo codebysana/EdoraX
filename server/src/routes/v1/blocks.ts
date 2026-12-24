@@ -27,6 +27,14 @@ router.post(
   blocks.respond
 );
 
+// A quiz or prediction in the open first chapter, checked for a visitor and not saved.
+router.post(
+  "/:blockId/try",
+  validate({ params: respondParams, body: respondBody }),
+  userRateLimit({ scope: "try-block", max: 40, message: "Too many answers in a minute. Wait a little and try again." }),
+  blocks.tryIt
+);
+
 // Config + the caller's latest answer; anonymous callers get the config only.
 router.get("/:blockId/state", optionalAuth, validateParams(respondParams), blocks.state);
 

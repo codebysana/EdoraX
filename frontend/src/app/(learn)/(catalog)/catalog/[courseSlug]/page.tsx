@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { CatalogCourseDetail } from "@/shared/api/catalog";
+import type { CatalogCourseWithFirstChapter as CatalogCourseDetail } from "@/lib/first-chapter";
 import { getSessionUser } from "@/server/auth/guards";
 import { cn } from "@/lib/utils";
 import { SITE_SHARE_IMAGE, SITE_URL } from "@/lib/site";
@@ -197,7 +197,14 @@ export default async function CatalogCoursePage({
             ) : null}
           </dl>
 
-          <div className="mt-6 hidden flex-wrap items-center gap-3 sm:flex">{enrollActions}</div>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="hidden sm:block">{enrollActions}</div>
+            {course.firstChapter && !hasAccess ? (
+              <Link href={`/catalog/${course.slug}/first-chapter`} className={cn(buttonVariants({ size: "lg", variant: "outline" }))}>
+                Read chapter 1 free
+              </Link>
+            ) : null}
+          </div>
           {!user ? (
             <p className="mt-4 text-sm text-muted-foreground">
               Have an account?{" "}
@@ -249,7 +256,7 @@ export default async function CatalogCoursePage({
                   <span className="text-xs text-muted-foreground group-open:hidden">View lessons</span><span className="hidden text-xs text-muted-foreground group-open:inline">Hide lessons</span>
                 </summary>
                 <ol className="divide-y border-t bg-muted/10 px-5 sm:px-7">
-                  {module.chapters.map((chapter) => <li key={chapter.id} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="min-w-0"><span className="mr-2 font-mono text-xs text-muted-foreground">{String(module.order).padStart(2, "0")}.{String(chapter.order).padStart(2, "0")}</span>{chapter.title}</span>{chapter.estimatedMinutes ? <span className="shrink-0 text-xs text-muted-foreground">{chapter.estimatedMinutes} min</span> : null}</li>)}
+                  {module.chapters.map((chapter) => <li key={chapter.id} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="min-w-0"><span className="mr-2 font-mono text-xs text-muted-foreground">{String(module.order).padStart(2, "0")}.{String(chapter.order).padStart(2, "0")}</span>{chapter.id === course.firstChapter?.id ? <Link href={`/catalog/${course.slug}/first-chapter`} className="font-bold text-primary underline underline-offset-4">{chapter.title} (free to read)</Link> : chapter.title}</span>{chapter.estimatedMinutes ? <span className="shrink-0 text-xs text-muted-foreground">{chapter.estimatedMinutes} min</span> : null}</li>)}
                 </ol>
               </details>
             ))}

@@ -1,9 +1,11 @@
-import type { CatalogCourseDetail, CatalogCourseSummary } from "../../shared/api/catalog.js";
+import type { CatalogCourseSummary } from "../../shared/api/catalog.js";
+import type { CatalogCourseWithFirstChapter } from "../../types/first-chapter.js";
 import { prisma } from "../../db/prisma.js";
 import { NotFoundError } from "../../utils/errors.js";
 import { resolveCourseFamily } from "../../shared/lib/course-tracks.js";
 import { enrollmentGrantsContentAccess } from "../enrollment/lifecycle.js";
 import { isCourseInstructor } from "../enrollment/own-course.js";
+import { firstChapterOf } from "./first-chapter.js";
 import { readReleaseContent, variantForRelease, type ReleaseModule } from "../courses/releases.js";
 
 const summarySelect = {
@@ -85,7 +87,7 @@ export async function listCatalog(userId: string | undefined): Promise<CatalogCo
   });
 }
 
-export async function getCatalogCourse(courseSlug: string, userId: string | undefined): Promise<CatalogCourseDetail> {
+export async function getCatalogCourse(courseSlug: string, userId: string | undefined): Promise<CatalogCourseWithFirstChapter> {
   const course = await prisma.course.findUnique({
     where: { slug: courseSlug },
     select: {
@@ -134,9 +136,13 @@ export async function getCatalogCourse(courseSlug: string, userId: string | unde
       }))
     : rest.modules;
 
+  // Open to everyone on a public course; a course of one organization stays inside it.
+  const first = course.visibility === "PUBLIC" ? await firstChapterOf(course, releaseModules) : null;
+
   return {
     ...rest,
     modules,
+    firstChapter: first ? { id: first.id, slug: first.slug, title: first.title, estimatedMinutes: first.estimatedMinutes } : null,
     instructorName: mentor.name,
     moduleCount: modules.length,
     chapterCount: modules.reduce((sum, module) => sum + module.chapters.length, 0),

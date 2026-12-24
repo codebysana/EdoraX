@@ -134,7 +134,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       <header>
         <h1 className="text-[32px] leading-tight tracking-[-0.035em] sm:text-[40px]">Explore courses</h1>
         <p className="mt-2 max-w-2xl text-lg text-muted-foreground">
-          {user ? "Explore the catalog and find the next course for your learning goals." : "See what is inside any course. You need a free account to start one."}
+          {user ? "Explore the catalog and find the next course for your learning goals." : "Read the first chapter of any course free, with no account."}
         </p>
         {courses.length > 0 ? (
           <CatalogFilterForm key={JSON.stringify([params.category, filters])} category={params.category} filters={filters} topics={topics} levels={levels} clearHref={active && params.category ? `/catalog?category=${encodeURIComponent(params.category)}` : "/catalog"} />

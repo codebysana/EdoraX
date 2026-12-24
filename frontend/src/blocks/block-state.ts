@@ -1,4 +1,6 @@
 import "server-only";
+import { cookies } from "next/headers";
+import { SESSION_COOKIE_NAME } from "@/shared/api/auth";
 import type { BlockState } from "@/shared/api/blocks";
 import { ApiError } from "@/lib/api-client";
 import { serverApiFetch } from "@/lib/api-server";
@@ -14,7 +16,9 @@ export async function fetchBlockState<K extends BlockState["type"]>(
   type: K
 ): Promise<Extract<BlockState, { type: K }> | null> {
   try {
-    const state = await serverApiFetch<BlockState>(`/api/v1/blocks/${encodeURIComponent(blockId)}/state`);
+    // Every visitor without a session gets the same answer, so it is kept for a few minutes.
+    const visitor = !(await cookies()).has(SESSION_COOKIE_NAME);
+    const state = await serverApiFetch<BlockState>(`/api/v1/blocks/${encodeURIComponent(blockId)}/state`, visitor ? { token: null, revalidate: 300 } : {});
     return state.type === type ? (state as Extract<BlockState, { type: K }>) : null;
   } catch (error) {
     if (error instanceof ApiError && error.status < 500) return null;

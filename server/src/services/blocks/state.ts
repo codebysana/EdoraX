@@ -27,6 +27,7 @@ import { personalizePrompt } from "../ai/personalized-prompt/service.js";
 import { NotFoundError } from "../../utils/errors.js";
 import { sanitizeBlockConfig } from "../../utils/sanitize-block-config.js";
 import type { SessionUser } from "../../types/auth.js";
+import { isOpenFirstChapter } from "../catalog/first-chapter.js";
 import { releaseContainsChapter } from "../courses/releases.js";
 import { resolveCourseFamily } from "../../shared/lib/course-tracks.js";
 import { visibleExplanation } from "../../shared/lib/quiz-feedback.js";
@@ -67,7 +68,13 @@ export async function loadBlockState(blockId: string, user: SessionUser | undefi
         where: { courseId_userId: { courseId: course.id, userId: user.id } }, select: { id: true },
       })));
     if (!isCourseInstructor) {
-      enrollment = await requireBlockSubmissionAccess(course.id, user);
+      try {
+        enrollment = await requireBlockSubmissionAccess(course.id, user);
+      } catch (error) {
+        // The first chapter is open to everyone, so its blocks are too. Every other one still refuses.
+        if (!(await isOpenFirstChapter(course.id, block.chapter.id))) throw error;
+        enrollment = null;
+      }
     }
   }
   if (enrollment && !(await releaseContainsChapter(course.id, enrollment, course.familySlug, block.chapter.id))) throw new NotFoundError("Block not found");

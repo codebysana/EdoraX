@@ -3,7 +3,20 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { cn } from "../../lib/utils";
 import { BeatButton, BeatFrame } from "./beat-frame";
-import { BendPicture, DrawPicture, PercentPicture, SpreadPicture, TEXT, TriesPicture, type PictureProps } from "./plot-pictures";
+import {
+  BendPicture,
+  ChancePicture,
+  DrawPicture,
+  NeuronsPicture,
+  PathPicture,
+  PercentPicture,
+  ProfitPicture,
+  SpreadPicture,
+  TEXT,
+  TreesPicture,
+  TriesPicture,
+  type PictureProps,
+} from "./plot-pictures";
 import { FOCUS_RING, LABEL_HALO, NEUTRAL, TONES } from "./tones";
 import {
   axisTicks,
@@ -20,6 +33,7 @@ import {
   lineError,
   lineOf,
   MAX_DRAWS,
+  MAX_TREES,
   mean,
   median,
   missSquare,
@@ -54,6 +68,11 @@ const HINT: Record<PlotKind, string> = {
   bend: "Drag the ring up to bend the curve.",
   draw: "Press Draw a few times.",
   percent: "Press Count in percent.",
+  chance: "Drag either ring left and right.",
+  profit: "Drag the ring left and right.",
+  trees: "Press Add a tree a few times.",
+  path: "Drag the ring along the line.",
+  neurons: "Press Add a neuron.",
 };
 
 /** Before the first measurement, and on the server. */
@@ -83,7 +102,7 @@ export function Plot(data: PlotData) {
   const done = isDone(data, state);
   const out = isOut(data, state);
   const steps = data.valley?.step;
-  const restart = out || (steps && done && state.trail.length > 0) || (data.draw && state.trail.length >= MAX_DRAWS);
+  const restart = out || (steps && done && state.trail.length > 0) || (data.draw && state.trail.length >= MAX_DRAWS) || (data.trees && state.trail.length >= MAX_TREES) || (data.neurons && state.a >= data.neurons.steps.length);
   const tries = data.valley?.tries ?? false;
 
   const move = (handle: "a" | "b", value: number) => {
@@ -109,8 +128,8 @@ export function Plot(data: PlotData) {
       size={size}
       axis={axis}
       value={state[key]}
-      range={handleRange(data, state.big)}
-      keyStep={keyStep(data, state.big)}
+      range={handleRange(data, state.big, key)}
+      keyStep={keyStep(data, state.big, key)}
       glide={glide}
       onPixel={(px, py) => {
         move(key, axis === "x" ? f.toX(px) : track ? track.at(py) : f.toY(py));
@@ -125,9 +144,9 @@ export function Plot(data: PlotData) {
     <BeatButton pressed={state.big} onClick={() => reset(!state.big)}>
       Count in percent
     </BeatButton>
-  ) : steps || tries || data.draw ? (
+  ) : steps || tries || data.draw || data.trees || data.neurons ? (
     <>
-      <BeatButton onClick={step}>{restart ? "Start again" : data.draw ? "Draw" : tries ? "Try it" : "Step"}</BeatButton>
+      <BeatButton onClick={step}>{restart ? "Start again" : data.draw ? "Draw" : data.trees ? "Add a tree" : data.neurons ? "Add a neuron" : tries ? "Try it" : "Step"}</BeatButton>
       {steps?.big ? (
         <BeatButton pressed={state.big} onClick={() => reset(!state.big)}>
           Big steps
@@ -158,6 +177,11 @@ export function Plot(data: PlotData) {
           {kind === "bend" ? <BendPicture data={data} state={state} f={f} /> : null}
           {kind === "draw" ? <DrawPicture data={data} state={state} f={f} /> : null}
           {kind === "percent" ? <PercentPicture data={data} state={state} f={f} /> : null}
+          {kind === "chance" ? <ChancePicture data={data} state={state} f={f} /> : null}
+          {kind === "profit" ? <ProfitPicture data={data} state={state} f={f} /> : null}
+          {kind === "trees" ? <TreesPicture data={data} state={state} f={f} /> : null}
+          {kind === "path" ? <PathPicture data={data} state={state} f={f} /> : null}
+          {kind === "neurons" ? <NeuronsPicture data={data} state={state} f={f} /> : null}
           {kind === "cut" ? <CutPicture data={data} state={state} f={f} /> : null}
         </svg>
         {kind === "line" ? (
@@ -172,7 +196,14 @@ export function Plot(data: PlotData) {
           : null}
         {data.spread ? handle("a", `Top dot of ${data.spread.groups[1].label}, ${data.y.label}`, { x: f.px(2), y: f.py(state.a) }, "y") : null}
         {track ? handle("a", "Bendiness, how many columns the curve is made from", { x: track.x, y: track.y(state.a) }, "y") : null}
-        {kind === "cut" ? handle("a", `Border, ${data.x.label}`, { x: f.px(state.a), y: f.B }, "x") : null}
+        {data.chance ? (
+          <>
+            {handle("a", `Where the chance is 50 percent, ${data.x.label}`, { x: f.px(state.a), y: f.py(0.5) }, "x")}
+            {handle("b", `Where the chance is 90 percent, ${data.x.label}`, { x: f.px(state.b), y: f.py(0.9) }, "x")}
+          </>
+        ) : null}
+        {data.path ? handle("a", data.x.label, { x: f.px(state.a), y: f.py(data.points!.find((p) => p[0] === state.a)![1]) }, "x") : null}
+        {kind === "cut" || kind === "profit" ? handle("a", `Border, ${data.x.label}`, { x: f.px(state.a), y: f.B }, "x") : null}
       </div>
       {free ? <CorrelationScale value={correlation(dragPoints(data, state))} /> : null}
       <p
@@ -277,23 +308,25 @@ function Handle({ label, at, size, axis, value, range, keyStep: by, glide, onPix
 
 function Axes({ data, state, f, h }: PictureProps & { h: number }) {
   const range = plotRange(data, state.big);
-  const xTicks = data.spread ? [] : axisTicks(...range.x, Math.max(3, Math.min(8, (f.R - f.L) / 70)));
+  // On a path each dot has its own label, often a year. A narrow picture shows every second or third one.
+  const every = Math.ceil(((data.points?.length ?? 0) * 44) / (f.R - f.L));
+  const xTicks = data.spread ? [] : data.path ? data.points!.map((p) => p[0]).filter((_, i) => i % every === 0) : axisTicks(...range.x, Math.max(3, Math.min(8, (f.R - f.L) / 70)));
   // The height of a valley is an average square, which has no unit a learner can read. Only its shape matters.
-  const yTicks = data.valley || data.draw ? [] : data.percent && state.big ? percentTicks(...range.y) : axisTicks(...range.y, 4);
+  const yTicks = data.chance ? [0, 0.5, 1] : data.profit ? [0, 1] : data.valley || data.draw ? [] : data.percent && state.big ? percentTicks(...range.y) : axisTicks(...range.y, 4);
   return (
     <g>
       {yTicks.map((t) => (
         <g key={t}>
           <line x1={f.L} x2={f.R} y1={f.py(t)} y2={f.py(t)} strokeWidth={1} className="stroke-border" />
           <text x={f.L - 14} y={f.py(t) + 4} textAnchor="end" className={cn(NEUTRAL.mutedText, TEXT, "tabular-nums")}>
-            {tickText(t)}
+            {data.profit ? (t ? "Yes" : "No") : tickText(t)}
           </text>
         </g>
       ))}
       <line x1={f.L} x2={f.R} y1={f.B} y2={f.B} strokeWidth={1} className={NEUTRAL.faintStroke} />
       {xTicks.map((t) => (
         <text key={t} x={f.px(t)} y={f.B + 22} textAnchor="middle" className={cn(NEUTRAL.mutedText, TEXT, "tabular-nums")}>
-          {tickText(t)}
+          {data.path ? t : tickText(t)}
         </text>
       ))}
       <text x={(f.L + f.R) / 2} y={h - 8} textAnchor="middle" className={cn(NEUTRAL.text, TEXT, "font-medium")}>

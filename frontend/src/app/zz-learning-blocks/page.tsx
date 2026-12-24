@@ -311,6 +311,94 @@ say: "Every bar is 25 percent. It is {small} dollars on the cheapest house and {
 done: "Now every bar has the same height, because each step up the axis is the same percentage."
 ${T}
 
+Drag an S-curve over yes and no (chapter 8.2):
+
+${T}canvas
+renderer: plot
+title: From a score to a chance
+limits: Twelve made-up customers. The top row said yes, the bottom row said no.
+x: { label: Minutes on the last call, min: 0, max: 12 }
+y: { label: Chance of a yes }
+points: [[1, 0], [2, 0], [2.6, 0], [3.4, 0], [4, 1], [4.8, 0], [5.6, 0], [6.4, 1], [7.2, 0], [8, 1], [9.4, 1], [10.6, 1]]
+chance: { middle: 2, sure: 10 }
+say: "The chance is 50 percent at {middle} minutes and 90 percent at {sure}. {right} of {count} customers are on the right side."
+done: "This curve fits the answers about as well as any S-curve can. The chance is 50 percent at {middle} minutes."
+${T}
+
+Drag a cut-off and watch the money (chapter 8.6):
+
+${T}canvas
+renderer: plot
+title: Choose the cut-off from the cost
+limits: Twelve made-up customers. A call costs 5 dollars and a yes earns 40.
+x: { label: "Chance of a yes, from the model", min: 0, max: 1 }
+y: { label: Did they say yes? }
+points: [[0.03, 0], [0.06, 0], [0.09, 0], [0.12, 0], [0.18, 1], [0.24, 0], [0.31, 0], [0.38, 0], [0.47, 1], [0.58, 0], [0.7, 1], [0.86, 1]]
+profit: { at: 0.5, cost: 5, gain: 40 }
+say: "Call everyone from {x} up: {calls} calls, {yes} yes. Profit: {profit} dollars."
+done: "The most profit: {profit} dollars, with a cut-off of {x}. That is {calls} calls for {yes} yes."
+${T}
+
+Add trees one by one (chapter 9.3):
+
+${T}canvas
+renderer: plot
+title: Many trees, one average
+limits: Ten made-up houses and small trees. The dice are fixed, so everyone sees the same trees.
+x: { label: Area in square feet, min: 600, max: 2200 }
+y: { label: Price in dollars, max: 345000 }
+points: [[700, 98000], [850, 131000], [1000, 128000], [1150, 175000], [1300, 168000], [1450, 214000], [1600, 205000], [1750, 262000], [1900, 251000], [2050, 304000]]
+trees: { depth: 2 }
+say: "{count} trees. The newest tree moved the average by {move} dollars."
+${T}
+
+Move the test year forward (chapter 10.5):
+
+${T}canvas
+renderer: plot
+title: A model goes out of date
+limits: Made-up numbers. Only the growth is the point here.
+x: { label: Test year, min: 2021, max: 2026 }
+y: { label: Usual miss in thousands of dollars, max: 240 }
+points: [[2021, 30], [2022, 60], [2023, 95], [2024, 130], [2025, 170], [2026, 210]]
+path: { at: 2021 }
+say: "Tested on {x}, the usual miss is {y} thousand dollars. That is {times} times the first year."
+hint: Drag the ring to a later year.
+${T}
+
+Add neurons to a border (chapter 11.4):
+
+${T}canvas
+renderer: plot
+title: One neuron draws a line, three can close a shape
+limits: Twelve made-up customers. The borders come from three small networks trained on these dots.
+x: { label: Visits a month, min: 0, max: 10 }
+y: { label: Minutes per visit, max: 10 }
+points: [[8.1, 6.1], [6.1, 8.1], [3.4, 7.8], [1.9, 5.3], [2.9, 2.6], [5.5, 1.7], [7.8, 3.3]]
+neurons:
+  yes: [[4.2, 5.3], [5.2, 6], [6.1, 5.2], [4.7, 4.2], [5.8, 4.2]]
+  steps:
+    - [[9.3, 0], [10, 0], [10, 10], [0, 10], [0, 9.3]]
+    - [[10, 2.5], [10, 4.8], [6.6, 6.1], [0, 8.5], [0, 6.1], [4.8, 4.3]]
+    - [[5.4, 2.7], [6.4, 3.6], [7, 4.4], [7.2, 5.2], [7.1, 6], [6.7, 6.4], [5.2, 6.8], [4.1, 6.8], [3.2, 6.4], [3, 5.6], [3.2, 4.8], [3.7, 4], [4.4, 3.1], [5.1, 2.7]]
+say: "Neurons: {neurons}. {right} of {count} customers are on the right side."
+done: "Neurons: {neurons}. All {count} customers are on the right side."
+${T}
+
+Drag a border through ten houses (chapter 9.2):
+
+${T}canvas
+renderer: plot
+title: How a tree picks its question
+limits: Ten made-up houses and one split. A real tree makes many splits.
+x: { label: Area in square feet, min: 600, max: 2200 }
+y: { label: Price in dollars, max: 345000 }
+points: [[700, 98000], [850, 131000], [1000, 128000], [1150, 175000], [1300, 168000], [1450, 214000], [1600, 205000], [1750, 262000], [1900, 251000], [2050, 304000]]
+cut: { at: 900 }
+say: "Smaller houses cost {left} on average, and the others {right}. Average squared miss: {error}."
+done: "Best question: is it smaller than {x} square feet? No other border leaves smaller misses."
+${T}
+
 Drag a border between the dots:
 
 ${T}canvas
@@ -390,6 +478,39 @@ rows:
   - { label: House F, values: [1700, 4, 2, 8] }
 weights: { start: 10000, values: [120, 8000, 5000, -300], result: Price }
 say: { row: "{label} costs {total} dollars." }
+${T}
+
+Shuffle one column and watch the misses (chapter 10.2):
+
+${T}canvas
+renderer: grid
+title: What does the model rely on?
+limits: Six made-up houses and rounded weights. A real test shuffles each column many times.
+columns: [Area, Rooms, Age, Door no.]
+rows:
+  - { label: House A, values: [1000, 3, 20, 14] }
+  - { label: House B, values: [1500, 4, 10, 3] }
+  - { label: House C, values: [800, 2, 35, 27] }
+  - { label: House D, values: [2000, 5, 5, 8] }
+  - { label: House E, values: [1200, 3, 15, 19] }
+  - { label: House F, values: [1700, 4, 8, 5] }
+weights:
+  start: 10000
+  values: [120, 8000, -300, 0]
+  result: Guess
+  shuffle: { order: [3, 0, 4, 1, 5, 2], answers: [150000, 215000, 105000, 300000, 178000, 255000] }
+${T}
+
+Type a message and see its counts (chapter 11.6):
+
+${T}canvas
+renderer: grid
+title: A message is a row of counts
+limits: Eight words only. A real model counts thousands, and the order of the words is lost.
+words:
+  list: [free, win, prize, call, now, you, home, love]
+  start: "You win! Call now for a free prize. Free entry, call now!"
+say: { row: "For the model, this message is only the row {values}." }
 ${T}
 
 Tap squares to paint a picture (chapter 11.1):

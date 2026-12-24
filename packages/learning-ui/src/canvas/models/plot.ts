@@ -4,8 +4,11 @@
 // the correlation that answers to it),
 // `valley` (a ball on the curve of errors, with optional steps), `cut` (a border
 // that splits the dots in two), `spread` (a group pulled apart), `bend` (a curve
-// from stiff to bendy), `draw` (the same score drawn again and again) or
-// `percent` (an axis that counts in percent). No React here, and no import but zod:
+// from stiff to bendy), `draw` (the same score drawn again and again), `percent`
+// (an axis that counts in percent), `chance` (an S-curve over yes and no),
+// `profit` (a cut-off that earns or loses money), `trees` (many trees and their
+// average), `path` (a value that changes over time) or `neurons` (borders from
+// small networks). No React here, and no import but zod:
 // the publisher in Edorax-core copies this file whole.
 import { z } from "zod";
 
@@ -60,6 +63,16 @@ const plotBaseSchema = z
     draw: z.object({ misses: z.array(num.min(0)).min(10).max(60), size: z.number().int().min(2).max(30) }).passthrough().optional(),
     /** A bar of `size` percent on each dot, and a switch to an axis that counts in percent. */
     percent: z.object({ size: num.min(5).max(100) }).passthrough().optional(),
+    /** An S-curve over dots that are 1 for yes and 0 for no. `middle` and `sure` are where the chance is 50 and 90 percent. */
+    chance: z.object({ middle: num, sure: num }).passthrough().optional(),
+    /** A cut-off on a score. Every dot at or right of it costs `cost`, and earns `gain` when it is a yes (1). */
+    profit: z.object({ at: num, cost: num.positive(), gain: num.positive() }).passthrough().optional(),
+    /** Each tree learns from its own random pick of the dots and asks `depth` questions in a row. */
+    trees: z.object({ depth: z.number().int().min(1).max(3).default(2) }).passthrough().optional(),
+    /** The dots joined by a line, with a ring that moves from one to the next. */
+    path: z.object({ at: num }).passthrough().optional(),
+    /** `points` are the no dots. Each step is the yes area of a real network with one more neuron, as a closed shape. */
+    neurons: z.object({ yes: z.array(point).min(2).max(8), steps: z.array(z.array(point).min(3).max(24)).min(2).max(5) }).passthrough().optional(),
     /** The sentence under the picture. Names in braces are filled in: see PLOT_WORDS. */
     say: z.string().min(1).max(200),
     /** Said instead of `say` when the learner reaches the best place. */
@@ -69,7 +82,8 @@ const plotBaseSchema = z
   .passthrough();
 
 type PlotBase = z.infer<typeof plotBaseSchema>;
-export type PlotKind = "line" | "drag" | "valley" | "cut" | "spread" | "bend" | "draw" | "percent";
+const KINDS = ["line", "drag", "valley", "cut", "spread", "bend", "draw", "percent", "chance", "profit", "trees", "path", "neurons"] as const;
+export type PlotKind = (typeof KINDS)[number];
 export type Point = [number, number];
 
 /** The names each kind can fill in, in `say` and `done`. */
@@ -82,12 +96,17 @@ export const PLOT_WORDS: Record<PlotKind, readonly string[]> = {
   bend: ["columns", "known", "fresh"],
   draw: ["score", "low", "high", "count"],
   percent: ["small", "large"],
+  chance: ["middle", "sure", "right", "count"],
+  profit: ["x", "calls", "yes", "profit"],
+  trees: ["count", "move"],
+  path: ["x", "y", "first", "times"],
+  neurons: ["neurons", "right", "count"],
 };
 
-const KINDS = ["line", "drag", "valley", "cut", "spread", "bend", "draw", "percent"] as const;
 /** How many draws or tries stay on the picture. */
 export const MAX_DRAWS = 40;
 export const MAX_TRIES = 12;
+export const MAX_TREES = 30;
 
 /** The names this plot can fill in. A dragged dot has only the ones that go with its `follow`. */
 function wordsFor(data: PlotBase, kind: PlotKind): readonly string[] {
@@ -137,7 +156,9 @@ export function checkPlot(data: PlotBase): string[] {
       if (big.size <= (data.valley.step?.size ?? 0)) problems.push("valley.step.big.size must be larger than valley.step.size");
     }
   } else {
-    const top = y.max;
+    const yesNo = data.chance ?? data.profit;
+    const top = yesNo ? 1 : y.max;
+    if (yesNo && (data.points ?? []).some((p) => p[1] !== 0 && p[1] !== 1)) problems.push(`points: with ${kind}, y is 1 for yes and 0 for no`);
     if (top === undefined) problems.push("y.max is missing");
     else if (y.min >= top) problems.push("y: min must be below max");
     else {
@@ -155,6 +176,16 @@ export function checkPlot(data: PlotBase): string[] {
         const places = new Set((data.points ?? []).map((p) => p[0])).size;
         if (data.bend.max >= places) problems.push(`bend.max ${data.bend.max} needs more than ${data.bend.max} dots with a different x, found ${places}`);
       }
+      if (data.chance) problems.push(...checkChance(data.points ?? [], data.chance, x));
+      if (data.profit && !inX(data.profit.at)) problems.push(`profit.at ${data.profit.at} is outside x`);
+      if (data.path) {
+        const at = (data.points ?? []).map((p) => p[0]);
+        const gaps = at.slice(1).map((v, i) => v - at[i]);
+        if (gaps.some((g) => g <= 0 || Math.abs(g - gaps[0]) > Math.abs(gaps[0]) * 1e-6)) problems.push("path: the dots must go left to right with even gaps");
+        if (!at.includes(data.path.at)) problems.push(`path.at ${data.path.at} is not the x of a dot`);
+        if (data.points?.[0]?.[1] === 0) problems.push("path: the first dot is 0, so nothing can be compared with it");
+      }
+      if (data.neurons && [...data.neurons.yes, ...data.neurons.steps.flat()].some((p) => !inX(p[0]) || !inY(p[1]))) problems.push("neurons: a dot or a shape is outside the axes");
       if (data.percent) {
         if (y.min <= 0) problems.push("percent needs y.min above 0, because no percentage starts from 0");
         if ((data.points ?? []).some((p) => p[1] * (1 + data.percent!.size / 100) > top)) problems.push("y.max is too low for a bar on the highest dot");
@@ -178,6 +209,18 @@ export function checkPlot(data: PlotBase): string[] {
       if (!words.includes(name)) problems.push(`${key}: unknown name {${name}}, use ${words.map((w) => `{${w}}`).join(", ")}`);
     }
   }
+  return problems;
+}
+
+function checkChance(pts: Point[], chance: { middle: number; sure: number }, x: { min: number; max: number }): string[] {
+  const problems: string[] = [];
+  if (chance.sure <= chance.middle) problems.push("chance.sure must be right of chance.middle");
+  if (chance.middle < x.min || chance.sure > x.max) problems.push("chance: middle and sure must be inside x");
+  const yes = pts.filter((p) => p[1] === 1).map((p) => p[0]);
+  const no = pts.filter((p) => p[1] === 0).map((p) => p[0]);
+  if (!yes.length || !no.length) problems.push("chance needs a yes and a no");
+  else if (Math.min(...yes) >= Math.max(...no)) problems.push("chance: every yes is right of every no, so the best curve is a straight step. Let them overlap");
+  else if (mean(yes) <= mean(no)) problems.push("chance: a yes must become more likely to the right");
   return problems;
 }
 
@@ -270,21 +313,107 @@ export function usualMiss(pts: Point[], curve: (x: number) => number): number {
   return mean(pts.map(([x, y]) => Math.abs(curve(x) - y)));
 }
 
-/** Draw number `n`: the average of `size` misses, picked with fixed dice, so every learner sees the same draws. */
-export function drawScore(misses: number[], size: number, n: number): number {
+/** Fixed dice: throw number `n` gives the same run of numbers from 0 to 1 to every learner. */
+function dice(n: number): () => number {
   let seed = (n + 1) * 0x9e3779b9;
-  const roll = () => {
+  return () => {
     seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/** Draw number `n`: the average of `size` misses, none of them picked twice. */
+export function drawScore(misses: number[], size: number, n: number): number {
+  const roll = dice(n);
   const bag = [...misses];
   for (let i = 0; i < size; i += 1) {
     const j = i + Math.floor(roll() * (bag.length - i));
     [bag[i], bag[j]] = [bag[j], bag[i]];
   }
   return mean(bag.slice(0, size));
+}
+
+/** The chance of a yes on an S-curve that is 50 percent at `middle` and 90 percent at `sure`. */
+export function chanceAt(x: number, middle: number, sure: number): number {
+  return 1 / (1 + Math.exp((-Math.log(9) * (x - middle)) / (sure - middle)));
+}
+
+/** The average log loss of an S-curve: small when it gives high chances to what happened. */
+export function chanceLoss(pts: Point[], middle: number, sure: number): number {
+  const steep = Math.log(9) / (sure - middle);
+  // log(1 + e^z) without overflow, so a sure and wrong curve gets a large number and not infinity.
+  return mean(pts.map(([x, y]) => ((z) => Math.max(z, 0) + Math.log1p(Math.exp(-Math.abs(z))))((y ? -1 : 1) * steep * (x - middle))));
+}
+
+/** The S-curve that logistic regression finds, with no penalty on its weights. */
+export function bestChance(pts: Point[]): { middle: number; sure: number } {
+  const m = mean(pts.map((p) => p[0]));
+  const s = deviation(pts.map((p) => p[0])) || 1;
+  let [w, b] = [0, 0];
+  for (let i = 0; i < 40; i += 1) {
+    let [gw, gb, ww, wb, bb] = [0, 0, 0, 0, 0];
+    for (const [x, y] of pts) {
+      const u = (x - m) / s;
+      const p = 1 / (1 + Math.exp(-(w * u + b)));
+      const r = p * (1 - p);
+      gw += (p - y) * u;
+      gb += p - y;
+      ww += r * u * u;
+      wb += r * u;
+      bb += r;
+    }
+    const det = ww * bb - wb * wb;
+    if (!(det > 1e-12)) break;
+    w -= (bb * gw - wb * gb) / det;
+    b -= (ww * gb - wb * gw) / det;
+  }
+  const middle = m - (b / w) * s;
+  return { middle, sure: middle + (Math.log(9) / w) * s };
+}
+
+/** What a cut-off earns: each dot at or right of it costs a call, and each yes among them brings money. */
+export function profitAt(pts: Point[], cut: number, cost: number, gain: number): { calls: number; yes: number; profit: number } {
+  const called = pts.filter((p) => p[0] >= cut);
+  const yes = called.filter((p) => p[1] === 1).length;
+  return { calls: called.length, yes, profit: yes * gain - called.length * cost };
+}
+
+/** The most any cut-off can earn: one just at each dot, or no call at all. */
+export function bestProfit(pts: Point[], cost: number, gain: number): number {
+  return Math.max(0, ...pts.map((p) => profitAt(pts, p[0], cost, gain).profit));
+}
+
+/** A tree that asks `depth` questions in a row, each the split with the smallest error, and answers with an average. */
+export function growTree(pts: Point[], depth: number): (x: number) => number {
+  const answer = mean(pts.map((p) => p[1]));
+  const xs = [...new Set(pts.map((p) => p[0]))].sort((a, b) => a - b);
+  if (!depth || xs.length < 2) return () => answer;
+  const cuts = xs.slice(1).map((x, i) => (x + xs[i]) / 2);
+  const errors = cuts.map((c) => splitAt(pts, c).error);
+  const cut = cuts[errors.indexOf(Math.min(...errors))];
+  const left = growTree(pts.filter((p) => p[0] < cut), depth - 1);
+  const right = growTree(pts.filter((p) => p[0] >= cut), depth - 1);
+  return (x) => (x < cut ? left(x) : right(x));
+}
+
+/** The first `count` trees. Each learns from as many dots as there are, picked with repeats. */
+export function growTrees(pts: Point[], depth: number, count: number): ((x: number) => number)[] {
+  return Array.from({ length: count }, (_, n) => {
+    const roll = dice(n);
+    return growTree(pts.map(() => pts[Math.floor(roll() * pts.length)]), depth);
+  });
+}
+
+/** True when a dot is inside a closed shape: a line to the right crosses its edge an odd number of times. */
+export function isInside([x, y]: Point, shape: Point[]): boolean {
+  let inside = false;
+  shape.forEach(([ax, ay], i) => {
+    const [bx, by] = shape[(i + 1) % shape.length];
+    if (ay > y !== by > y && x < ax + ((y - ay) / (by - ay)) * (bx - ax)) inside = !inside;
+  });
+  return inside;
 }
 
 /** How closely x and y move together, from -1 to 1. The same number as pandas `corr`. */
@@ -331,11 +460,11 @@ export function bestSplitError(pts: Point[]): number {
 
 /** What the learner has moved. Only the values of the plot's own kind change. */
 export type PlotState = {
-  /** Line: y at the left end. Drag: the dot's y. Valley: the slope. Cut: the border. Spread: the top dot. Bend: how many columns the curve is made from. */
+  /** Line: y at the left end. Drag: the dot's y. Valley: the slope. Cut: the border. Spread: the top dot. Bend: how many columns the curve is made from. Chance: the middle. Profit: the cut-off. Path: the x of a dot. Neurons: how many. */
   a: number;
-  /** Line: y at the right end. Drag: the dot's x. */
+  /** Line: y at the right end. Drag: the dot's x. Chance: where it is 90 percent. */
   b: number;
-  /** Valley: where the ball stood before each step, or every slope tried. Draw: every score so far. */
+  /** Valley: where the ball stood before each step, or every slope tried. Draw: every score so far. Trees: one number for each tree. */
   trail: number[];
   /** Valley: big steps are on, and x is wider. Percent: the axis counts in percent. */
   big: boolean;
@@ -343,8 +472,8 @@ export type PlotState = {
 
 export function startPlot(data: PlotData, big = false): PlotState {
   const top = data.spread ? Math.max(...data.spread.groups[1].values) : undefined;
-  const a = data.line?.left ?? data.drag?.from[1] ?? data.valley?.at ?? data.cut?.at ?? top ?? (data.bend ? 1 : 0);
-  return { a, b: data.line?.right ?? data.drag?.from[0] ?? 0, trail: [], big };
+  const a = data.line?.left ?? data.drag?.from[1] ?? data.valley?.at ?? data.cut?.at ?? top ?? data.chance?.middle ?? data.profit?.at ?? data.path?.at ?? (data.bend || data.neurons ? 1 : 0);
+  return { a, b: data.line?.right ?? data.drag?.from[0] ?? data.chance?.sure ?? 0, trail: [], big };
 }
 
 /** The x and y ranges on screen. */
@@ -352,6 +481,9 @@ export function plotRange(data: PlotData, big = false): { x: [number, number]; y
   const wide = big ? data.valley?.step?.big : undefined;
   // Two groups side by side stand at 1 and 2.
   const x: [number, number] = data.spread ? [0, 3] : wide ? [wide.min, wide.max] : [data.x.min, data.x.max ?? data.x.min + 1];
+  if (data.chance) return { x, y: [0, 1] };
+  // Two rows, no and yes, with room above and below.
+  if (data.profit) return { x, y: [-0.6, 1.6] };
   if (!data.valley) return { x, y: [data.y.min, data.y.max ?? data.y.min + 1] };
   const { points: pts, start } = data.valley;
   return { x, y: [0, Math.max(lineError(pts, x[0], start), lineError(pts, x[1], start)) * 1.04] };
@@ -362,6 +494,8 @@ export function handleRange(data: PlotData, big = false, handle: "a" | "b" = "a"
   const r = plotRange(data, big);
   if (data.valley || (data.drag && handle === "b")) return r.x;
   if (data.bend) return [1, data.bend.max];
+  if (data.profit || data.path) return r.x;
+  if (data.chance) return handle === "a" ? [r.x[0], r.x[1] - chanceGap(data)] : [r.x[0] + chanceGap(data), r.x[1]];
   if (data.spread) {
     const { values } = data.spread.groups[1];
     const m = mean(values);
@@ -372,6 +506,12 @@ export function handleRange(data: PlotData, big = false, handle: "a" | "b" = "a"
   const xs = (data.points ?? []).map((p) => p[0]);
   const gap = (r.x[1] - r.x[0]) / 200;
   return [Math.min(...xs) + gap, Math.max(...xs) - gap];
+}
+
+/** The steepest S-curve a learner can make: 50 and 90 percent this far apart. */
+function chanceGap(data: PlotData): number {
+  const [lo, hi] = plotRange(data).x;
+  return (hi - lo) / 50;
 }
 
 /** A round step near `rough`: 1, 2 or 5 times a power of ten. */
@@ -386,19 +526,33 @@ export function roundStep(rough: number): number {
 export function movePlot(data: PlotData, state: PlotState, handle: "a" | "b", value: number): PlotState {
   const [lo, hi] = handleRange(data, state.big, handle);
   const step = data.bend ? 1 : roundStep((hi - lo) / 500);
+  if (data.path) {
+    const xs = (data.points ?? []).map((p) => p[0]);
+    return { ...state, a: xs.reduce((best, x) => (Math.abs(x - value) < Math.abs(best - value) ? x : best)) };
+  }
   const clean = Number((Math.round(value / step) * step).toPrecision(12));
+  if (data.chance) {
+    const gap = chanceGap(data);
+    // The whole curve moves with its middle. The other ring only makes it steeper or flatter.
+    if (handle === "b") return { ...state, b: Math.min(hi, Math.max(state.a + gap, clean)) };
+    const a = Math.min(hi, Math.max(lo, clean));
+    return { ...state, a, b: Math.min(plotRange(data).x[1], Math.max(a + gap, state.b + a - state.a)) };
+  }
   return { ...state, [handle]: Math.min(hi, Math.max(lo, clean)), trail: data.valley?.tries ? state.trail : [] };
 }
 
 /** How far one arrow key moves a handle. Page Up and Page Down move ten of these. */
 export function keyStep(data: PlotData, big = false, handle: "a" | "b" = "a"): number {
   const [lo, hi] = handleRange(data, big, handle);
+  if (data.path) return (data.points![1][0] - data.points![0][0]);
   return data.bend ? 1 : roundStep((hi - lo) / 100);
 }
 
 /** One press of the button: a step down the valley, a try that leaves a dot, or one more draw. */
 export function stepPlot(data: PlotData, state: PlotState): PlotState {
   if (data.draw) return { ...state, trail: [...state.trail, drawScore(data.draw.misses, data.draw.size, state.trail.length)] };
+  if (data.trees) return { ...state, trail: [...state.trail, state.trail.length] };
+  if (data.neurons) return { ...state, a: Math.min(data.neurons.steps.length, state.a + 1) };
   const v = data.valley;
   if (v?.tries) return { ...state, trail: [...state.trail, state.a].slice(-MAX_TRIES) };
   if (!v?.step) return state;
@@ -458,6 +612,12 @@ export function isDone(data: PlotData, state: PlotState): boolean {
     const near = (hi - lo) / (state.trail.length ? 700 : 200);
     return Math.abs(state.a - best) <= near;
   }
+  if (data.chance) {
+    const best = bestChance(pts);
+    return chanceLoss(pts, state.a, state.b) <= chanceLoss(pts, best.middle, best.sure) * 1.02;
+  }
+  if (data.profit) return profitAt(pts, state.a, data.profit.cost, data.profit.gain).profit >= bestProfit(pts, data.profit.cost, data.profit.gain);
+  if (data.neurons) return neuronsRight(data, state.a) === pts.length + data.neurons.yes.length;
   if (data.cut) return splitAt(pts, state.a).error <= bestSplitError(pts) * (1 + 1e-9);
   return false;
 }
@@ -495,6 +655,17 @@ export function axisTicks(lo: number, hi: number, want: number): number[] {
   const out: number[] = [];
   for (let k = Math.ceil(lo / step - 1e-9); k * step <= hi + step * 1e-9; k += 1) out.push(Number((k * step).toPrecision(12)));
   return out;
+}
+
+/** How many dots stand on their own side of the border: yes inside, no outside. */
+export function neuronsRight(data: PlotData, neurons: number): number {
+  const shape = data.neurons!.steps[neurons - 1];
+  return data.neurons!.yes.filter((p) => isInside(p, shape)).length + (data.points ?? []).filter((p) => !isInside(p, shape)).length;
+}
+
+/** The average answer of some trees. */
+export function forestAt(trees: ((x: number) => number)[], x: number): number {
+  return mean(trees.map((t) => t(x)));
 }
 
 /** Values for an axis that counts in percent: 100k, 200k, 500k, 1M. Each is about twice the one before. */
@@ -542,6 +713,32 @@ export function plotWords(data: PlotData, state: PlotState): Record<string, stri
     const bars = (data.points ?? []).map((p) => (p[1] * data.percent!.size) / 100);
     return { small: sayNumber(Math.min(...bars)), large: sayNumber(Math.max(...bars)) };
   }
+  if (data.chance) {
+    const pts = data.points ?? [];
+    const right = pts.filter(([x, y]) => (x >= state.a ? 1 : 0) === y).length;
+    return { middle: sayNumber(state.a), sure: sayNumber(state.b), right: String(right), count: String(pts.length) };
+  }
+  if (data.profit) {
+    const { calls, yes, profit } = profitAt(data.points ?? [], state.a, data.profit.cost, data.profit.gain);
+    // A cut-off is a chance between 0 and 1, so it keeps two digits.
+    return { x: String(Number(state.a.toFixed(2))), calls: String(calls), yes: String(yes), profit: sayNumber(profit) };
+  }
+  if (data.trees) {
+    const n = state.trail.length;
+    const trees = growTrees(data.points ?? [], data.trees.depth, n);
+    const xs = (data.points ?? []).map((p) => p[0]);
+    const move = n > 1 ? mean(xs.map((x) => Math.abs(forestAt(trees, x) - forestAt(trees.slice(0, -1), x)))) : 0;
+    return { count: String(n), move: sayNumber(move) };
+  }
+  if (data.path) {
+    const pts = data.points ?? [];
+    const y = (pts.find((p) => p[0] === state.a) ?? pts[0])[1];
+    // Often a year, so no comma.
+    return { x: String(state.a), y: sayNumber(y), first: sayNumber(pts[0][1]), times: sayNumber(y / pts[0][1]) };
+  }
+  if (data.neurons) {
+    return { neurons: String(state.a), right: String(neuronsRight(data, state.a)), count: String((data.points ?? []).length + data.neurons.yes.length) };
+  }
   const s = splitAt(data.points ?? [], state.a);
   return { x: sayNumber(state.a), left: sayNumber(s.left), right: sayNumber(s.right), error: sayNumber(s.error) };
 }
@@ -550,6 +747,7 @@ export function plotWords(data: PlotData, state: PlotState): Record<string, stri
 export function plotSentence(data: PlotData, state: PlotState): string {
   const n = state.trail.length;
   if (data.draw && !n) return `Each draw picks ${data.draw.size} of ${data.draw.misses.length} at random and gives one score.`;
+  if (data.trees && n < 2) return n ? "One tree, and it is the average so far. Add more." : "Each tree learns from its own random pick of the dots.";
   if (data.valley?.tries && !n) return "Drag the ball to a slope, then press Try it.";
   const before = n && data.valley?.step ? `Step ${n}. ` : "";
   if (isOut(data, state)) return `${before}The ball jumped to ${sayNumber(state.a)}, outside the picture. The steps are too big.`;
@@ -583,7 +781,17 @@ export function describePlot(data: PlotData): string {
         ? "A curve through the dots, and hollow dots it never saw."
         : data.percent
           ? `A bar of ${data.percent.size} percent on each dot.`
-          : "A border that splits the dots into two sides, with a line for the average of each side.";
+          : data.chance
+            ? "An S-curve for the chance of a yes. A yes is at the top and a no at the bottom."
+            : data.profit
+              ? "A yes is in the top row and a no in the bottom row. Every dot right of the border gets a call."
+              : data.trees
+                ? "A thin line for the newest tree and a thick line for the average of all trees."
+                : data.path
+                  ? "A line joins the dots, with a ring on one of them."
+                  : data.neurons
+                    ? `These are the no dots. The yes dots are at ${data.neurons.yes.map(([x, y]) => `${sayNumber(x)} and ${sayNumber(y)}`).join("; ")}. A coloured area holds what the network calls yes.`
+                    : "A border that splits the dots into two sides, with a line for the average of each side.";
   return `${data.title}. ${axes} Dots at ${dots}. ${extra}`;
 }
 

@@ -4,11 +4,16 @@ import { NEUTRAL, TONES } from "./tones";
 import {
   bendTrack,
   bendyCurve,
+  chanceAt,
   deviation,
+  forestAt,
   groupsNow,
+  growTrees,
+  isInside,
   lineError,
   mean,
   pileUp,
+  plotRange,
   type PlotData,
   type PlotFrame,
   type PlotState,
@@ -129,3 +134,98 @@ export function TriesPicture({ data, state, f }: PictureProps) {
   );
 }
 
+
+const DOT = "fill-foreground stroke-card";
+/** A hollow dot, so yes and no differ in shape and not only in colour. */
+const HOLLOW = cn("fill-card", TONES.warn.stroke);
+
+/** An S-curve over the yes dots at the top and the no dots at the bottom. */
+export function ChancePicture({ data, state, f }: PictureProps) {
+  const [lo, hi] = plotRange(data).x;
+  const path = Array.from({ length: 121 }, (_, i) => lo + ((hi - lo) * i) / 120)
+    .map((x, i) => `${i ? "L" : "M"}${f.px(x).toFixed(1)} ${f.py(chanceAt(x, state.a, state.b)).toFixed(1)}`)
+    .join("");
+  const x = f.px(state.a);
+  return (
+    <g>
+      <line x1={x} x2={x} y1={f.T} y2={f.B} strokeWidth={1.5} strokeDasharray="2 4" className={NEUTRAL.faintStroke} />
+      <path d={path} fill="none" strokeWidth={3} strokeLinejoin="round" className={TONES.accent.stroke} />
+      {(data.points ?? []).map(([px, y], i) => (
+        <circle key={i} cx={f.px(px)} cy={f.py(y)} r={5} strokeWidth={y ? 1.5 : 2.5} className={y ? DOT : HOLLOW} />
+      ))}
+    </g>
+  );
+}
+
+/** Yes and no in two rows. The tinted side gets a call. */
+export function ProfitPicture({ data, state, f }: PictureProps) {
+  const x = f.px(state.a);
+  return (
+    <g>
+      <rect x={x} y={f.T} width={Math.max(0, f.R - x)} height={f.B - f.T} className="fill-blue-600/[0.07] dark:fill-blue-400/10" />
+      <line x1={x} x2={x} y1={f.T} y2={f.B} strokeWidth={3} className={TONES.accent.stroke} />
+      {(data.points ?? []).map(([px, y], i) => (
+        <circle key={i} cx={f.px(px)} cy={f.py(y)} r={6} strokeWidth={y ? 1.5 : 2.5} className={y ? DOT : HOLLOW} />
+      ))}
+    </g>
+  );
+}
+
+/** The newest tree as a thin line, and the average of every tree as a thick one. */
+export function TreesPicture({ data, state, f }: PictureProps) {
+  const [lo, hi] = plotRange(data).x;
+  const trees = growTrees(data.points ?? [], data.trees!.depth, state.trail.length);
+  const line = (at: (x: number) => number) =>
+    Array.from({ length: 241 }, (_, i) => lo + ((hi - lo) * i) / 240)
+      .map((x, i) => `${i ? "L" : "M"}${f.px(x).toFixed(1)} ${f.py(at(x)).toFixed(1)}`)
+      .join("");
+  return (
+    <g>
+      {trees.length ? (
+        <>
+          <path d={line(trees[trees.length - 1])} fill="none" strokeWidth={1.5} className={TONES.warn.stroke} />
+          <path d={line((x) => forestAt(trees, x))} fill="none" strokeWidth={3.5} strokeLinejoin="round" className={TONES.accent.stroke} />
+        </>
+      ) : null}
+      {(data.points ?? []).map(([x, y], i) => (
+        <circle key={i} cx={f.px(x)} cy={f.py(y)} r={5} strokeWidth={1.5} className={DOT} />
+      ))}
+    </g>
+  );
+}
+
+/** Dots joined in order. What is already passed is drawn in the accent colour. */
+export function PathPicture({ data, state, f }: PictureProps) {
+  const points = data.points ?? [];
+  const line = (list: [number, number][]) => list.map(([x, y], i) => `${i ? "L" : "M"}${f.px(x).toFixed(1)} ${f.py(y).toFixed(1)}`).join("");
+  return (
+    <g>
+      <path d={line(points)} fill="none" strokeWidth={2} className={NEUTRAL.faintStroke} />
+      <path d={line(points.filter((p) => p[0] <= state.a))} fill="none" strokeWidth={3} strokeLinecap="round" className={TONES.accent.stroke} />
+      {points.map(([x, y], i) => (
+        <circle key={i} cx={f.px(x)} cy={f.py(y)} r={5} strokeWidth={1.5} className={DOT} />
+      ))}
+    </g>
+  );
+}
+
+/** What a small network calls yes, as an area, with the dots it learned from. A dot on the wrong side gets a cross. */
+export function NeuronsPicture({ data, state, f }: PictureProps) {
+  const { yes, steps } = data.neurons!;
+  const shape = steps[state.a - 1];
+  const all = [...yes.map((p) => ({ p, yes: true })), ...(data.points ?? []).map((p) => ({ p, yes: false }))];
+  return (
+    <g>
+      <path d={`${shape.map(([x, y], i) => `${i ? "L" : "M"}${f.px(x).toFixed(1)} ${f.py(y).toFixed(1)}`).join("")}Z`} strokeWidth={2.5} strokeLinejoin="round" className={cn("fill-blue-600/10 dark:fill-blue-400/15", TONES.accent.stroke)} />
+      {all.map(({ p, yes: isYes }, i) => {
+        const [x, y] = [f.px(p[0]), f.py(p[1])];
+        return (
+          <g key={i}>
+            <circle cx={x} cy={y} r={5.5} strokeWidth={isYes ? 1.5 : 2.5} className={isYes ? DOT : HOLLOW} />
+            {isInside(p, shape) !== isYes ? <path d={`M${x + 7} ${y - 13}l7 7m0 -7l-7 7`} strokeWidth={2.5} strokeLinecap="round" className={TONES.bad.stroke} /> : null}
+          </g>
+        );
+      })}
+    </g>
+  );
+}

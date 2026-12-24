@@ -14,8 +14,8 @@ Preview them all at `/zz-learning-blocks` (dev page, no login).
 | `command-explainer` | Explain a command part by part | Tap a part, arrow keys, "Explain all" |
 | `role-play` | Practise a conversation (customer, manager, patient) | Branching chat, read aloud, answer by voice |
 | `self-check-cards` | Recall practice | Flip, "I knew it" or "Not yet", review the misses |
-| `plot` | Show how a line, a curve or an average answers to the data | Drag an end of the line, a dot, a ball, a border, a group or a curve; Step, Try it or Draw |
-| `grid` | Teach a table as rows, columns, a sum of products or a picture | Tap a row, a column or a cell |
+| `plot` | Show how a line, a curve or an average answers to the data | Drag an end of the line, a dot, a ball, a border, a group or a curve; Step, Try it, Draw, or add a tree or a neuron |
+| `grid` | Teach a table as rows, columns, a sum of products, a picture or word counts | Tap a row, a column or a cell; type a message |
 
 The step-by-step diagram is not a new renderer: a ```` ```flow ```` fence with a `packet:` line already steps through with Back and Next (see `diagram-components-plan.md`).
 
@@ -344,6 +344,94 @@ say: "Every bar is 25 percent. It is {small} dollars on the cheapest house and {
 done: "Now every bar has the same height, because each step up the axis is the same percentage."
 ```
 
+Drag an S-curve over yes and no (chapter 8.2):
+
+```canvas
+renderer: plot
+title: From a score to a chance
+limits: Twelve made-up customers. The top row said yes, the bottom row said no.
+x: { label: Minutes on the last call, min: 0, max: 12 }
+y: { label: Chance of a yes }
+points: [[1, 0], [2, 0], [2.6, 0], [3.4, 0], [4, 1], [4.8, 0], [5.6, 0], [6.4, 1], [7.2, 0], [8, 1], [9.4, 1], [10.6, 1]]
+chance: { middle: 2, sure: 10 }
+say: "The chance is 50 percent at {middle} minutes and 90 percent at {sure}. {right} of {count} customers are on the right side."
+done: "This curve fits the answers about as well as any S-curve can. The chance is 50 percent at {middle} minutes."
+```
+
+Drag a cut-off and watch the money (chapter 8.6):
+
+```canvas
+renderer: plot
+title: Choose the cut-off from the cost
+limits: Twelve made-up customers. A call costs 5 dollars and a yes earns 40.
+x: { label: "Chance of a yes, from the model", min: 0, max: 1 }
+y: { label: Did they say yes? }
+points: [[0.03, 0], [0.06, 0], [0.09, 0], [0.12, 0], [0.18, 1], [0.24, 0], [0.31, 0], [0.38, 0], [0.47, 1], [0.58, 0], [0.7, 1], [0.86, 1]]
+profit: { at: 0.5, cost: 5, gain: 40 }
+say: "Call everyone from {x} up: {calls} calls, {yes} yes. Profit: {profit} dollars."
+done: "The most profit: {profit} dollars, with a cut-off of {x}. That is {calls} calls for {yes} yes."
+```
+
+Add trees one by one (chapter 9.3):
+
+```canvas
+renderer: plot
+title: Many trees, one average
+limits: Ten made-up houses and small trees. The dice are fixed, so everyone sees the same trees.
+x: { label: Area in square feet, min: 600, max: 2200 }
+y: { label: Price in dollars, max: 345000 }
+points: [[700, 98000], [850, 131000], [1000, 128000], [1150, 175000], [1300, 168000], [1450, 214000], [1600, 205000], [1750, 262000], [1900, 251000], [2050, 304000]]
+trees: { depth: 2 }
+say: "{count} trees. The newest tree moved the average by {move} dollars."
+```
+
+Move the test year forward (chapter 10.5):
+
+```canvas
+renderer: plot
+title: A model goes out of date
+limits: Made-up numbers. Only the growth is the point here.
+x: { label: Test year, min: 2021, max: 2026 }
+y: { label: Usual miss in thousands of dollars, max: 240 }
+points: [[2021, 30], [2022, 60], [2023, 95], [2024, 130], [2025, 170], [2026, 210]]
+path: { at: 2021 }
+say: "Tested on {x}, the usual miss is {y} thousand dollars. That is {times} times the first year."
+hint: Drag the ring to a later year.
+```
+
+Add neurons to a border (chapter 11.4):
+
+```canvas
+renderer: plot
+title: One neuron draws a line, three can close a shape
+limits: Twelve made-up customers. The borders come from three small networks trained on these dots.
+x: { label: Visits a month, min: 0, max: 10 }
+y: { label: Minutes per visit, max: 10 }
+points: [[8.1, 6.1], [6.1, 8.1], [3.4, 7.8], [1.9, 5.3], [2.9, 2.6], [5.5, 1.7], [7.8, 3.3]]
+neurons:
+  yes: [[4.2, 5.3], [5.2, 6], [6.1, 5.2], [4.7, 4.2], [5.8, 4.2]]
+  steps:
+    - [[9.3, 0], [10, 0], [10, 10], [0, 10], [0, 9.3]]
+    - [[10, 2.5], [10, 4.8], [6.6, 6.1], [0, 8.5], [0, 6.1], [4.8, 4.3]]
+    - [[5.4, 2.7], [6.4, 3.6], [7, 4.4], [7.2, 5.2], [7.1, 6], [6.7, 6.4], [5.2, 6.8], [4.1, 6.8], [3.2, 6.4], [3, 5.6], [3.2, 4.8], [3.7, 4], [4.4, 3.1], [5.1, 2.7]]
+say: "Neurons: {neurons}. {right} of {count} customers are on the right side."
+done: "Neurons: {neurons}. All {count} customers are on the right side."
+```
+
+Drag a border through ten houses (chapter 9.2):
+
+```canvas
+renderer: plot
+title: How a tree picks its question
+limits: Ten made-up houses and one split. A real tree makes many splits.
+x: { label: Area in square feet, min: 600, max: 2200 }
+y: { label: Price in dollars, max: 345000 }
+points: [[700, 98000], [850, 131000], [1000, 128000], [1150, 175000], [1300, 168000], [1450, 214000], [1600, 205000], [1750, 262000], [1900, 251000], [2050, 304000]]
+cut: { at: 900 }
+say: "Smaller houses cost {left} on average, and the others {right}. Average squared miss: {error}."
+done: "Best question: is it smaller than {x} square feet? No other border leaves smaller misses."
+```
+
 Drag a border between the dots:
 
 ```canvas
@@ -367,8 +455,13 @@ done: "Best split: {x} square feet. No other border leaves smaller misses. Avera
 - `bend: { fresh, max }`: the best curve through `points`, made from 1 to `max` columns (x, x squared and so on). `fresh` are dots it never saw. `max` must be smaller than the number of dots.
 - `draw: { misses, size }`: 10 to 60 misses. Each press of Draw averages `size` of them into one score. The dice are fixed, and `x` must hold every score (the check says the range). No `points` and no `y.max`.
 - `percent: { size }`: a bar of that percentage on each dot, and a switch to an axis that counts in percent (a logarithm). `y.min` must be above 0, and `done` is the sentence after the switch.
+- `chance: { middle, sure }`: an S-curve over `points` whose y is 1 for yes and 0 for no, with a ring where the chance is 50 percent and one where it is 90. Yes and no must overlap, or no best curve exists. No `y.max`.
+- `profit: { at, cost, gain }`: the same yes and no dots in two rows. Every dot at or right of the ring costs `cost`, and each yes among them earns `gain`. No `y.max`.
+- `trees: { depth }`: each press adds a small tree that learned from its own random pick of the dots, with 1 to 3 questions in a row. The thick line is the average. The dice are fixed.
+- `path: { at }`: the dots joined by a line, with a ring that stops on each one. They go left to right with even gaps.
+- `neurons: { yes, steps }`: `points` are the no dots, and each step is the yes area of a network with one more neuron, as a closed shape of 3 to 24 corners. Take the shapes from a real run.
 - `cut: { at }`: a border at one x value. Each side is predicted by its own average.
-- `say` is the sentence under the picture, and `done` replaces it at the best place. They can use `{slope}`, `{start}` and `{error}` for a line; `{value}`, `{mean}` and `{median}` for a dot, or `{value}`, `{slope}` and `{without}` with `[line]`, or `{value}`, `{correlation}` and `{without}` with `[correlation]`, where `{without}` is the same number without the dragged dot; `{x}`, `{way}` and `{error}` for a valley; `{x}`, `{left}`, `{right}` and `{error}` for a cut; `{mean}`, `{first}` and `{second}` (the two spreads) for a spread; `{columns}`, `{known}` and `{fresh}` (the usual misses) for a bend; `{score}`, `{low}`, `{high}` and `{count}` for a draw; `{small}` and `{large}` (the shortest and longest bar) for percent. A negative number reads "minus 171".
+- `say` is the sentence under the picture, and `done` replaces it at the best place. They can use `{slope}`, `{start}` and `{error}` for a line; `{value}`, `{mean}` and `{median}` for a dot, or `{value}`, `{slope}` and `{without}` with `[line]`, or `{value}`, `{correlation}` and `{without}` with `[correlation]`, where `{without}` is the same number without the dragged dot; `{x}`, `{way}` and `{error}` for a valley; `{x}`, `{left}`, `{right}` and `{error}` for a cut; `{mean}`, `{first}` and `{second}` (the two spreads) for a spread; `{columns}`, `{known}` and `{fresh}` (the usual misses) for a bend; `{score}`, `{low}`, `{high}` and `{count}` for a draw; `{small}` and `{large}` (the shortest and longest bar) for percent; `{middle}`, `{sure}`, `{right}` and `{count}` for a chance; `{x}`, `{calls}`, `{yes}` and `{profit}` for a profit; `{count}` and `{move}` (how far the average moved) for trees; `{x}`, `{y}`, `{first}` and `{times}` for a path; `{neurons}`, `{right}` and `{count}` for neurons. A negative number reads "minus 171".
 
 ## grid
 
@@ -437,6 +530,39 @@ weights: { start: 10000, values: [120, 8000, 5000, -300], result: Price }
 say: { row: "{label} costs {total} dollars." }
 ```
 
+Shuffle one column and watch the misses (chapter 10.2):
+
+```canvas
+renderer: grid
+title: What does the model rely on?
+limits: Six made-up houses and rounded weights. A real test shuffles each column many times.
+columns: [Area, Rooms, Age, Door no.]
+rows:
+  - { label: House A, values: [1000, 3, 20, 14] }
+  - { label: House B, values: [1500, 4, 10, 3] }
+  - { label: House C, values: [800, 2, 35, 27] }
+  - { label: House D, values: [2000, 5, 5, 8] }
+  - { label: House E, values: [1200, 3, 15, 19] }
+  - { label: House F, values: [1700, 4, 8, 5] }
+weights:
+  start: 10000
+  values: [120, 8000, -300, 0]
+  result: Guess
+  shuffle: { order: [3, 0, 4, 1, 5, 2], answers: [150000, 215000, 105000, 300000, 178000, 255000] }
+```
+
+Type a message and see its counts (chapter 11.6):
+
+```canvas
+renderer: grid
+title: A message is a row of counts
+limits: Eight words only. A real model counts thousands, and the order of the words is lost.
+words:
+  list: [free, win, prize, call, now, you, home, love]
+  start: "You win! Call now for a free prize. Free entry, call now!"
+say: { row: "For the model, this message is only the row {values}." }
+```
+
 Tap squares to paint a picture (chapter 11.1):
 
 ```canvas
@@ -460,9 +586,10 @@ say: { cell: "Row {row}, column {column} is now {value}. The picture is still 64
 
 - `columns`: 2 to 5 names of up to 8 letters. `rows`: 1 to 8, each with a `label` of up to 10 letters and one value per column.
 - `addRow` and `addColumn` each add a button. `addColumn.values` needs a value for every row, with the added row last.
-- `weights: { start, values, result }`: the sum begins at `start`, and `result` names the finished sum. With one row, the learner taps the columns one by one. With 2 to 8 rows, a tap on a row works out its whole sum: use at most 4 columns, and a `result` of at most 8 letters, because it heads the column of answers. With one row, `add` says what a tap adds to each number (0 for a number that stays), and the whole sum is always worked out.
+- `weights: { start, values, result }`: the sum begins at `start`, and `result` names the finished sum. With one row, the learner taps the columns one by one. With 2 to 8 rows, a tap on a row works out its whole sum: use at most 4 columns, and a `result` of at most 8 letters, because it heads the column of answers. With one row, `add` says what a tap adds to each number (0 for a number that stays), and the whole sum is always worked out. With several rows, `shuffle: { order, answers }` lets a tap put one column in another order: `order` holds each row number once and moves every row, and `answers` are the real answers that the usual miss is measured against.
+- `words: { list, start }`: 3 to 8 words and a first message. The learner types, and each word gets its count. Whole words only, and capitals do not matter.
 - `paint: { cells, max, tap }`: 8 rows of 8 numbers from 0 to `max`. A tap moves a square to the next value in `tap`.
-- `say.row`, `say.column` and `say.cell` replace the built-in sentences. Rows and columns count from 0, as in Python. With `weights`, one row uses `say.column` (`{label}`, `{value}`, `{weight}`, `{product}`, or with `add`: `{label}`, `{value}`, `{change}`, `{total}`), and several rows use `say.row` (`{label}`, `{total}`).
+- `say.row`, `say.column` and `say.cell` replace the built-in sentences. Rows and columns count from 0, as in Python. With `weights`, one row uses `say.column` (`{label}`, `{value}`, `{weight}`, `{product}`, or with `add`: `{label}`, `{value}`, `{change}`, `{total}`), and several rows use `say.row` (`{label}`, `{total}`), or with `shuffle` `say.column` (`{label}`, `{before}`, `{after}`). A message uses `say.row` (`{values}`, `{total}`, `{zeros}`).
 
 ## Where the code is
 

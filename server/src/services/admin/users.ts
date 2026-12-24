@@ -1,5 +1,5 @@
 import type { AdminBulkResult, AdminRefundBreakdown, AdminUserDetail, AdminUsersView } from "../../shared/api/admin.js";
-import { refundBreakdown } from "../payments/refund-policy.js";
+import { getRefundPolicy, refundBreakdown, type RefundPolicy } from "../payments/refund-policy.js";
 import { ADMIN_ERROR_CODES } from "../../shared/api/admin.js";
 import type { Prisma } from "../../generated/prisma/index.js";
 import { prisma } from "../../db/prisma.js";
@@ -156,13 +156,15 @@ export async function exportUsers(filters: ListUsersQuery = {}): Promise<CsvTabl
 
 /**
  * The refund an admin could make for an enrollment: only for a completed Polar payment with an
- * order to refund, and only when the fees kept back leave something to return.
+ * order to refund, and only when the fees kept back leave something to return. It uses the saved
+ * policy, the same one the refund itself uses, so the button shows what is really sent.
  */
 function refundOffer(
   payment: { provider: string | null; providerRef: string | null; status: string; amountCents: number; currency: string } | null,
+  policy: RefundPolicy,
 ): AdminRefundBreakdown | null {
   if (!payment || payment.provider !== "polar" || !payment.providerRef || payment.status !== "SUCCEEDED") return null;
-  const breakdown = refundBreakdown(payment.amountCents);
+  const breakdown = refundBreakdown(payment.amountCents, policy);
   return breakdown.refundCents > 0 ? { currency: payment.currency, ...breakdown } : null;
 }
 
@@ -210,6 +212,7 @@ export async function getUserDetail(userId: string): Promise<AdminUserDetail> {
     },
   });
   if (!user) throw new NotFoundError("User not found");
+  const policy = await getRefundPolicy();
 
   return {
     user: {
@@ -236,7 +239,7 @@ export async function getUserDetail(userId: string): Promise<AdminUserDetail> {
       lifecycle: row.lifecycle,
       percentComplete: row.percentComplete,
       lastActiveAt: row.lastActiveAt?.toISOString() ?? null,
-      refund: refundOffer(row.payment),
+      refund: refundOffer(row.payment, policy),
     })),
     coursesOwned: user.coursesOwned,
   };

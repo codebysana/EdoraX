@@ -33,11 +33,14 @@ import {
 /** The confirm text for a refund: every amount, and what happens to access. */
 function refundDescription(refund: AdminRefundBreakdown, email: string, courseTitle: string) {
   const money = (cents: number) => formatPriceCents(cents, refund.currency);
-  return (
-    `${email} paid ${money(refund.paidCents)}. Polar sends back ${money(refund.refundCents)}, keeping Polar’s fees: ` +
-    `${money(refund.fixedFeeCents)} transaction fee, ${money(refund.internationalFeeCents)} international fee (1.5%) and ` +
-    `${money(refund.platformFeeCents)} Polar fee (5%), all charged by Polar. Their access to ${courseTitle} ends straight away. A refund cannot be undone.`
-  );
+  const kept = [
+    { cents: refund.fixedFeeCents, name: "transaction fee" },
+    { cents: refund.internationalFeeCents, name: "international card fee" },
+    { cents: refund.platformFeeCents, name: "Polar fee" },
+    { cents: refund.edoraxFeeCents, name: "Edorax fee" },
+  ].filter((fee) => fee.cents > 0);
+  const fees = kept.length > 0 ? `, keeping back ${kept.map((fee) => `${money(fee.cents)} ${fee.name}`).join(", ")}` : ", the full price";
+  return `${email} paid ${money(refund.paidCents)}. Polar sends back ${money(refund.refundCents)}${fees}. Their access to ${courseTitle} ends straight away. A refund cannot be undone.`;
 }
 
 function StatTile({ label, value }: { label: string; value: string | number }) {

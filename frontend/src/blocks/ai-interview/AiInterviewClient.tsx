@@ -2,6 +2,7 @@
 
 import { ApiError, apiFetch } from "@/lib/api-client";
 import { notifyChapterProgressChanged } from "@/lib/chapter-progress-sync";
+import { VisitorExerciseCard, useVisitorChapter } from "@/components/learn/visitor-chapter";
 import { playFeedback } from "@/lib/sound-feedback";
 import { fetchVoiceTtsAudio } from "@/lib/voice-client";
 import { AiInterviewClient as SharedAiInterviewClient } from "@buildment/learning-ui/blocks/ai-interview/AiInterviewClient";
@@ -13,6 +14,7 @@ export function AiInterviewClient({ id, config, initialState }: {
   config: SanitizedAiInterviewConfig;
   initialState: AiInterviewInitialState;
 }) {
+  if (useVisitorChapter()) return <VisitorExerciseCard kind="AI interview" />;
   return (
     <SharedAiInterviewClient
       id={id}

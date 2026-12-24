@@ -103,15 +103,17 @@ describe("quiz chapter state", () => {
 describe("paid course access", () => {
   it("protects block state and offline downloads until enrollment is active", async () => {
     await prisma.course.update({ where: { id: fx.course.id }, data: { pricingType: "PAID", priceCents: 1000 } });
+    // The first chapter is open to everyone (see first-chapter.test.ts), so this looks at the next one.
+    const closed = `/api/v1/blocks/${fx.quizChapterBlocks[0]!.id}/state`;
     try {
-      expect((await request(app).get(`/api/v1/blocks/${fx.quizBlock.id}/state`)).status).toBe(401);
+      expect((await request(app).get(closed)).status).toBe(401);
       await prisma.enrollment.update({ where: { id: fx.enrollment.id }, data: { lifecycle: "PAYMENT_REQUIRED" } });
-      const block = await request(app).get(`/api/v1/blocks/${fx.quizBlock.id}/state`).set(auth());
+      const block = await request(app).get(closed).set(auth());
       expect(block.status).toBe(403);
       expect(block.body.code).toBe("payment_required");
       expect((await request(app).get(`/api/v1/courses/${fx.course.slug}/chapters/chapter-a/download`).set(auth())).status).toBe(403);
       await prisma.enrollment.update({ where: { id: fx.enrollment.id }, data: { lifecycle: "ACTIVE" } });
-      expect((await request(app).get(`/api/v1/blocks/${fx.quizBlock.id}/state`).set(auth())).status).toBe(200);
+      expect((await request(app).get(closed).set(auth())).status).toBe(200);
     } finally {
       await prisma.enrollment.update({ where: { id: fx.enrollment.id }, data: { lifecycle: "ACTIVE" } });
       await prisma.course.update({ where: { id: fx.course.id }, data: { pricingType: "FREE", priceCents: 0 } });

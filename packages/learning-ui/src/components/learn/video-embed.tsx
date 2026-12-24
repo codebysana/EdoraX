@@ -873,7 +873,9 @@ export function Video({
       )}
     >
       {resolved.kind === "video" ? (
-        <NativeVideoPlayer src={resolved.src} title={title} transcriptUrl={transcriptUrl} />
+        // Keyed by the video: the instructor preview changes lesson without a new page, and a reused
+        // <video> kept the last lesson's caption on the picture and skipped the saved position.
+        <NativeVideoPlayer key={resolved.src} src={resolved.src} title={title} transcriptUrl={transcriptUrl} />
       ) : (
         <div className="aspect-video w-full overflow-hidden bg-[#070b20]">
           <iframe

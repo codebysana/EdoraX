@@ -71,7 +71,8 @@ export function CourseHeader({
           {course.status === "PUBLISHED" && course.enrollmentCount > 0 ? (
             <p className="flex items-start gap-1.5 text-xs leading-5 text-amber-700 dark:text-amber-400">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              Learners who started keep their version. New learners and those who have not started get the update.
+              Learners taking this course get the update the next time they open it, unless it removes a lesson they
+              completed. Learners who finished the course keep their version until they choose to update.
             </p>
           ) : course.status === "ARCHIVED" ? (
             <p className="text-xs text-muted-foreground">Archived courses are closed to new enrollments. Existing learners keep access.</p>

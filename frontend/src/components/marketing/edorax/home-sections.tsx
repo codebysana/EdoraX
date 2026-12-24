@@ -204,7 +204,7 @@ export function Pricing({ shellLabs }: { shellLabs: ShellLabTotals | null }) {
           <div className={s.plan}>
             <span className={s.planName}>Free</span>
             <span className={s.planPrice}>0 USD</span>
-            <span className={s.planBody}>HTML, CSS and the Dev Weekends levels, and every visual lab.</span>
+            <span className={s.planBody}>HTML, CSS and the Dev Weekends levels, the first chapter of every course, and every visual lab.</span>
             <Link href="/catalog?price=free" className={s.btnGhost}>
               Browse free courses
             </Link>

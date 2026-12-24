@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { ok } from "../utils/responses.js";
 import { getCatalogCourse, listCatalog } from "../services/catalog/catalog.js";
+import { loadFirstChapter } from "../services/catalog/first-chapter.js";
 import { listCourseReviews } from "../services/courses/ratings.js";
 
 // GET /api/v1/catalog
@@ -14,6 +15,11 @@ export async function detail(req: Request, res: Response) {
     ...await getCatalogCourse(req.params.courseSlug as string, req.user?.id),
     signedIn: Boolean(req.user),
   });
+}
+
+// GET /api/v1/catalog/:courseSlug/first-chapter
+export async function firstChapter(req: Request, res: Response) {
+  ok(res, await loadFirstChapter(req.params.courseSlug as string));
 }
 
 // GET /api/v1/catalog/:courseSlug/reviews

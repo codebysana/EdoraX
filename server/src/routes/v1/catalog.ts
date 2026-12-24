@@ -9,6 +9,8 @@ const router = Router();
 // Published catalog summaries and curriculum outlines are public.
 router.get("/", optionalAuth, catalog.list);
 router.get("/:courseSlug", optionalAuth, validateParams(courseSlugParams), catalog.detail);
+// The first chapter of a public course is open to everyone.
+router.get("/:courseSlug/first-chapter", validateParams(courseSlugParams), catalog.firstChapter);
 router.get("/:courseSlug/reviews", optionalAuth, validateParams(courseSlugParams), validateQuery(courseReviewsQuery), catalog.reviews);
 
 export default router;

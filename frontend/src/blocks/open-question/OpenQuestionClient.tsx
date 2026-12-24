@@ -3,6 +3,7 @@
 import type { ComponentProps } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { notifyChapterProgressChanged } from "@/lib/chapter-progress-sync";
+import { VisitorExerciseCard, useVisitorChapter } from "@/components/learn/visitor-chapter";
 import { playFeedback } from "@/lib/sound-feedback";
 import { PersonalizedNote, PersonalizedPromptText } from "@/components/learn/earlier-answers";
 import { ExerciseVoiceHelper } from "@/components/voice/ExerciseVoiceHelper";
@@ -17,6 +18,7 @@ type Props = Omit<ComponentProps<typeof SharedOpenQuestionClient>, "personalized
 };
 
 export function OpenQuestionClient({ personalized, ...props }: Props) {
+  if (useVisitorChapter()) return <VisitorExerciseCard kind="Written question" prompt={props.config.prompt} />;
   return (
     <div>
       <SharedOpenQuestionClient

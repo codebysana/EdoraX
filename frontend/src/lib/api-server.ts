@@ -12,15 +12,17 @@ const API_URL = (process.env.API_URL ?? "http://localhost:4000").replace(/\/$/, 
 export type ServerApiRequestInit = ApiRequestInit & {
   /** Session token to send. Omit to forward the visitor's cookie; `null` sends none. */
   token?: string | null;
+  /** Keep a public answer for this many seconds. Only with `token: null`: a personal answer is never kept. */
+  revalidate?: number;
 };
 
 export async function serverApiFetch<T>(path: string, init: ServerApiRequestInit = {}): Promise<T> {
-  const { json, token, ...rest } = init;
+  const { json, token, revalidate, ...rest } = init;
   const sessionToken = token === undefined ? (await cookies()).get(SESSION_COOKIE_NAME)?.value : token;
 
   const response = await fetchApiResponse(`${API_URL}${path}`, {
     ...rest,
-    cache: "no-store",
+    ...(revalidate && token === null ? { next: { revalidate } } : { cache: "no-store" as const }),
     headers: {
       ...apiHeaders(init),
       ...(sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {}),

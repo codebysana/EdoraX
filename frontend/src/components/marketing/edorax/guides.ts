@@ -253,7 +253,7 @@ export const GUIDES: GuideContent[] = [
     ],
     closing: {
       title: "Start with one course this week.",
-      line: "Pick the stage you are weakest in. Every course page lists its chapters, and the visual labs open without an account.",
+      line: "Pick the stage you are weakest in. The first chapter of every course is free to read, with no account.",
     },
   },
 ];

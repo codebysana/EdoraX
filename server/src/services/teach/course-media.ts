@@ -1,3 +1,4 @@
+import { openChapterShows } from "../catalog/first-chapter.js";
 import { randomUUID } from "node:crypto";
 import { GetObjectCommand, PutObjectCommand, type S3Client } from "@aws-sdk/client-s3";
 import { prisma } from "../../db/prisma.js";
@@ -52,7 +53,8 @@ export async function getCourseImage(
   if (!/^[a-f0-9]{32}\.(?:jpg|png|gif|webp|avif)$/.test(filename)) throw new NotFoundError("Image not found");
   const course = await prisma.course.findUnique({ where: { id: courseId }, select: { mentorId: true } });
   if (!course) throw new NotFoundError("Image not found");
-  if (purpose === "content") {
+  // A picture in the open first chapter is as open as its text. Any other one needs the course.
+  if (purpose === "content" && !(await openChapterShows(courseId, filename))) {
     if (!user) throw new UnauthorizedError("Sign in to view this course image.");
     if (user.role !== "ADMIN" && course.mentorId !== user.id) {
       const [membership, enrollment] = await Promise.all([

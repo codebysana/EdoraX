@@ -51,7 +51,7 @@ type Graded = GradeResult & Omit<BlockResponseResult, keyof GradeResult | "check
 export const OPEN_ANSWER_MAX_CHARS = 20_000;
 
 /** Parse the payload with the block's own schema and grade it — pure, no I/O. */
-function gradeBlock(type: string, config: unknown, payload: unknown): Graded {
+export function gradeBlock(type: string, config: unknown, payload: unknown): Graded {
   switch (type) {
     case "QUIZ": {
       const cfg = blockDefinitions.QUIZ.schema.parse(config);

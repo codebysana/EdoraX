@@ -151,7 +151,7 @@ export function AboutPageView({
                 <Link href="/catalog" className={s.btn}>Browse courses</Link>
                 <Link href="/labs/visual" className={s.btnGhost}>Try a visual lab</Link>
               </div>
-              <p className={s.note}>Visual labs need no account. Courses need a free one.</p>
+              <p className={s.note}>The first chapter of every course and the visual labs need no account.</p>
             </div>
 
             <div className={s.window}>
@@ -325,11 +325,11 @@ export function AboutPageView({
         <section className={s.final}>
           <div className={s.finalWrap}>
             <div>
-              <h2 className={s.finalTitle}>Try a lab before you make an account.</h2>
-              <p className={s.finalLine}>The visual labs open without an account. For a course, free ones too, you make a free account first.</p>
+              <h2 className={s.finalTitle}>Try a lesson before you make an account.</h2>
+              <p className={s.finalLine}>Read the first chapter of any course, or open a visual lab. You need an account only to go on.</p>
               <div className={s.finalActions}>
-                <Link href="/labs/visual" className={s.btnYellow}>Try a visual lab</Link>
-                <Link href="/catalog?price=free" className={s.btnLightGhost}>See the free courses</Link>
+                <Link href="/catalog" className={s.btnYellow}>Pick a course to try</Link>
+                <Link href="/labs/visual" className={s.btnLightGhost}>Try a visual lab</Link>
               </div>
             </div>
             <span className={s.finalDot} aria-hidden="true">

@@ -27,7 +27,7 @@ function encryptionKey(): Buffer {
 /** What admins see. The client secret never leaves the server. */
 function view(connection: SsoConnection | null) {
   if (!connection) return { connection: null, redirectUri: redirectUri() };
-  const { secretCiphertext, secretIv, secretAuthTag, domainToken, scimTokenHash, ...rest } = connection;
+  const { secretCiphertext: _ciphertext, secretIv: _iv, secretAuthTag: _authTag, domainToken, scimTokenHash, ...rest } = connection;
   return { connection: { ...rest, hasScimToken: scimTokenHash !== null, domainRecord: txtValue(domainToken) }, redirectUri: redirectUri() };
 }
 

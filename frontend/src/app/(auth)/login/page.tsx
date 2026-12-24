@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AuthCard, AuthPageShell } from "@/components/auth/auth-page-shell";
 import { LoginCardTabs } from "@/components/auth/login-card-tabs";
 import { GoogleSignIn } from "@/components/auth/google-sign-in";
+import { SsoSignIn } from "@/components/auth/sso-sign-in";
 import { loadAuthProviders } from "@/lib/auth-providers-server";
 import { TestAccountPicker } from "@/components/auth/test-account-picker";
 import { devTestAccounts } from "@/server/auth/dev-test-accounts";
@@ -61,6 +62,7 @@ export default async function LoginPage({
         ) : null}
 
         {providers.google ? <GoogleSignIn redirectTo={redirectTo} /> : null}
+        <SsoSignIn redirectTo={redirectTo} />
         <LoginCardTabs
           redirectTo={redirectTo}
           defaultEmail={params.email}

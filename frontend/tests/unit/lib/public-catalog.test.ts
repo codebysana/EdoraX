@@ -3,6 +3,7 @@ import { CATALOG_TOPICS, filterCourses, parseCatalogFilters, sortCatalog, topics
 import { aiKeyNote, courseAuthor, coursePrice, courseSlugFromPath, descriptionWithoutAuthor, enrollLabel, prerequisites } from "@/lib/course-facts";
 import { KNOWN_RELEASE, downloadsFromReleases } from "@/lib/desktop-release";
 import { LEGAL_PAGES, publishedLegalPages } from "@/lib/legal";
+import { LEGAL_TEXT } from "@/lib/legal-text";
 import { audiobooksStatus } from "@/lib/learn-areas";
 import { authHref } from "@/components/site/site-header";
 
@@ -111,9 +112,27 @@ describe("public pages", () => {
     expect(new Set(files.map((file) => file.url)).size).toBe(4);
   });
 
-  it("links a legal page only once it has text", () => {
-    expect(publishedLegalPages([{ ...LEGAL_PAGES[0], sections: [] }])).toEqual([]);
-    expect(publishedLegalPages([{ ...LEGAL_PAGES[0], sections: [{ title: "One", paragraphs: ["Text."] }] }])).toHaveLength(1);
+  it("opens a legal page only with its approved text, and never with an open blank", () => {
+    const open = publishedLegalPages();
+    expect(open.map((page) => page.slug)).toEqual(["privacy", "refunds"]);
+    for (const page of LEGAL_PAGES) expect(Boolean(LEGAL_TEXT[page.slug]), page.slug).toBe(page.ready);
+    // Every word a visitor reads, one by one: no brackets, no gaps, no stand-in text.
+    const words = Object.values(LEGAL_TEXT).flatMap((text) => [
+      text.updated,
+      ...text.sections.flatMap((section) => [section.title, ...(section.paragraphs ?? []), ...(section.after ?? []), ...(section.table ? [...section.table.head, ...section.table.rows.flat()] : [])]),
+    ]);
+    expect(words.length).toBeGreaterThan(30);
+    for (const word of words) {
+      expect(word.trim(), word).not.toBe("");
+      expect(word).not.toMatch(/[[\]{}<>_]|\.\.\.|…|[\u2013\u2014]/);
+      expect(word).not.toMatch(/\b(tbd|tbc|todo|xxx+|placeholder|lorem|your company|company name|legal name)\b/i);
+    }
+  });
+
+  it("promises the full price for 14 days", () => {
+    const refunds = JSON.stringify(LEGAL_TEXT.refunds);
+    expect(refunds).toContain("within 14 days of paying, for any reason");
+    expect(refunds).toContain("We refund the full price");
   });
 
   it("calls audiobooks open only when there is a book", () => {

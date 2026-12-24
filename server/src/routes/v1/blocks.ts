@@ -6,7 +6,7 @@ import { authenticate, optionalAuth } from "../../middlewares/authenticate.js";
 import { userRateLimit } from "../../middlewares/rate-limit.js";
 import { validate } from "../../middlewares/validate.js";
 import { aiInterviewAnswerBody, aiInterviewSessionBody, aiInterviewStartBody } from "../../validations/ai.js";
-import { respondBody, respondParams } from "../../validations/blocks.js";
+import { blockStateQuery, respondBody, respondParams } from "../../validations/blocks.js";
 import { capstoneCheckBody, capstoneSendBody } from "../../validations/capstone.js";
 import { validateParams } from "../../middlewares/validate.js";
 
@@ -38,7 +38,7 @@ router.post(
 );
 
 // Config + the caller's latest answer; anonymous callers get the config only.
-router.get("/:blockId/state", optionalAuth, validateParams(respondParams), blocks.state);
+router.get("/:blockId/state", optionalAuth, validate({ params: respondParams, query: blockStateQuery }), blocks.state);
 
 // AI interview: the learner talks to an interviewer that runs on their own OpenRouter key.
 // Every call after "start" reaches OpenRouter, so answers and finishes are limited per learner.

@@ -24,11 +24,12 @@ import { loadAiInterviewInitialState } from "../ai/interview/service.js";
 import { getAiCredentialStatus } from "../ai/credentials.js";
 import { shortAnswerPlatformKeyAvailable } from "../../config/env.js";
 import { personalizePrompt } from "../ai/personalized-prompt/service.js";
-import { NotFoundError } from "../../utils/errors.js";
+import { ForbiddenError, NotFoundError } from "../../utils/errors.js";
 import { sanitizeBlockConfig } from "../../utils/sanitize-block-config.js";
 import type { SessionUser } from "../../types/auth.js";
 import { isOpenFirstChapter } from "../catalog/first-chapter.js";
 import { releaseContainsChapter } from "../courses/releases.js";
+import { requireCourseById } from "../teach/access.js";
 import { resolveCourseFamily } from "../../shared/lib/course-tracks.js";
 import { visibleExplanation } from "../../shared/lib/quiz-feedback.js";
 import { checkpointSatisfied } from "../progress/rules.js";
@@ -42,8 +43,16 @@ const strings = (value: unknown) => (Array.isArray(value) ? value.filter((item):
  * Client-safe config plus the caller's latest answer. Anonymous callers (course
  * previews) get the config only. Secrets never leave: answer keys, rubrics,
  * hidden tests and solutions are stripped before the config is returned.
+ *
+ * `preview` is the instructor course preview, which always shows the newest lessons. Someone who may
+ * open that page also sees the blocks of lessons that their own enrollment's release does not have
+ * yet. For everyone else it changes nothing.
  */
-export async function loadBlockState(blockId: string, user: SessionUser | undefined): Promise<BlockState> {
+export async function loadBlockState(
+  blockId: string,
+  user: SessionUser | undefined,
+  { preview = false }: { preview?: boolean } = {},
+): Promise<BlockState> {
   const block = await prisma.block.findUnique({
     where: { id: blockId },
     include: {
@@ -61,8 +70,9 @@ export async function loadBlockState(blockId: string, user: SessionUser | undefi
 
   // Prompts and options read in the caller's variant; anonymous previews get the fallbacks.
   const { course } = block.chapter;
+  const previewing = preview && user ? await canPreviewCourse(user, course.id) : false;
   let enrollment = user ? await findEnrollmentForBlockState(course.id, user.id) : null;
-  if (course.pricingType === "PAID") {
+  if (course.pricingType === "PAID" && !previewing) {
     const isCourseInstructor = user && (user.role === "MENTOR" || user.role === "ADMIN") &&
       (user.role === "ADMIN" || course.mentorId === user.id || Boolean(await prisma.courseInstructor.findUnique({
         where: { courseId_userId: { courseId: course.id, userId: user.id } }, select: { id: true },
@@ -74,12 +84,13 @@ export async function loadBlockState(blockId: string, user: SessionUser | undefi
       enrollment = await requireBlockSubmissionAccess(course.id, user);
     }
   }
-  if (enrollment && !(await releaseContainsChapter(course.id, enrollment, course.familySlug, block.chapter.id))) throw new NotFoundError("Block not found");
+  if (!previewing && enrollment && !(await releaseContainsChapter(course.id, enrollment, course.familySlug, block.chapter.id))) throw new NotFoundError("Block not found");
   const state = withTokens(
     await blockStateFor(block, user, { autoGradeOpenQuestions: effectiveAiGrading(course).instantGrading }),
     contentTokenValues(resolveCourseFamily(course.familySlug, course.variantFamily), enrollment?.variantSlug),
   );
-  if (state.type !== "OPEN_QUESTION" || !state.config.personalize || !user || !enrollment) return state;
+  // A preview shows the authored prompt: rewriting it would spend AI and save the result for the enrollment.
+  if (previewing || state.type !== "OPEN_QUESTION" || !state.config.personalize || !user || !enrollment) return state;
 
   // Written from the learner's earlier answers when they have AI room; otherwise the authored prompt stays.
   const personalized = await personalizePrompt({
@@ -100,6 +111,17 @@ export async function loadBlockState(blockId: string, user: SessionUser | undefi
     config: personalized.prompt ? { ...state.config, prompt: personalized.prompt } : state.config,
     personalized: { rewritten: personalized.prompt !== null, references: personalized.references },
   };
+}
+
+/** The same rule as the course preview page itself (loadCourseDraftPreview). */
+async function canPreviewCourse(user: SessionUser, courseId: string): Promise<boolean> {
+  try {
+    await requireCourseById(user, courseId);
+    return true;
+  } catch (error) {
+    if (error instanceof ForbiddenError) return false;
+    throw error;
+  }
 }
 
 /** Resolve placeholders in what the author wrote (config and explanations), never in the learner's own answer. */

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "../../lib/utils";
 import { buttonVariants } from "../../components/ui/button";
-import { layoutScreen, wrapText, type SpecScreen } from "../models/ui-specimen";
+import { layoutScreen, textWidth, wrapText, type SpecScreen } from "../models/ui-specimen";
 import { BeatFrame } from "./beat-frame";
 import { BeatActionButton } from "./beat-choice";
 import { VerdictBanner } from "./svg-parts";
@@ -74,7 +74,6 @@ const W = 324;
 const BANNER = 48;
 const TEXT = 13;
 const LINE = 17;
-const MARK_W = 64;
 
 export function SpecimenDecide({ title, limits, need, designs, cases, actions, hint }: SpecimenDecideConfig & { title: string; limits: string }) {
   const [choices, setChoices] = useState<DecideChoice[][]>(() => designs.map(() => []));
@@ -99,6 +98,8 @@ export function SpecimenDecide({ title, limits, need, designs, cases, actions, h
   const blockH = (b: (typeof blocks)[number]) => (b.head.length + b.body.length) * LINE + 30;
   const tableTop = BANNER + 8;
   const tableH = blocks.reduce((sum, b) => sum + blockH(b), 0);
+  // Each mark sits after the previous label, so long labels never touch.
+  const markX = designs.map((_, k) => 16 + designs.slice(0, k).reduce((sum, d) => sum + 18 + textWidth(d.label, 12, 600) + 16, 0));
   const height = progress.done ? tableTop + tableH + 8 : cardTop + cardH + 26 + 8;
 
   const last = scores[scores.length - 1].right;
@@ -185,7 +186,7 @@ export function SpecimenDecide({ title, limits, need, designs, cases, actions, h
                 {designs.map((d, k) => {
                   const right = scores[k].rows[i]?.right;
                   const tone = right ? TONES.good : TONES.bad;
-                  const mx = 16 + k * (MARK_W + 26);
+                  const mx = markX[k];
                   const my = top + 14 + (b.head.length + b.body.length) * LINE - 2;
                   return (
                     <g key={d.id}>

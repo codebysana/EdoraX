@@ -36,6 +36,14 @@ npx wrangler deploy
   Cache-Control: public, max-age=31536000, immutable
 ```
 
+## Before and after a release
+
+- **Pick a quiet hour.** There is one container, so the old one stops before the new one is ready. On 24 December 2026 one release switched in a minute, and the next one took about five. Visitors then see the page from `src/updating-page.ts`, which reloads itself.
+- **The live tag is not in this repo.** `npx wrangler containers list` gives the id of `edorax-web-webapp`, and `npx wrangler containers info <id>` shows its image. The next release takes the next number.
+- **No old `assets/` folder on this machine?** Copy `/app/.next/static` out of the last ten or so images in the registry before you deploy.
+- **On a Mac**, set `COPYFILE_DISABLE=1` before you copy the source with `tar`, or hidden `._` files end up in the image.
+- **To go back**, wait until the rollout has finished and deploy the old tag. During a rollout, wrangler answers "No changes to be made" and does nothing.
+
 ## Cost notes
 
 - One container, `basic` (1/4 vCPU, 1 GiB). Custom sizes need 3 GiB per vCPU, so `basic` is the cheapest 1 GiB option.

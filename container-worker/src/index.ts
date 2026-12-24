@@ -1,4 +1,5 @@
 import { Container, getContainer } from "@cloudflare/containers";
+import { isPageVisit, pageOrUpdating } from "./updating-page";
 
 type Env = { WEB_APP: DurableObjectNamespace<WebApp> };
 
@@ -41,6 +42,8 @@ export default {
     // One container only (every extra instance doubles the memory bill). While it starts (after a
     // sleep or a new deploy) Cloudflare answers 503 "no Container instance available", so retry.
     const container = getContainer(env.WEB_APP);
+    // Somebody who opens a page gets a short "we are updating" page after 20 seconds, and it reloads itself.
+    if (isPageVisit(request)) return pageOrUpdating(() => container.fetch(new Request(request)));
     const body = request.method === "GET" || request.method === "HEAD" ? null : await request.arrayBuffer();
     let response = await container.fetch(new Request(request, { body }));
     for (let attempt = 0; attempt < 12 && response.status === 503; attempt++) {

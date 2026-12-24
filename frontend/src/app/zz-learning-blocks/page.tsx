@@ -157,6 +157,170 @@ cards:
   - { id: "404", front: What does 404 mean?, back: Not found., hint: The page is missing. }
   - { id: "500", front: What does 500 mean?, back: Server error. The server failed. }
 ${T}
+
+## Plot
+
+Drag either end of a line, with a square on each miss (chapter 4.4):
+
+${T}canvas
+renderer: plot
+title: Drag the line until it fits
+limits: Six made-up houses. Real prices depend on much more than area.
+x: { label: Area in square feet, min: 600, max: 2200 }
+y: { label: Price in dollars, max: 345000 }
+points: [[1000, 150000], [1500, 215000], [800, 105000], [2000, 300000], [1200, 178000], [1700, 255000]]
+line: { left: 210000, right: 170000, squares: true }
+say: "Slope: {slope} dollars for each square foot. Average square: {error}."
+done: "This is as good as a straight line gets here. Slope: {slope} dollars for each square foot."
+${T}
+
+Drag a ball along the error curve, or press Step (chapter 5.3):
+
+${T}canvas
+renderer: plot
+title: Walk down the valley
+limits: Six made-up houses. The starting value of the line stays fixed, so only the slope moves.
+x: { label: "Slope: dollars for each square foot", min: -20, max: 335 }
+y: { label: Error }
+valley:
+  points: [[1, 150], [1.5, 215], [0.8, 105], [2, 300], [1.2, 178], [1.7, 255]]
+  start: -14.615
+  at: 0
+  tangent: true
+  step: { size: 0.1, big: { size: 0.6, min: -600, max: 700 } }
+say: "Slope {x}. The way down is to the {way}."
+done: "Slope {x}. The valley is flat here, so no step goes lower."
+${T}
+
+Drag one house up into a mansion (chapter 3.1):
+
+${T}canvas
+renderer: plot
+title: One mansion moves in
+limits: Seven made-up houses. A real street has many more.
+x: { label: Area in square feet, min: 600, max: 2800 }
+y: { label: Price in dollars, max: 2000000 }
+points: [[1000, 150000], [1500, 215000], [800, 105000], [2000, 300000], [1200, 178000], [1700, 255000]]
+drag: { label: House G, from: [2500, 200000], follow: [mean, median] }
+say: "House G costs {value}. The mean is {mean}. The median is {median}."
+hint: Drag house G up until it is a mansion.
+${T}
+
+Drag one house up and watch the best line swing (chapter 4.5):
+
+${T}canvas
+renderer: plot
+title: One mansion pulls the line
+limits: Seven made-up houses. With thousands of sales, one mansion pulls much less.
+x: { label: Area in square feet, min: 600, max: 2400 }
+y: { label: Price in dollars, max: 2000000 }
+points: [[1000, 150000], [1500, 215000], [800, 105000], [2000, 300000], [1200, 178000], [1700, 255000]]
+drag: { label: House G, from: [2100, 315000], follow: [line] }
+say: "With house G, the best slope is {slope} dollars for each square foot. Without it: {without}."
+hint: Drag house G up until it is a mansion.
+${T}
+
+Drag one dot away from the others (chapter 3.5):
+
+${T}canvas
+renderer: plot
+title: One house changes the correlation
+limits: Seven made-up houses. With thousands of sales, one house changes much less.
+x: { label: Area in square feet, min: 600, max: 2200 }
+y: { label: Price in dollars, max: 345000 }
+points: [[1000, 150000], [1500, 215000], [800, 105000], [2000, 300000], [1200, 178000], [1700, 255000]]
+drag: { label: House G, from: [1400, 205000], follow: [correlation] }
+say: "Correlation with house G: {correlation}. Without it: {without}."
+hint: Drag house G away from the other houses.
+${T}
+
+Drag a border between the dots:
+
+${T}canvas
+renderer: plot
+title: Split the houses in two
+limits: Six made-up houses and one split. A real tree makes many splits.
+x: { label: Area in square feet, min: 600, max: 2200 }
+y: { label: Price in dollars, max: 345000 }
+points: [[1000, 150000], [1500, 215000], [800, 105000], [2000, 300000], [1200, 178000], [1700, 255000]]
+cut: { at: 900 }
+say: "Smaller houses cost {left} on average, and the others {right}. Average squared miss: {error}."
+done: "Best split: {x} square feet. No other border leaves smaller misses. Averages: {left} and {right}."
+${T}
+
+## Grid
+
+Tap a row, a column or a number, then add a house and a fact (chapter 2.3):
+
+${T}canvas
+renderer: grid
+title: Six houses, four facts each
+limits: Made-up houses. The price is left out, because it is the answer to predict.
+columns: [Area, Rooms, Carports, Age]
+rows:
+  - { label: House A, values: [1000, 3, 1, 20] }
+  - { label: House B, values: [1500, 4, 1, 10] }
+  - { label: House C, values: [800, 2, 0, 35] }
+  - { label: House D, values: [2000, 5, 2, 5] }
+  - { label: House E, values: [1200, 3, 1, 15] }
+  - { label: House F, values: [1700, 4, 2, 8] }
+addRow: { button: Add a house, label: House G, values: [1400, 3, 1, 12] }
+addColumn: { button: Add a fact, label: Baths, values: [1, 2, 1, 3, 2, 2, 2] }
+say:
+  row: "Row {index} is {label}: {values}. One row is one house."
+  column: "Column {index} is {label}: {values}. One column is one fact."
+${T}
+
+Tap each column to multiply it by its weight and add it (chapter 4.6):
+
+${T}canvas
+renderer: grid
+title: Build the price of house A
+limits: The weights are made up and rounded. A real model finds them from many sales.
+columns: [Area, Rooms, Carports, Age]
+rows:
+  - { label: House A, values: [1000, 3, 1, 20] }
+weights: { start: 10000, values: [120, 8000, 5000, -300], result: Price in dollars }
+${T}
+
+Tap each house to multiply its row by the same weights (chapter 4.7):
+
+${T}canvas
+renderer: grid
+title: Price every house with the same weights
+limits: The weights are made up and rounded. A real model finds them from many sales.
+columns: [Area, Rooms, Carports, Age]
+rows:
+  - { label: House A, values: [1000, 3, 1, 20] }
+  - { label: House B, values: [1500, 4, 1, 10] }
+  - { label: House C, values: [800, 2, 0, 35] }
+  - { label: House D, values: [2000, 5, 2, 5] }
+  - { label: House E, values: [1200, 3, 1, 15] }
+  - { label: House F, values: [1700, 4, 2, 8] }
+weights: { start: 10000, values: [120, 8000, 5000, -300], result: Price }
+say: { row: "{label} costs {total} dollars." }
+${T}
+
+Tap squares to paint a picture (chapter 11.1):
+
+${T}canvas
+renderer: grid
+title: A picture is a table of numbers
+limits: A digit drawn by hand for this page, not one from a real dataset.
+paint:
+  max: 16
+  tap: [0, 8, 16]
+  cells:
+    - [0, 3, 14, 16, 16, 16, 9, 0]
+    - [0, 2, 8, 8, 8, 14, 15, 0]
+    - [0, 0, 0, 0, 1, 14, 9, 0]
+    - [0, 0, 0, 0, 9, 15, 2, 0]
+    - [0, 0, 0, 2, 15, 8, 0, 0]
+    - [0, 0, 0, 8, 15, 1, 0, 0]
+    - [0, 0, 0, 13, 10, 0, 0, 0]
+    - [0, 0, 2, 16, 6, 0, 0, 0]
+say: { cell: "Row {row}, column {column} is now {value}. The picture is still 64 numbers." }
+${T}
 `;
 
 export default function LearningBlocksGalleryPage() {

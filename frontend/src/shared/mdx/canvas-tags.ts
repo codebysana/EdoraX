@@ -37,6 +37,8 @@ export const PORTABLE_CANVAS_RENDERER_NAMES = [
   "role-play",
   "self-check-cards",
   "architecture",
+  "plot",
+  "grid",
 ] as const;
 
 export function isPortableCanvasRendererName(value: unknown): boolean {

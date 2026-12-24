@@ -1,0 +1,299 @@
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import {
+  axisTicks,
+  bestLine,
+  bestSplitError,
+  correlation,
+  dragPoints,
+  dragValues,
+  handleRange,
+  isDone,
+  isOut,
+  keyStep,
+  lineError,
+  lineOf,
+  mean,
+  median,
+  missSquare,
+  movePlot,
+  plotDataSchema,
+  plotFrame,
+  plotRange,
+  plotSentence,
+  sayCorrelation,
+  sayNumber,
+  slopeDerivative,
+  splitAt,
+  spreadLabels,
+  startPlot,
+  stepPlot,
+  tickText,
+  type PlotData,
+  type PlotState,
+  type Point,
+} from "@buildment/learning-ui/canvas/models/plot";
+import { Plot } from "@buildment/learning-ui/canvas/primitives/plot";
+
+const HOUSES: Point[] = [[1000, 150000], [1500, 215000], [800, 105000], [2000, 300000], [1200, 178000], [1700, 255000]];
+const base = {
+  title: "Houses",
+  limits: "Six made-up houses.",
+  x: { label: "Area", min: 600, max: 2200 },
+  y: { label: "Price", max: 345000 },
+  points: HOUSES,
+};
+const lineRaw = { ...base, line: { left: 210000, right: 170000, squares: true }, say: "Slope {slope}, error {error}.", done: "Best: {slope}." };
+const dragRaw = {
+  ...base,
+  x: { label: "Area", min: 600, max: 2800 },
+  y: { label: "Price", max: 2000000 },
+  drag: { label: "House G", from: [2500, 200000], follow: ["mean", "median"] },
+  say: "{value}, {mean}, {median}",
+};
+const valleyRaw = {
+  title: "Valley",
+  limits: "Six made-up houses.",
+  x: { label: "Slope", min: -20, max: 335 },
+  y: { label: "Error" },
+  valley: {
+    points: HOUSES.map(([a, p]) => [a / 1000, p / 1000]),
+    start: -14.615,
+    at: 0,
+    tangent: true,
+    step: { size: 0.1, big: { size: 0.6, min: -600, max: 700 } },
+  },
+  say: "Slope {x}, go {way}.",
+  done: "Slope {x}, flat.",
+};
+const swingRaw = {
+  ...base,
+  x: { label: "Area", min: 600, max: 2400 },
+  y: { label: "Price", max: 2000000 },
+  drag: { label: "House G", from: [2100, 315000], follow: ["line"] },
+  say: "{value}: {slope}, not {without}",
+};
+const togetherRaw = { ...base, drag: { label: "House G", from: [1400, 205000], follow: ["correlation"] }, say: "{correlation}, not {without}" };
+const cutRaw = { ...base, cut: { at: 900 }, say: "{x}: {left} and {right}, {error}" };
+
+const line = plotDataSchema.parse(lineRaw);
+const drag = plotDataSchema.parse(dragRaw);
+const valley = plotDataSchema.parse(valleyRaw);
+const swing = plotDataSchema.parse(swingRaw);
+const together = plotDataSchema.parse(togetherRaw);
+const cut = plotDataSchema.parse(cutRaw);
+
+const problems = (raw: unknown) => {
+  const r = plotDataSchema.safeParse(raw);
+  return r.success ? [] : r.error.issues.map((i) => i.message);
+};
+const steps = (data: PlotData, n: number, big = false): PlotState => {
+  let s = startPlot(data, big);
+  for (let i = 0; i < n; i += 1) s = stepPlot(data, s);
+  return s;
+};
+
+describe("plot: the best line", () => {
+  it("is about 157 dollars per square foot and starts at about -14,615", () => {
+    const best = bestLine(HOUSES);
+    expect(best.slope).toBeCloseTo(157.4, 1);
+    expect(Math.round(best.start)).toBe(-14615);
+  });
+
+  it("starts as a poor line, and the ends of the best line count as done", () => {
+    const start = startPlot(line);
+    expect(isDone(line, start)).toBe(false);
+    expect(lineOf(line, start).slope).toBe(-25);
+    expect(plotSentence(line, start)).toMatch(/^Slope minus 25, error [\d.]+ billion\.$/);
+    const best = bestLine(HOUSES);
+    let s = movePlot(line, start, "a", best.slope * 600 + best.start);
+    s = movePlot(line, s, "b", best.slope * 2200 + best.start);
+    expect(isDone(line, s)).toBe(true);
+    expect(plotSentence(line, s)).toBe("Best: 157.");
+  });
+
+  it("draws a square as wide as the miss is tall, on the side with room", () => {
+    const f = plotFrame(line, false, 343, 290);
+    for (const p of HOUSES) {
+      const s = missSquare(f, p, 0);
+      expect(s.size).toBeCloseTo(f.B - f.py(p[1]));
+      expect(s.x + s.size).toBeLessThanOrEqual(f.R + 0.001);
+    }
+    expect(missSquare(f, [1000, 150000], 150000).size).toBe(0);
+  });
+});
+
+describe("plot: walking down the valley", () => {
+  it("reaches 64.1, 145.9 and 157.4 after 1, 5 and 20 steps of 0.1", () => {
+    expect(steps(valley, 1).a).toBeCloseTo(64.1, 1);
+    expect(steps(valley, 5).a).toBeCloseTo(145.9, 1);
+    expect(steps(valley, 20).a).toBeCloseTo(157.4, 1);
+    expect(isDone(valley, steps(valley, 20))).toBe(true);
+    // The walk is not over while the sentence would still say 156.
+    const first = Array.from({ length: 20 }, (_, i) => steps(valley, i + 1)).find((s) => isDone(valley, s))!;
+    expect(plotSentence(valley, first)).toBe("Step 11. Slope 157, flat.");
+    expect(plotSentence(valley, steps(valley, 1))).toBe("Step 1. Slope 64.1, go right.");
+  });
+
+  it("flies apart with steps of 0.6: 385, -171, 631, -527", () => {
+    expect([1, 2, 3, 4].map((n) => Math.round(steps(valley, n, true).a))).toEqual([385, -171, 631, -527]);
+    expect(isOut(valley, steps(valley, 4, true))).toBe(false);
+    expect(isOut(valley, steps(valley, 5, true))).toBe(true);
+    expect(plotSentence(valley, steps(valley, 5, true))).toMatch(/^Step 5\. The ball jumped to .* outside the picture/);
+  });
+
+  it("uses a wider x for big steps, and one drag clears the trail", () => {
+    expect(plotRange(valley).x).toEqual([-20, 335]);
+    expect(plotRange(valley, true).x).toEqual([-600, 700]);
+    const s = movePlot(valley, steps(valley, 3), "a", 99999);
+    expect(s).toMatchObject({ a: 335, trail: [] });
+  });
+
+  it("agrees with a small nudge of the slope", () => {
+    const { points, start } = valley.valley!;
+    const nudge = (lineError(points, 100.01, start) - lineError(points, 99.99, start)) / 0.02;
+    expect(slopeDerivative(points, 100, start)).toBeCloseTo(nudge, 3);
+  });
+});
+
+describe("plot: one dot, the mean and the median", () => {
+  it("moves the mean to 443,286 and the median only to 215,000", () => {
+    const ys = HOUSES.map((h) => h[1]);
+    expect([mean(ys), median(ys)]).toEqual([200500, 196500]);
+    const s = movePlot(drag, startPlot(drag), "a", 1900000);
+    expect(s.a).toBe(1900000);
+    expect(Math.round(mean(dragValues(drag, s)))).toBe(443286);
+    expect(median(dragValues(drag, s))).toBe(215000);
+    expect(plotSentence(drag, s)).toBe("1.9 million, 443,286, 215,000");
+  });
+
+  it("keeps two labels apart when the lines meet", () => {
+    expect(spreadLabels([100, 100], 16)).toEqual([92, 108]);
+    expect(spreadLabels([110, 100], 16)).toEqual([113, 97]);
+    expect(spreadLabels([10, 100], 16)).toEqual([10, 100]);
+  });
+});
+
+describe("plot: one dot and the best line", () => {
+  it("swings the slope from about 157 to about 833 when house G becomes a mansion", () => {
+    expect(plotSentence(swing, startPlot(swing))).toBe("315,000: 157, not 157");
+    const s = movePlot(swing, startPlot(swing), "a", 1900000);
+    expect(bestLine(dragPoints(swing, s)).slope).toBeCloseTo(833, 0);
+    expect(plotSentence(swing, s)).toBe("1.9 million: 833, not 157");
+  });
+});
+
+describe("plot: one dot and the correlation", () => {
+  it("matches pandas for the six houses, and is 1 or -1 for a perfect line", () => {
+    expect(correlation(HOUSES)).toBeCloseTo(0.99699, 5);
+    expect(correlation([[1, 2], [2, 4], [3, 6]])).toBeCloseTo(1, 12);
+    expect(correlation([[1, 6], [2, 4], [3, 2]])).toBeCloseTo(-1, 12);
+  });
+
+  it("almost disappears when one large house costs nothing", () => {
+    let s = startPlot(together);
+    expect(plotSentence(together, s)).toBe("0.997, not 0.997");
+    s = movePlot(together, movePlot(together, s, "a", 0), "b", 2200);
+    expect(dragPoints(together, s)[6]).toEqual([2200, 0]);
+    expect(plotSentence(together, s)).toBe("0.05, not 0.997");
+  });
+
+  it("moves sideways inside x, and up and down inside y", () => {
+    const s = movePlot(together, movePlot(together, startPlot(together), "b", 1e9), "a", 1e9);
+    expect([s.b, s.a]).toEqual([2200, 345000]);
+    expect(handleRange(together, false, "b")).toEqual([600, 2200]);
+    expect(keyStep(together, false, "b")).toBe(20);
+    // A dot that only moves up and down keeps its x.
+    expect(movePlot(swing, startPlot(swing), "a", 1).b).toBe(2100);
+  });
+
+  it("says 1 only for a perfect line", () => {
+    expect([1, -1, 0.99699, 0.9999999999, 0.0525, -0.3249, -0.001, 0].map(sayCorrelation)).toEqual(["1", "minus 1", "0.997", "1", "0.05", "minus 0.32", "0", "0"]);
+  });
+});
+
+describe("plot: a cut", () => {
+  it("averages each side and finds the best border", () => {
+    expect(splitAt(HOUSES, 1350)).toMatchObject({ right: 770000 / 3, left: 433000 / 3 });
+    expect(bestSplitError(HOUSES)).toBe(splitAt(HOUSES, 1350).error);
+    expect(isDone(cut, movePlot(cut, startPlot(cut), "a", 1350))).toBe(true);
+    expect(isDone(cut, startPlot(cut))).toBe(false);
+  });
+
+  it("never leaves one side with no dots", () => {
+    for (const to of [-1e9, 1e9]) {
+      const s = splitAt(HOUSES, movePlot(cut, startPlot(cut), "a", to).a);
+      expect(Number.isFinite(s.left) && Number.isFinite(s.right)).toBe(true);
+    }
+  });
+});
+
+describe("plot: every handle", () => {
+  it("stays in range at both ends and gives finite words", () => {
+    for (const data of [line, drag, swing, together, valley, cut]) {
+      const [lo, hi] = handleRange(data);
+      expect(keyStep(data)).toBeLessThan((hi - lo) / 40);
+      for (const to of [lo, hi, -1e12, 1e12]) {
+        const s = movePlot(data, startPlot(data), "a", to);
+        expect(s.a).toBeGreaterThanOrEqual(lo);
+        expect(s.a).toBeLessThanOrEqual(hi);
+        expect(plotSentence(data, s)).not.toMatch(/NaN|Infinity|undefined|[{}]/);
+      }
+    }
+  });
+});
+
+describe("plot: words and ticks", () => {
+  it("writes numbers for a sentence and for an axis", () => {
+    expect([64.12, 157.4, -171, 26_100_000, 8.3e9, -0.01].map(sayNumber)).toEqual(["64.1", "157", "minus 171", "26.1 million", "8.3 billion", "0"]);
+    expect([0, 1500, 50000, 2000000, -400].map(tickText)).toEqual(["0", "1,500", "50k", "2M", "-400"]);
+    expect(axisTicks(0, 345000, 4)).toEqual([0, 100000, 200000, 300000]);
+    expect(axisTicks(600, 2200, 4)).toEqual([1000, 1500, 2000]);
+  });
+});
+
+describe("plot: checks", () => {
+  it("needs title, limits and exactly one thing to drag", () => {
+    expect(problems({ ...lineRaw, title: undefined })).not.toEqual([]);
+    expect(problems({ ...lineRaw, limits: undefined })).not.toEqual([]);
+    expect(problems({ ...lineRaw, line: undefined })[0]).toMatch(/exactly one/);
+    expect(problems({ ...lineRaw, cut: { at: 900 } })[0]).toMatch(/line and cut/);
+  });
+
+  it("refuses data that would draw a broken picture", () => {
+    expect(problems({ ...lineRaw, points: [...HOUSES, [9000, 1]] })[0]).toMatch(/point 7/);
+    expect(problems({ ...lineRaw, y: { label: "Price" } })[0]).toMatch(/y.max is missing/);
+    expect(problems({ ...lineRaw, say: "The {median}." })[0]).toMatch(/unknown name \{median\}/);
+    expect(problems({ ...lineRaw, points: [[1000, 1], [1000, 2]] })[0]).toMatch(/every x is the same/);
+    expect(problems({ ...dragRaw, done: "Done." })[0]).toMatch(/no best place/);
+    expect(problems({ ...swingRaw, drag: { ...swingRaw.drag, follow: ["mean", "line"] }, say: "x" })[0]).toMatch(/line stands alone/);
+    expect(problems({ ...swingRaw, say: "{mean}" })[0]).toMatch(/unknown name \{mean\}, use \{value\}, \{slope\}, \{without\}/);
+    expect(problems({ ...dragRaw, say: "{slope}" })[0]).toMatch(/unknown name \{slope\}/);
+    expect(problems({ ...swingRaw, points: [[1000, 1], [1000, 2]] })[0]).toMatch(/every x is the same/);
+    expect(problems({ ...togetherRaw, points: [[1000, 5], [1200, 5]] })[0]).toMatch(/every y is the same/);
+    expect(problems({ ...cutRaw, cut: { at: 700 } })[0]).toMatch(/no dots/);
+    expect(problems({ ...valleyRaw, done: undefined })[0]).toMatch(/needs done/);
+    expect(problems({ ...valleyRaw, x: { label: "Slope", min: -20, max: 100 } }).join()).toMatch(/lowest place/);
+    expect(problems({ ...lineRaw, points: Array.from({ length: 9 }, (_, i) => [700 + i, 1]) })).not.toEqual([]);
+  });
+});
+
+describe("plot: the picture", () => {
+  it("renders each kind with its handles, its sentence and its limits", () => {
+    const html = [line, drag, valley, cut].map((d) => renderToString(createElement(Plot, d)));
+    expect(html.map((h) => h.match(/role="slider"/g)?.length)).toEqual([2, 1, 1, 1]);
+    expect(html[0].match(/<rect[^>]*fill-amber/g)?.length).toBe(6);
+    expect(html[2]).toContain(">Step<");
+    expect(html[2]).toContain("Big steps");
+    for (const h of html) expect(h).toContain("made-up houses.");
+  });
+
+  it("names both lines, and shows the scale only with a correlation", () => {
+    const [a, b, c] = [swing, together, drag].map((d) => renderToString(createElement(Plot, d)));
+    for (const name of ["With", "Without"]) expect(a).toContain(`>${name}</text>`);
+    expect([a, b, c].map((h) => h.includes("0: neither"))).toEqual([false, true, false]);
+    expect(b).toContain('aria-valuetext="205,000 up, 1,400 across"');
+    expect([a, b, c].map((h) => h.match(/role="slider"/g)?.length)).toEqual([1, 1, 1]);
+  });
+});

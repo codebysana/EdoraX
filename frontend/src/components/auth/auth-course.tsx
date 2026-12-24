@@ -21,7 +21,9 @@ export async function AuthCourse({ redirectTo, action }: { redirectTo?: string |
           ? `Next: ${first.toLowerCase()}, and you come back to this course.`
           : free
             ? `Next: ${first.toLowerCase()}, then start the first chapter. Nothing to pay.`
-            : `Next: ${first.toLowerCase()}, then pay ${coursePrice(course)} once. You pay nothing on this page.`}
+            : action === "signup"
+              ? `Next: create your account, then pay ${coursePrice(course)} once. You pay nothing on this page.`
+              : `Next: sign in. If you do not have this course yet, you pay ${coursePrice(course)} once.`}
       </p>
     </section>
   );

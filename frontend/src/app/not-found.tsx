@@ -16,7 +16,7 @@ export default async function NotFound() {
   const user = await getSessionUser().catch(() => null);
   return (
     <div className="flex min-h-full flex-1 flex-col bg-background">
-      <SiteHeader account={user ? { href: homeRouteForRole(user.role), label: "Dashboard" } : null} />
+      <SiteHeader account={user ? { href: homeRouteForRole(user.role), label: "Dashboard" } : null} returnHere={false} />
       <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center px-4 py-14 text-center outline-none sm:py-20">
         <Dot mood="think" size={120} />
         <h1 className="mt-6 text-[32px] leading-tight tracking-[-0.035em] sm:text-[40px]">We can&apos;t find this page</h1>

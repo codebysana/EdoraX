@@ -1,5 +1,6 @@
 .footer {
   width: 100%;
+  --focus: #ffc933;
   background: #0a0f2c;
   color: #c9cff0;
   font-family: var(--font-dm-sans), system-ui, sans-serif;
@@ -60,7 +61,7 @@
 }
 
 .footer a:focus-visible {
-  outline: 3px solid #ffc933;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 

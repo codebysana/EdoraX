@@ -35,7 +35,7 @@ export function enrollLabel(course: Priced): string {
  */
 export function prerequisites(description: string | null | undefined): string | null {
   if (!description) return null;
-  const before = /\bBefore you start,? you should ([^.]+)\./i.exec(description)?.[1];
+  const before = /\bBefore you start,? you should (.+?)\.(?=\s|$)/i.exec(description)?.[1];
   // Authors often add "; chapter 1 checks this" after the requirement itself.
   const text = before?.split(";")[0] ?? /\b(You need no earlier course[^.]*)\./i.exec(description)?.[1];
   if (!text) return null;
@@ -43,14 +43,18 @@ export function prerequisites(description: string | null | undefined): string | 
   return `${clean.charAt(0).toUpperCase()}${clean.slice(1)}.`;
 }
 
+/** "By Sam Lee." or "By Sam Lee, for a cohort.": two to four capitalised names, so "By the end of this course" is not one. */
+const AUTHOR = /^\s*By (\p{Lu}[\p{L}'-]*(?: \p{Lu}[\p{L}'-]*){1,3})[.,]/u;
+
 /** The person who wrote the course. Many descriptions open with "By Name." while the course itself is owned by a team. */
 export function courseAuthor(course: { description: string | null; instructorName: string | null }): string | null {
-  return /^\s*By ([^.,]{3,60})[.,]/.exec(course.description ?? "")?.[1].trim() ?? course.instructorName;
+  return AUTHOR.exec(course.description ?? "")?.[1] ?? course.instructorName;
 }
 
 /** The description without that opening name, for a page that already shows the author. */
 export function descriptionWithoutAuthor(description: string): string {
-  return description.replace(/^\s*By [^.,]{3,60}\.\s*/, "");
+  const opening = AUTHOR.exec(description)?.[0];
+  return opening?.endsWith(".") ? description.slice(opening.length).trimStart() : description;
 }
 
 /** Courses whose practice interviews run on the learner's own AI key say so in their description. */

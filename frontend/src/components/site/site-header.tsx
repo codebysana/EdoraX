@@ -23,10 +23,14 @@ export function authHref(page: "login" | "signup", pathname: string, search = ""
   return pathname === "/" ? `/${page}` : `/${page}?redirectTo=${encodeURIComponent(`${pathname}${search ? `?${search}` : ""}`)}`;
 }
 
-type Account = { href: string; label: string } | null;
+/** Null for a visitor. "unknown" while the page loads: then no account link shows, so none is wrong. */
+type Account = { href: string; label: string } | "unknown" | null;
+type AccountProps = { account: Account; returnHere: boolean; onPick?: () => void };
 
-function AccountLinks({ account, search, onPick }: { account: Account; search: string; onPick?: () => void }) {
-  const pathname = usePathname() ?? "/";
+function AccountLinks({ account, returnHere, search, onPick }: AccountProps & { search: string }) {
+  const here = usePathname() ?? "/";
+  const pathname = returnHere ? here : "/";
+  if (account === "unknown") return null;
   if (account) {
     return (
       <Link href={account.href} className={s.button} onClick={onPick}>
@@ -46,12 +50,12 @@ function AccountLinks({ account, search, onPick }: { account: Account; search: s
   );
 }
 
-function AccountLinksWithSearch(props: { account: Account; onPick?: () => void }) {
+function AccountLinksWithSearch(props: AccountProps) {
   return <AccountLinks {...props} search={useSearchParams()?.toString() ?? ""} />;
 }
 
 /** The query string is only known in the browser on prebuilt pages, so those start with the path alone. */
-function AccountArea(props: { account: Account; onPick?: () => void }) {
+function AccountArea(props: AccountProps) {
   return (
     <Suspense fallback={<AccountLinks {...props} search="" />}>
       <AccountLinksWithSearch {...props} />
@@ -61,10 +65,13 @@ function AccountArea(props: { account: Account; onPick?: () => void }) {
 
 export function SiteHeader({
   account = null,
+  returnHere = true,
   tone = "auto",
 }: {
   /** Where a signed-in person goes instead of "Sign in". */
   account?: Account;
+  /** False on a page nobody wants to come back to, such as the 404 page. */
+  returnHere?: boolean;
   /** "light" for the marketing pages, which have no dark theme. */
   tone?: "auto" | "light";
 }) {
@@ -111,12 +118,12 @@ export function SiteHeader({
         Skip to the main content
       </a>
       <div className={s.row}>
-        <Link href="/" aria-label="Edorax home" className={s.logo}>
+        <Link href="/" aria-label="Edorax home" className={s.logo} onClick={close}>
           <Wordmark tone={tone} height={28} />
         </Link>
         <nav aria-label="Main" className={s.wide}>
           {items()}
-          <AccountArea account={account} />
+          <AccountArea account={account} returnHere={returnHere} />
         </nav>
         <button ref={toggle} type="button" className={s.toggle} aria-expanded={open} aria-controls={menuId} onClick={() => setOpenOn(open ? null : pathname)}>
           {open ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
@@ -125,7 +132,7 @@ export function SiteHeader({
       </div>
       <nav id={menuId} aria-label="Main menu" className={s.panel} hidden={!open}>
         {items(close)}
-        <AccountArea account={account} onPick={close} />
+        <AccountArea account={account} returnHere={returnHere} onPick={close} />
       </nav>
     </header>
   );

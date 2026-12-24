@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/site/site-header";
 export default function Loading() {
   return (
     <div style={{ minHeight: "100dvh", background: "#F6F7FB" }}>
-      <SiteHeader tone="light" />
+      <SiteHeader tone="light" account="unknown" />
       <div role="status">
         <span className="sr-only">Loading</span>
       </div>

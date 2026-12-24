@@ -640,7 +640,7 @@ export function BrowserShellLab({ lab, initialDone, hosted = false }: { lab: Bro
         </div>
 
         {/* Machine */}
-        <div className="flex h-[70dvh] min-w-0 flex-col border-t border-border bg-[#0f1115] lg:h-auto lg:min-h-0 lg:border-l lg:border-t-0">
+        <div className="flex h-[70dvh] min-w-0 flex-col border-t border-border bg-[#0f1115] [--focus:#ffc933] lg:h-auto lg:min-h-0 lg:border-l lg:border-t-0">
           <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2">
             <span aria-hidden className="flex gap-1.5">
               <span className="size-2.5 rounded-full bg-[#ff5f57]" />

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { CatalogCourseSummary } from "@/shared/api/catalog";
 import { getHomeCatalogResult } from "@/lib/home-catalog";
 import { HOME_SKILLS, skillsForCourse, sortHomeCourses } from "@/lib/home-course-skills";
-import { coursePrice as cardPrice, isFreeCourse as isFree, shortPrice as formatMoney } from "@/lib/course-facts";
+import { courseAuthor, coursePrice as cardPrice, isFreeCourse as isFree, shortPrice as formatMoney } from "@/lib/course-facts";
 import type { ShellLabTotals } from "@/lib/shell-labs-server";
 import { AUTHORITATIVE_REFERENCES, HOME_FAQS } from "@/lib/geo";
 import type { CourseCategory } from "@/shared/domain/enums";
@@ -103,7 +103,7 @@ export async function CatalogSections({ shellLabs }: { shellLabs: ShellLabTotals
       categoryLabel: look.label,
       skills: chips,
       difficulty: c.difficulty,
-      instructorName: c.instructorName,
+      instructorName: courseAuthor(c),
       hours: c.estimatedHours ?? 0,
       chapters: c.chapterCount ?? 0,
       free: isFree(c),

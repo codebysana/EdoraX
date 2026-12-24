@@ -70,27 +70,34 @@ export function topicsForCourse(course: Pick<Course, "title" | "subcategory" | "
   return CATALOG_TOPICS.filter((topic) => matchesKeywords(texts, topic.keywords)).map((topic) => topic.id);
 }
 
+/** Lowercase letters and numbers with single spaces: "CI/CD" and "ci-cd" are the same words. */
+function plain(value: string): string {
+  return value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
 function searchText(course: Course): string {
   const topics = topicsForCourse(course).map((id) => CATALOG_TOPICS.find((topic) => topic.id === id)!.label);
   return [course.title, course.description, course.projectGoal, course.subcategory, course.instructorName, course.difficulty, ...course.tags, ...topics, isFreeCourse(course) ? "free" : ""]
     .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
+    .join(" ");
 }
 
 export function filterCourses<T extends Course>(courses: readonly T[], filters: CatalogFilters): T[] {
-  const words = filters.query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = plain(filters.query).split(" ").filter(Boolean);
   // "free" is a price, not a word in a description ("free tools"), so it works as the filter.
   const wantsFree = filters.price === "free" || words.includes("free");
   const rest = words.filter((word) => word !== "free");
+  if (filters.query && words.length === 0) return [];
   return courses.filter((course) => {
     if (wantsFree && !isFreeCourse(course)) return false;
     if (filters.price === "paid" && isFreeCourse(course)) return false;
     if (filters.level && course.difficulty?.toLowerCase() !== filters.level) return false;
     if (filters.topic && !topicsForCourse(course).includes(filters.topic)) return false;
     if (rest.length === 0) return true;
-    const text = searchText(course);
-    return rest.every((word) => text.includes(word));
+    const text = ` ${plain(searchText(course))} `;
+    // From the start of a word, so "kube" finds Kubernetes. A very short word must match whole:
+    // "AI" is not in "containers", and not in "aim" either.
+    return rest.every((word) => text.includes(word.length > 2 ? ` ${word}` : ` ${word} `));
   });
 }
 

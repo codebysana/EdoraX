@@ -336,7 +336,7 @@ export function CodespaceShellLab({ lab, template, initialDone }: { lab: Browser
           )}
         </div>
 
-        <div className="flex min-w-0 flex-col gap-5 border-t border-border bg-[#0f1115] p-4 text-white sm:p-5 lg:border-l lg:border-t-0">
+        <div className="flex min-w-0 flex-col gap-5 border-t border-border bg-[#0f1115] p-4 text-white [--focus:#ffc933] sm:p-5 lg:border-l lg:border-t-0">
           <div className="flex items-center gap-2">
             <SquareTerminal className="size-5 text-white/70" aria-hidden />
             <h3 className="text-lg font-bold">Your Codespace</h3>

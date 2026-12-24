@@ -46,7 +46,7 @@ export function DesktopDownloadButtons({ options, className }: { options: Deskto
   if (platform === "phone") {
     return (
       <div className={cn("space-y-3", className)} data-testid="desktop-download-phone">
-        <p className="text-base text-foreground">The app runs on a computer, not on this device. You can do the labs in your browser instead.</p>
+        <p className="text-base text-foreground">The app runs on a computer, not on this device. Many other labs run in your browser.</p>
         <div className="flex flex-wrap gap-3">
           <Link href="/labs#shell" className={primaryClass}>
             See the browser labs

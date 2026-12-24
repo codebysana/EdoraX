@@ -35,6 +35,13 @@ describe("catalog filters", () => {
     expect(find({ q: "React" })).toEqual([]);
   });
 
+  it("matches from the start of a word, and a short word only as a whole", () => {
+    expect(find({ q: "AI" })).toEqual([]);
+    expect(find({ q: "contain" })).toEqual([docker.title]);
+    expect(find({ q: "!!" })).toEqual([]);
+    expect(filterCourses([course({ title: "Learn AI", tags: ["ci-cd"] })], parseCatalogFilters({ q: "ai CI/CD" }))).toHaveLength(1);
+  });
+
   it("keeps older links with tag and subcategory working, and ignores values it does not know", () => {
     expect(find({ tag: "docker" })).toEqual([docker.title]);
     expect(parseCatalogFilters({ price: "cheap", level: "NEW", topic: "x", sort: "y" })).toEqual({ query: "", price: null, level: null, topic: null, sort: "recommended" });
@@ -76,6 +83,8 @@ describe("course facts", () => {
     expect(courseAuthor({ description: "By Sam Lee, for a cohort. Learn it.", instructorName: "Dev Weekends" })).toBe("Sam Lee");
     expect(courseAuthor({ description: "Learn it by doing.", instructorName: "Dev Weekends" })).toBe("Dev Weekends");
     expect(descriptionWithoutAuthor("By Sam Lee. Learn it.")).toBe("Learn it.");
+    expect(courseAuthor({ description: "By the end of this course, you can cook.", instructorName: "Dev Weekends" })).toBe("Dev Weekends");
+    expect(prerequisites("Before you start you should know Node.js and Git. More.")).toBe("Know Node.js and Git.");
   });
 
   it("knows the course a sign-up is for", () => {

@@ -450,7 +450,7 @@ function NativeVideoPlayer({
         }
       }}
       className={cn(
-        "edorax-video-stage group/stage relative aspect-video w-full select-none overflow-hidden bg-[#070b20] outline-none",
+        "edorax-video-stage group/stage relative aspect-video w-full select-none overflow-hidden bg-[#070b20] outline-none [--focus:#ffc933]",
         "focus-visible:ring-2 focus-visible:ring-brand-yellow focus-visible:ring-inset",
         !showControls && playing && "cursor-none"
       )}

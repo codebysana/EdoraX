@@ -178,9 +178,10 @@ export function gridKind(data: GridBase): GridKind {
 
 // ---------- words ----------
 
-/** A number in a cell: "1,500", "-300", "0.5". */
+/** A number in a cell: "1,500", "-300", "0.5". From 100 up the decimals go, because they do not fit and say little. */
 export function cellText(value: number): string {
-  return Number(value.toFixed(2)).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  const digits = Math.abs(value) >= 100 ? 0 : 2;
+  return Number(value.toFixed(digits)).toLocaleString("en-US", { maximumFractionDigits: digits });
 }
 
 /** A number in a sentence: "minus 300", not "-300". */

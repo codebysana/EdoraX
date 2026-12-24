@@ -231,6 +231,12 @@ describe("grid: two rows compared", () => {
 });
 
 describe("grid: several rows meet the same weights", () => {
+  it("shows weights with decimals as whole numbers that still add up", () => {
+    const real = gridDataSchema.parse({ ...rowsRaw, weights: { start: 2188.1188, values: [124.7525, 3356.4356, 15089.1089, -99.0099], result: "Price" } });
+    expect(rowsSentence(real, [0])).toContain("150,119");
+    expect(sumText(real, [0, 1, 2, 3], 0)).toBe("2,188 + 124,753 + 10,069 + 15,089 - 1,980 = 150,119");
+  });
+
   it("gives one price for each house, the same sum every time", () => {
     expect([0, 1, 2, 3, 4, 5].map((r) => rowTotal(rows, r))).toEqual([153000, 224000, 111500, 298500, 178500, 253600]);
     expect(rowTotal(rows, 0)).toBe(runningSum(weights, [0, 1, 2, 3]));

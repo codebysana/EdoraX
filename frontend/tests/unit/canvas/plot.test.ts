@@ -244,6 +244,11 @@ describe("plot: walking down the valley", () => {
     expect(s).toMatchObject({ a: 335, trail: [] });
   });
 
+  it("says the derivative with its sign", () => {
+    const d = plotDataSchema.parse({ ...valleyRaw, say: "{derivative}", valley: { ...valleyRaw.valley, start: -14.6 } });
+    expect([140, 200].map((x) => plotSentence(d, movePlot(d, startPlot(d), "a", x)))).toEqual(["minus 70.8", "174"]);
+  });
+
   it("agrees with a small nudge of the slope", () => {
     const { points, start } = valley.valley!;
     const nudge = (lineError(points, 100.01, start) - lineError(points, 99.99, start)) / 0.02;
@@ -403,6 +408,26 @@ describe("plot: the same score drawn again", () => {
     expect(plotSentence(draw, startPlot(draw))).toBe("Each draw picks 10 of 40 at random and gives one score.");
     expect(plotSentence(draw, steps(draw, 3))).toMatch(/^3: [\d.]+, [\d.]+ to [\d.]+$/);
     expect(pileUp([10, 11, 40, 9], 11)).toEqual([0, 1, 0, 2]);
+  });
+});
+
+describe("plot: drawing cards from a bag", () => {
+  const CARDS = [7.2, 6.5, 6.3, 0.2, 3.7, 2];
+  const bagRaw = { ...drawRaw, x: { label: "Average miss", min: 0, max: 8 }, draw: { misses: CARDS, size: 6, back: true } };
+
+  it("puts each card back, so six cards give many averages", () => {
+    const scores = Array.from({ length: MAX_DRAWS }, (_, n) => drawScore(CARDS, 6, n, true));
+    expect(new Set(scores.map((s) => s.toFixed(3))).size).toBeGreaterThan(25);
+    expect(Math.min(...scores)).toBeGreaterThanOrEqual(0.2);
+    expect(Math.max(...scores)).toBeLessThanOrEqual(7.2);
+    expect(mean(scores)).toBeGreaterThan(3.6);
+    expect(mean(scores)).toBeLessThan(5);
+    expect(plotSentence(plotDataSchema.parse(bagRaw), startPlot(plotDataSchema.parse(bagRaw)))).toMatch(/puts each one back/);
+  });
+
+  it("needs back when the draw is as large as the bag", () => {
+    expect(problems(bagRaw)).toEqual([]);
+    expect(problems({ ...bagRaw, draw: { misses: CARDS, size: 6 } })[0]).toMatch(/or use back/);
   });
 });
 

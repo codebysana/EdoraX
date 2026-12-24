@@ -61,8 +61,11 @@ const plotBaseSchema = z
     spread: z.object({ groups: z.tuple([group, group]) }).passthrough().optional(),
     /** The best curve through `points` made from 1 to `max` columns: x, then x squared, and so on. `fresh` are dots it never saw. */
     bend: z.object({ fresh: z.array(point).min(2).max(8), max: z.number().int().min(2).max(11) }).passthrough().optional(),
-    /** One miss for each test case. Every draw picks `size` of them and averages them into one score. */
-    draw: z.object({ misses: z.array(num.min(0)).min(10).max(60), size: z.number().int().min(2).max(30) }).passthrough().optional(),
+    /** One miss for each test case. Every draw picks `size` of them and averages them into one score. With `back`, a case goes back in the bag after each pick, so it can come twice. */
+    draw: z
+      .object({ misses: z.array(num.min(0)).min(5).max(60), size: z.number().int().min(2).max(30), back: z.boolean().default(false) })
+      .passthrough()
+      .optional(),
     /** A bar of `size` percent on each dot, and a switch to an axis that counts in percent. */
     percent: z.object({ size: num.min(5).max(100) }).passthrough().optional(),
     /** An S-curve over dots that are 1 for yes and 0 for no. `middle` and `sure` are where the chance is 50 and 90 percent. */
@@ -104,7 +107,7 @@ export type Point = [number, number];
 export const PLOT_WORDS: Record<PlotKind, readonly string[]> = {
   line: ["slope", "start", "error"],
   drag: ["value", "mean", "median", "slope", "correlation", "without"],
-  valley: ["x", "way", "error"],
+  valley: ["x", "way", "error", "derivative"],
   cut: ["x", "left", "right", "error"],
   spread: ["mean", "first", "second"],
   bend: ["columns", "known", "fresh"],
@@ -148,11 +151,11 @@ export function checkPlot(data: PlotBase): string[] {
 
   if (data.draw) {
     if (data.points) problems.push("a draw keeps its numbers in draw.misses, not in points");
-    const { misses, size } = data.draw;
-    if (size >= misses.length) problems.push("draw.size must be smaller than the number of misses");
+    const { misses, size, back } = data.draw;
+    if (!back && size >= misses.length) problems.push("draw.size must be smaller than the number of misses, or use back: true");
     else {
       // The dice are fixed, so every score a learner can see is known here.
-      const scores = Array.from({ length: MAX_DRAWS }, (_, n) => drawScore(misses, size, n));
+      const scores = Array.from({ length: MAX_DRAWS }, (_, n) => drawScore(misses, size, n, back));
       const [lo, hi] = [Math.min(...scores), Math.max(...scores)];
       if (!inX(lo) || !inX(hi)) problems.push(`x must hold every draw, from ${sayNumber(lo)} to ${sayNumber(hi)}`);
     }
@@ -359,9 +362,10 @@ function dice(n: number): () => number {
   };
 }
 
-/** Draw number `n`: the average of `size` misses, none of them picked twice. */
-export function drawScore(misses: number[], size: number, n: number): number {
+/** Draw number `n`: the average of `size` misses. Without `back`, none of them is picked twice. */
+export function drawScore(misses: number[], size: number, n: number, back = false): number {
   const roll = dice(n);
+  if (back) return mean(Array.from({ length: size }, () => misses[Math.floor(roll() * misses.length)]));
   const bag = [...misses];
   for (let i = 0; i < size; i += 1) {
     const j = i + Math.floor(roll() * (bag.length - i));
@@ -598,7 +602,7 @@ export function keyStep(data: PlotData, big = false, handle: "a" | "b" = "a"): n
 
 /** One press of the button: a step down the valley, a try that leaves a dot, or one more draw. */
 export function stepPlot(data: PlotData, state: PlotState): PlotState {
-  if (data.draw) return { ...state, trail: [...state.trail, drawScore(data.draw.misses, data.draw.size, state.trail.length)] };
+  if (data.draw) return { ...state, trail: [...state.trail, drawScore(data.draw.misses, data.draw.size, state.trail.length, data.draw.back)] };
   if (data.trees) return { ...state, trail: [...state.trail, state.trail.length] };
   if (data.neurons) return { ...state, a: Math.min(data.neurons.steps.length, state.a + 1) };
   const v = data.valley;
@@ -751,8 +755,9 @@ export function plotWords(data: PlotData, state: PlotState): Record<string, stri
   if (data.valley) {
     const { points: pts, start, tries } = data.valley;
     const x = tries ? (state.trail[state.trail.length - 1] ?? state.a) : state.a;
-    const way = slopeDerivative(pts, x, start) < 0 ? "right" : "left";
-    return { x: sayNumber(x), way, error: sayNumber(lineError(pts, x, start)) };
+    const speed = slopeDerivative(pts, x, start);
+    const way = speed < 0 ? "right" : "left";
+    return { x: sayNumber(x), way, derivative: sayNumber(speed), error: sayNumber(lineError(pts, x, start)) };
   }
   if (data.spread) {
     const [a, b] = groupsNow(data, state);
@@ -822,6 +827,7 @@ export function plotWords(data: PlotData, state: PlotState): Record<string, stri
 /** The one sentence under the picture. */
 export function plotSentence(data: PlotData, state: PlotState): string {
   const n = state.trail.length;
+  if (data.draw?.back && !n) return `Each draw takes ${data.draw.size} cards, one at a time, and puts each one back.`;
   if (data.draw && !n) return `Each draw picks ${data.draw.size} of ${data.draw.misses.length} at random and gives one score.`;
   if (data.trees && n < 2) return n ? "One tree, and it is the average so far. Add more." : "Each tree learns from its own random pick of the dots.";
   if (data.arrow && !state.a && !state.b) return "An arrow with no length has no direction. Drag its tip away from the start.";

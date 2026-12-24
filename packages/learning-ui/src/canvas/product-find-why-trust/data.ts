@@ -34,7 +34,7 @@ const title = (text: string): SpecBlock => ({ kind: "text", text, size: 14, weig
 const line = (text: string, tone?: "muted" | "warn"): SpecBlock => ({ kind: "text", text, size: 12.5, ...(tone ? { tone } : {}) });
 
 function scoreCard(name: string, score: string, members: string): SpecScreen {
-  return card(`${name}. A ${score} match pill and ${members}. No day, time or reason.`, [
+  return card(`${name}. A ${score} pill and ${members}. No day, time or reason.`, [
     { kind: "row", gap: 8, weights: [3, 1.4], children: [title(name), { kind: "pill", text: score, tone: "accent" }] },
     line(members, "muted"),
   ]);

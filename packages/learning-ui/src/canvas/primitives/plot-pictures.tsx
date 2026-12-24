@@ -14,6 +14,7 @@ import {
   mean,
   pileUp,
   plotRange,
+  readLine,
   type PlotData,
   type PlotFrame,
   type PlotState,
@@ -226,6 +227,69 @@ export function NeuronsPicture({ data, state, f }: PictureProps) {
           </g>
         );
       })}
+    </g>
+  );
+}
+
+/** The line, and the way to read it: up from the bottom, then left to the answer. */
+export function ReadPicture({ data, state, f }: PictureProps) {
+  const { slope, start } = readLine(data);
+  const [lo, hi] = plotRange(data).x;
+  const clip = useId().replace(/:/g, "");
+  const [x, y] = [f.px(state.a), f.py(slope * state.a + start)];
+  return (
+    <g>
+      <clipPath id={clip}>
+        <rect x={f.L} y={f.T} width={f.R - f.L} height={f.B - f.T} />
+      </clipPath>
+      <g clipPath={`url(#${clip})`}>
+        <line x1={f.L} y1={f.py(slope * lo + start)} x2={f.R} y2={f.py(slope * hi + start)} strokeWidth={3} className={TONES.accent.stroke} />
+        <path d={`M${x} ${f.B}V${y}H${f.L}`} fill="none" strokeWidth={2.5} strokeDasharray="6 5" className={TONES.warn.stroke} />
+        <circle cx={x} cy={y} r={5.5} className={TONES.warn.solidFill} />
+      </g>
+      {/* The arrow head shows which way to read. */}
+      {y > f.T && y < f.B ? <path d={`M${f.L + 9} ${y - 6}L${f.L} ${y}L${f.L + 9} ${y + 6}`} fill="none" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" className={TONES.warn.stroke} /> : null}
+      {(data.points ?? []).map(([px, py], i) => (
+        <circle key={i} cx={f.px(px)} cy={f.py(py)} r={5} strokeWidth={1.5} className={DOT} />
+      ))}
+    </g>
+  );
+}
+
+/** Two arrows from the same start, and a wedge for the angle between them. */
+export function ArrowPicture({ data, state, f }: PictureProps) {
+  const { fixed, moving } = data.arrow!;
+  const [ox, oy] = [f.px(0), f.py(0)];
+  const tip: [number, number] = [state.b, state.a];
+  const turn = (to: [number, number]) => Math.atan2(f.py(to[1]) - oy, f.px(to[0]) - ox);
+  const [a, b] = [turn(fixed.to), turn(tip)];
+  const gap = ((b - a + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+  const arrow = (to: [number, number], tone: string, label: string, isRing: boolean) => {
+    const [x, y] = [f.px(to[0]), f.py(to[1])];
+    const angle = Math.atan2(y - oy, x - ox);
+    const head = (turn: number) => `${x - 12 * Math.cos(angle + turn)} ${y - 12 * Math.sin(angle + turn)}`;
+    // The name stands past the tip and on the side away from the other arrow, so two close arrows keep their names apart.
+    const side = angle + ((gap < 0 ? -1 : 1) * (isRing ? 1 : -1) * Math.PI) / 3;
+    const away = isRing ? 24 : 16;
+    const [nx, ny] = [x + away * Math.cos(side), y + away * Math.sin(side) + 4];
+    return (
+      <g>
+        <line x1={ox} y1={oy} x2={x} y2={y} strokeWidth={3} strokeLinecap="round" className={tone} />
+        {isRing ? null : <path d={`M${head(0.45)}L${x} ${y}L${head(-0.45)}`} fill="none" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className={tone} />}
+        <text x={Math.min(f.R + 24, Math.max(f.L - 4, nx))} y={Math.max(f.T - 4, ny)} textAnchor={Math.cos(side) < -0.3 ? "end" : Math.cos(side) > 0.3 ? "start" : "middle"} className={cn(NEUTRAL.text, TEXT, "font-semibold")}>
+          {label}
+        </text>
+      </g>
+    );
+  };
+  const at = (t: number) => `${ox + 30 * Math.cos(t)} ${oy + 30 * Math.sin(t)}`;
+  return (
+    <g>
+      <line x1={f.L} x2={f.R} y1={oy} y2={oy} strokeWidth={1.5} className={NEUTRAL.faintStroke} />
+      <line x1={ox} x2={ox} y1={f.T} y2={f.B} strokeWidth={1.5} className={NEUTRAL.faintStroke} />
+      {tip[0] || tip[1] ? <path d={`M${ox} ${oy}L${at(a)}A30 30 0 0 ${gap > 0 ? 1 : 0} ${at(b)}Z`} className="fill-amber-500/30" /> : null}
+      {arrow(fixed.to, "stroke-foreground", fixed.label, false)}
+      {arrow(tip, TONES.accent.stroke, moving.label, true)}
     </g>
   );
 }

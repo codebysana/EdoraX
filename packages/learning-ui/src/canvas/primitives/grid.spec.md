@@ -16,7 +16,7 @@ A table of numbers has a meaning in each direction. A row, a column, a sum of pr
 Learners mix up rows and columns when they only read about them. Here they tap one and see all of it light up. The table is the control.
 
 ## Model
-A grid is one of four kinds, and weights work in four ways:
+A grid is one of five kinds, and weights work in four ways:
 
 | Kind | Keys | What a tap does |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ A grid is one of four kinds, and weights work in four ways:
 | Weights with `add` | one row | makes one number larger, up to five taps, and works out the whole sum again |
 | Weights, several rows | the same keys, 2 to 8 rows, at most 4 columns | multiplies the whole row by the weights, shows each product under the table, and leaves the answer at the end of the row |
 | Weights with `shuffle` | 3 to 8 rows | puts one column in another order and works out the usual miss again |
+| Compare | `columns`, 3 to 8 rows, `compare` | holds two rows next to each other and shows the gap in each column |
 | Words | `words` | counts each word of the list while the learner types |
 | Paint | `paint` | moves a square to the next value in `paint.tap` |
 
@@ -146,6 +147,25 @@ words:
   list: [free, win, prize, call, now, you, home, love]
   start: "You win! Call now for a free prize. Free entry, call now!"
 say: { row: "For the model, this message is only the row {values}." }
+```
+
+Tap two words and see where they match (chapter 2.5):
+
+```canvas
+renderer: grid
+title: How are king and queen related?
+limits: Marks that we chose by hand, from 0 to 10. A real model finds its numbers in text, and they have no names.
+columns: [Power, Rich, Human, Female]
+rows:
+  - { label: king, values: [9, 9, 10, 0] }
+  - { label: queen, values: [9, 9, 10, 10] }
+  - { label: man, values: [2, 3, 10, 0] }
+  - { label: woman, values: [2, 3, 10, 10] }
+  - { label: doctor, values: [5, 6, 10, 5] }
+  - { label: lion, values: [8, 0, 0, 5] }
+compare: { gap: Gap }
+say: { row: "{first} and {second} match on {same} of {columns}. The gaps add up to {total}." }
+hint: Tap king, then queen. Then try king and lion.
 ```
 
 Tap squares to paint a picture (chapter 11.1):

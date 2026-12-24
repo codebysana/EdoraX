@@ -9,8 +9,10 @@ import {
   addedRow,
   addedSum,
   cellText,
+  compareSentence,
   countWords,
   everyColumn,
+  gaps,
   gridKind,
   gridTable,
   isLit,
@@ -18,6 +20,7 @@ import {
   nextValue,
   paintCell,
   paintSentence,
+  pickTwo,
   products,
   rowTotal,
   rowsSentence,
@@ -43,6 +46,7 @@ import {
 export function Grid(data: GridData) {
   const kind = gridKind(data);
   if (kind === "paint") return <PaintGrid data={data} />;
+  if (kind === "compare") return <CompareGrid data={data} />;
   if (kind === "words") return <WordsGrid data={data} />;
   if (data.weights?.shuffle) return <ShuffleGrid data={data} />;
   if (data.weights?.add) return <AddGrid data={data} />;
@@ -54,6 +58,8 @@ export function Grid(data: GridData) {
 
 const INSET_RING = cn(FOCUS_RING, "focus-visible:ring-inset focus-visible:ring-offset-0");
 const LIT = "bg-blue-100 text-blue-950 dark:bg-blue-500/30 dark:text-blue-50";
+/** Two rows agree here. The cell also says so in words. */
+const SAME = "bg-emerald-100 text-emerald-950 dark:bg-emerald-500/25 dark:text-emerald-50";
 const CELL = "h-11 cursor-pointer border border-border p-0 text-center text-[13px] tabular-nums transition-colors duration-150 motion-reduce:transition-none sm:text-sm";
 const HEAD = "text-[12px] font-semibold sm:text-[13px]";
 /** Five columns leave about 50 pixels for a name on a phone. */
@@ -449,6 +455,67 @@ function ShuffleGrid({ data }: { data: GridData }) {
       </table>
       <p className="mt-3 px-1 text-xl font-semibold tabular-nums text-blue-800 dark:text-blue-200">Usual miss: {cellText(Math.round(miss))}</p>
       <Sentence>{shuffleSentence(data, shuffled)}</Sentence>
+    </BeatFrame>
+  );
+}
+
+// ---------- compare ----------
+
+/** Two rows held next to each other. A column where they agree is lit, and says 0. */
+function CompareGrid({ data }: { data: GridData }) {
+  const [picked, setPicked] = useState<number[]>([]);
+  const columns = data.columns!;
+  const rows = data.rows!;
+  const tap = (row: number) => setPicked((p) => pickTwo(p, row));
+  const keys = useGridKeys({ row: 0, col: 0 }, { row: rows.length - 1, col: 0 }, { row: 0, col: 0 }, (p) => tap(p.row));
+  const apart = picked.length === 2 ? gaps(data, picked) : null;
+  const head = columns.length > 4 ? HEAD_TIGHT : HEAD;
+  const plain = "h-11 border border-border bg-muted/40 text-foreground";
+  const look = (row: number) => cn(CELL, picked.includes(row) ? LIT : "bg-card text-foreground");
+
+  return (
+    <BeatFrame label={data.title} limits={data.limits} hint={data.hint ?? "Tap two rows. Tap one again to let it go."} controls={<BeatButton onClick={() => setPicked([])}>Start again</BeatButton>}>
+      <table className="w-full table-fixed border-collapse select-none">
+        <caption className="sr-only">{data.title}</caption>
+        <thead>
+          <tr>
+            <td className="w-[22%]" />
+            {columns.map((label) => (
+              <th key={label} scope="col" className={cn(plain, head)}>
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, r) => (
+            // The name is the button for its row. A tap anywhere in the row does the same.
+            <tr key={row.label} onClick={() => tap(r)}>
+              <th scope="row" className={cn(look(r), HEAD)}>
+                <button type="button" {...keys({ row: r, col: 0 })} aria-pressed={picked.includes(r)} className={cn("h-11 w-full cursor-pointer", INSET_RING)}>
+                  {row.label}
+                </button>
+              </th>
+              {row.values.map((v, c) => (
+                <td key={c} className={look(r)}>
+                  {cellText(v)}
+                </td>
+              ))}
+            </tr>
+          ))}
+          <tr>
+            <th scope="row" className={cn(plain, HEAD)}>
+              {data.compare!.gap}
+            </th>
+            {columns.map((label, c) => (
+              <td key={label} className={cn(CELL, "cursor-default font-semibold", apart?.[c] === 0 ? SAME : "bg-card text-foreground")}>
+                {apart ? (apart[c] === 0 ? "0, same" : cellText(apart[c])) : "?"}
+              </td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+      <Sentence>{compareSentence(data, picked)}</Sentence>
     </BeatFrame>
   );
 }

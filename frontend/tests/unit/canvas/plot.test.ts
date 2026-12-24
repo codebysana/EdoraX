@@ -12,10 +12,12 @@ import {
   chanceAt,
   chanceLoss,
   correlation,
+  cosine,
   deviation,
   dragPoints,
   dragValues,
   drawScore,
+  flagged,
   forestAt,
   groupsNow,
   growTree,
@@ -145,6 +147,17 @@ const neuronsRaw = {
   done: "All {count} with {neurons}",
 };
 
+const thresholdRaw = { ...yesNo, x: { label: "Score", min: 0, max: 1 }, points: SCORES, threshold: { at: 0.4 }, say: "{x}: {caught}, {missed}, {alarms}, {precision}, {recall}" };
+const readRaw = { ...base, read: { at: 1400 }, say: "{x} gives {y}, {slope}, {start}" };
+const arrowRaw = {
+  title: "Two arrows",
+  limits: "Two made-up houses.",
+  x: { label: "First", min: -5, max: 7 },
+  y: { label: "Second", min: -5, max: 7 },
+  arrow: { fixed: { label: "Question", to: [3, 4] }, moving: { label: "Chunk", to: [4, 3] } },
+  say: "{cosine}, {length}",
+};
+
 const line = plotDataSchema.parse(lineRaw);
 const drag = plotDataSchema.parse(dragRaw);
 const valley = plotDataSchema.parse(valleyRaw);
@@ -160,6 +173,9 @@ const profit = plotDataSchema.parse(profitRaw);
 const trees = plotDataSchema.parse(treesRaw);
 const path = plotDataSchema.parse(pathRaw);
 const neurons = plotDataSchema.parse(neuronsRaw);
+const threshold = plotDataSchema.parse(thresholdRaw);
+const read = plotDataSchema.parse(readRaw);
+const arrow = plotDataSchema.parse(arrowRaw);
 const cut = plotDataSchema.parse(cutRaw);
 
 const problems = (raw: unknown) => {
@@ -490,9 +506,47 @@ describe("plot: borders from small networks", () => {
   });
 });
 
+describe("plot: a threshold", () => {
+  it("counts what is caught, missed and flagged by mistake", () => {
+    expect(flagged(SCORES, 0.4)).toEqual({ caught: 3, missed: 1, alarms: 1 });
+    expect(plotSentence(threshold, startPlot(threshold))).toBe("0.4: 3, 1, 1, 75, 75");
+    expect(plotSentence(threshold, movePlot(threshold, startPlot(threshold), "a", 0))).toBe("0: 4, 0, 8, 33, 100");
+    expect(plotSentence(threshold, movePlot(threshold, startPlot(threshold), "a", 1))).toBe("Nothing is flagged, so all 4 are missed.");
+  });
+});
+
+describe("plot: reading the line", () => {
+  it("gives the estimate of the best line, or of the author's own line", () => {
+    expect(plotSentence(read, startPlot(read))).toBe("1,400 gives 205,747, 157, minus 14,615");
+    const own = plotDataSchema.parse({ ...readRaw, read: { at: 1400, left: 80000, right: 336000 } });
+    expect(plotSentence(own, startPlot(own))).toBe("1,400 gives 208,000, 160, minus 16,000");
+    expect(plotSentence(read, movePlot(read, startPlot(read), "a", 1000))).toMatch(/^1,000 gives 142,786/);
+  });
+});
+
+describe("plot: two arrows", () => {
+  it("has a cosine that follows the direction and not the length", () => {
+    expect(plotSentence(arrow, startPlot(arrow))).toBe("0.96, 5");
+    expect([cosine([3, 4], [6, 8]), cosine([3, 4], [4, -3]), cosine([3, 4], [-3, -4])]).toEqual([1, 0, -1]);
+    const s = movePlot(arrow, movePlot(arrow, startPlot(arrow), "a", 0), "b", 0);
+    expect(plotSentence(arrow, s)).toMatch(/no direction/);
+  });
+
+  it("draws one unit as long across as it is up", () => {
+    for (const [w, h] of [[343, 290], [700, 380]]) {
+      const f = plotFrame(arrow, false, w, h);
+      expect(f.px(1) - f.px(0)).toBeCloseTo(f.py(0) - f.py(1), 9);
+      expect(f.L).toBeGreaterThanOrEqual(20);
+      expect(f.T).toBeGreaterThanOrEqual(34);
+      expect(f.toX(f.px(4))).toBeCloseTo(4);
+      expect(f.toY(f.py(-3))).toBeCloseTo(-3);
+    }
+  });
+});
+
 describe("plot: every handle", () => {
   it("stays in range at both ends and gives finite words", () => {
-    for (const data of [line, drag, swing, together, valley, cut, spread, tries, bend, chance, profit]) {
+    for (const data of [line, drag, swing, together, valley, cut, spread, tries, bend, chance, profit, threshold, read, arrow]) {
       const [lo, hi] = handleRange(data);
       // A curve is made from whole columns, so its steps cannot be smaller.
       if (!data.bend) expect(keyStep(data)).toBeLessThan((hi - lo) / 40);
@@ -544,6 +598,11 @@ describe("plot: checks", () => {
     expect(problems({ ...percentRaw, y: { label: "Price", min: 0, max: 2500000 } })[0]).toMatch(/above 0/);
     expect(problems({ ...percentRaw, y: { label: "Price", min: 80000, max: 2000000 } })[0]).toMatch(/too low for a bar/);
     expect(problems({ ...lineRaw, x: { label: "Area" } }).join()).toMatch(/x.max is missing/);
+    expect(problems({ ...thresholdRaw, done: "x" })[0]).toMatch(/no best place/);
+    expect(problems({ ...thresholdRaw, points: [[0.1, 0], [0.2, 0]] })[0]).toMatch(/needs a yes/);
+    expect(problems({ ...readRaw, read: { at: 1400, left: 1 } })[0]).toMatch(/both left and right/);
+    expect(problems({ ...arrowRaw, x: { label: "First", min: 1, max: 7 } })[0]).toMatch(/must include 0/);
+    expect(problems({ ...arrowRaw, arrow: { ...arrowRaw.arrow, moving: { label: "C", to: [0, 0] } } })[0]).toMatch(/no direction/);
     expect(problems({ ...chanceRaw, points: [[1, 0], [2, 0], [3, 1], [4, 1]] })[0]).toMatch(/Let them overlap/);
     expect(problems({ ...chanceRaw, points: [[1, 0], [2, 0.5]] })[0]).toMatch(/1 for yes and 0 for no/);
     expect(problems({ ...chanceRaw, chance: { middle: 5, sure: 4 } })[0]).toMatch(/right of/);
@@ -569,8 +628,8 @@ describe("plot: the picture", () => {
   });
 
   it("renders the newer kinds with one ring each, or only a button", () => {
-    const html = [spread, tries, bend, draw, percent, chance, profit, trees, path, neurons].map((d) => renderToString(createElement(Plot, d)));
-    expect(html.map((h) => h.match(/role="slider"/g)?.length ?? 0)).toEqual([1, 1, 1, 0, 0, 2, 1, 0, 1, 0]);
+    const html = [spread, tries, bend, draw, percent, chance, profit, trees, path, neurons, threshold, read, arrow].map((d) => renderToString(createElement(Plot, d)));
+    expect(html.map((h) => h.match(/role="slider"/g)?.length ?? 0)).toEqual([1, 1, 1, 0, 0, 2, 1, 0, 1, 0, 1, 1, 1]);
     for (const [i, name] of [[1, "Try it"], [3, "Draw"], [4, "Count in percent"], [7, "Add a tree"], [9, "Add a neuron"]] as const) expect(html[i]).toContain(`>${name}<`);
     for (const h of html) expect(h).not.toMatch(/NaN|Infinity|undefined/);
   });

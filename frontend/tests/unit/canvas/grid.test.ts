@@ -5,7 +5,9 @@ import {
   addedRow,
   addedSum,
   addSentence,
+  compareSentence,
   countWords,
+  gaps,
   gridDataSchema,
   gridTable,
   isLit,
@@ -14,6 +16,7 @@ import {
   nextValue,
   paintCell,
   paintSentence,
+  pickTwo,
   products,
   rowTotal,
   rowsSentence,
@@ -70,6 +73,13 @@ const shuffleRaw = {
   },
 };
 const wordsRaw = { title: "Counts", limits: "Three words.", words: { list: ["free", "call", "you're"], start: "Free! Call, free CALLS." } };
+const compareRaw = {
+  title: "Words",
+  limits: "Marks chosen by hand.",
+  columns: ["Power", "Rich", "Human", "Female"],
+  rows: [{ label: "king", values: [9, 9, 10, 0] }, { label: "queen", values: [9, 9, 10, 10] }, { label: "lion", values: [8, 0, 0, 5] }],
+  compare: {},
+};
 const cells = Array.from({ length: 8 }, (_, r) => Array.from({ length: 8 }, (_, c) => (r === c ? 13 : 0)));
 const paintRaw = { title: "A digit", limits: "Drawn by hand.", paint: { cells, max: 16, tap: [0, 8, 16] } };
 
@@ -79,6 +89,7 @@ const rows = gridDataSchema.parse(rowsRaw);
 const adding = gridDataSchema.parse(addRaw);
 const shuffling = gridDataSchema.parse(shuffleRaw);
 const words = gridDataSchema.parse(wordsRaw);
+const comparing = gridDataSchema.parse(compareRaw);
 const paint = gridDataSchema.parse(paintRaw);
 
 const problems = (raw: unknown) => {
@@ -202,6 +213,23 @@ describe("grid: a message as counts", () => {
   });
 });
 
+describe("grid: two rows compared", () => {
+  it("shows where king and queen match, and that a lion is further away", () => {
+    expect(gaps(comparing, [0, 1])).toEqual([0, 0, 0, 10]);
+    expect(compareSentence(comparing, [0, 1])).toBe("king and queen are the same on 3 of 4. The gaps add up to 10.");
+    expect(compareSentence(comparing, [0, 2])).toContain("25");
+    expect(compareSentence(comparing, [])).toMatch(/Tap two rows/);
+    expect(compareSentence(comparing, [1])).toMatch(/second row to hold next to queen/);
+  });
+
+  it("keeps the last two taps, and lets a row go", () => {
+    expect(pickTwo([0, 1], 2)).toEqual([1, 2]);
+    expect(pickTwo([0, 1], 0)).toEqual([1]);
+    expect(problems({ ...compareRaw, rows: compareRaw.rows.slice(0, 2) })[0]).toMatch(/3 rows or more/);
+    expect(problems({ ...compareRaw, addRow: showRaw.addRow })[0]).toMatch(/leave out addRow/);
+  });
+});
+
 describe("grid: several rows meet the same weights", () => {
   it("gives one price for each house, the same sum every time", () => {
     expect([0, 1, 2, 3, 4, 5].map((r) => rowTotal(rows, r))).toEqual([153000, 224000, 111500, 298500, 178500, 253600]);
@@ -269,7 +297,7 @@ describe("grid: checks", () => {
 
 describe("grid: the picture", () => {
   it("renders each kind with one tab stop in the table", () => {
-    for (const data of [show, weights, rows, shuffling, paint]) {
+    for (const data of [show, weights, rows, shuffling, comparing, paint]) {
       const html = renderToString(createElement(Grid, data));
       const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
       expect(table.match(/tabindex="0"/gi)).toHaveLength(1);

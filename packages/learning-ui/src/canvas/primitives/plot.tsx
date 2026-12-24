@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEve
 import { cn } from "../../lib/utils";
 import { BeatButton, BeatFrame } from "./beat-frame";
 import {
+  ArrowPicture,
   BendPicture,
   ChancePicture,
   DrawPicture,
@@ -11,6 +12,7 @@ import {
   PathPicture,
   PercentPicture,
   ProfitPicture,
+  ReadPicture,
   SpreadPicture,
   TEXT,
   TreesPicture,
@@ -23,6 +25,7 @@ import {
   bendTrack,
   bestLine,
   correlation,
+  cosine,
   describePlot,
   dragPoints,
   dragValues,
@@ -73,6 +76,9 @@ const HINT: Record<PlotKind, string> = {
   trees: "Press Add a tree a few times.",
   path: "Drag the ring along the line.",
   neurons: "Press Add a neuron.",
+  threshold: "Drag the ring left and right.",
+  read: "Drag the ring along the bottom.",
+  arrow: "Drag the ringed tip anywhere.",
 };
 
 /** Before the first measurement, and on the server. */
@@ -119,7 +125,7 @@ export function Plot(data: PlotData) {
     setState((s) => stepPlot(data, s));
   };
 
-  const free = data.drag?.follow.includes("correlation") ?? false;
+  const free = data.arrow !== undefined || (data.drag?.follow.includes("correlation") ?? false);
 
   const handle = (key: "a" | "b", label: string, at: { x: number; y: number }, axis: "x" | "y") => (
     <Handle
@@ -178,7 +184,9 @@ export function Plot(data: PlotData) {
           {kind === "draw" ? <DrawPicture data={data} state={state} f={f} /> : null}
           {kind === "percent" ? <PercentPicture data={data} state={state} f={f} /> : null}
           {kind === "chance" ? <ChancePicture data={data} state={state} f={f} /> : null}
-          {kind === "profit" ? <ProfitPicture data={data} state={state} f={f} /> : null}
+          {kind === "read" ? <ReadPicture data={data} state={state} f={f} /> : null}
+          {kind === "arrow" ? <ArrowPicture data={data} state={state} f={f} /> : null}
+          {kind === "profit" || kind === "threshold" ? <ProfitPicture data={data} state={state} f={f} /> : null}
           {kind === "trees" ? <TreesPicture data={data} state={state} f={f} /> : null}
           {kind === "path" ? <PathPicture data={data} state={state} f={f} /> : null}
           {kind === "neurons" ? <NeuronsPicture data={data} state={state} f={f} /> : null}
@@ -203,9 +211,15 @@ export function Plot(data: PlotData) {
           </>
         ) : null}
         {data.path ? handle("a", data.x.label, { x: f.px(state.a), y: f.py(data.points!.find((p) => p[0] === state.a)![1]) }, "x") : null}
-        {kind === "cut" || kind === "profit" ? handle("a", `Border, ${data.x.label}`, { x: f.px(state.a), y: f.B }, "x") : null}
+        {data.read ? handle("a", data.x.label, { x: f.px(state.a), y: f.B }, "x") : null}
+        {data.arrow ? handle("a", `Tip of ${data.arrow.moving.label}, ${data.y.label} and ${data.x.label}`, { x: f.px(state.b), y: f.py(state.a) }, "y") : null}
+        {kind === "cut" || kind === "profit" || kind === "threshold" ? handle("a", `Border, ${data.x.label}`, { x: f.px(state.a), y: f.B }, "x") : null}
       </div>
-      {free ? <CorrelationScale value={correlation(dragPoints(data, state))} /> : null}
+      {data.arrow ? (
+        <Scale value={cosine(data.arrow.fixed.to, [state.b, state.a])} words={["opposite", "right angle", "same way"]} />
+      ) : free ? (
+        <Scale value={correlation(dragPoints(data, state))} words={["opposite", "neither", "together"]} />
+      ) : null}
       <p
         aria-live="polite"
         className={cn("mt-2 min-h-[4.5rem] px-1 text-[15px] font-semibold leading-6 sm:min-h-12", done && !data.percent ? "text-emerald-700 dark:text-emerald-300" : "text-foreground")}
@@ -312,14 +326,14 @@ function Axes({ data, state, f, h }: PictureProps & { h: number }) {
   const every = Math.ceil(((data.points?.length ?? 0) * 44) / (f.R - f.L));
   const xTicks = data.spread ? [] : data.path ? data.points!.map((p) => p[0]).filter((_, i) => i % every === 0) : axisTicks(...range.x, Math.max(3, Math.min(8, (f.R - f.L) / 70)));
   // The height of a valley is an average square, which has no unit a learner can read. Only its shape matters.
-  const yTicks = data.chance ? [0, 0.5, 1] : data.profit ? [0, 1] : data.valley || data.draw ? [] : data.percent && state.big ? percentTicks(...range.y) : axisTicks(...range.y, 4);
+  const yTicks = data.chance ? [0, 0.5, 1] : data.profit || data.threshold ? [0, 1] : data.valley || data.draw ? [] : data.percent && state.big ? percentTicks(...range.y) : axisTicks(...range.y, 4);
   return (
     <g>
       {yTicks.map((t) => (
         <g key={t}>
           <line x1={f.L} x2={f.R} y1={f.py(t)} y2={f.py(t)} strokeWidth={1} className="stroke-border" />
           <text x={f.L - 14} y={f.py(t) + 4} textAnchor="end" className={cn(NEUTRAL.mutedText, TEXT, "tabular-nums")}>
-            {data.profit ? (t ? "Yes" : "No") : tickText(t)}
+            {data.profit || data.threshold ? (t ? "Yes" : "No") : tickText(t)}
           </text>
         </g>
       ))}
@@ -415,10 +429,10 @@ function BestLines({ data, state, f }: PictureProps) {
 }
 
 /**
- * Where the correlation is between -1 and 1: a bar that grows from 0, not a dot, because a dot on a
+ * Where a correlation or a cosine is between -1 and 1: a bar that grows from 0, not a dot, because a dot on a
  * track looks like something to drag. The sentence under it says the number.
  */
-function CorrelationScale({ value }: { value: number }) {
+function Scale({ value, words }: { value: number; words: [string, string, string] }) {
   return (
     <div aria-hidden className="mx-3 mt-2 text-[12px] text-muted-foreground sm:text-[13px]">
       <div className="relative h-4">
@@ -432,9 +446,9 @@ function CorrelationScale({ value }: { value: number }) {
         />
       </div>
       <div className="mt-1 grid grid-cols-3">
-        <span>-1: opposite</span>
-        <span className="text-center">0: neither</span>
-        <span className="text-right">1: together</span>
+        <span>{`-1: ${words[0]}`}</span>
+        <span className="text-center">{`0: ${words[1]}`}</span>
+        <span className="text-right">{`1: ${words[2]}`}</span>
       </div>
     </div>
   );

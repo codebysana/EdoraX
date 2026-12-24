@@ -1,7 +1,8 @@
 // Grid as a pure model: a table of numbers the learner taps. A grid is one of
-// four kinds: a table to read by row, column or cell (`rows` and `columns`),
+// five kinds: a table to read by row, column or cell (`rows` and `columns`),
 // rows that meet their weights (add `weights`), a picture made of numbers
-// (`paint`) or a message turned into word counts (`words`). No React here, and no import but zod: the publisher in
+// (`paint`), a message turned into word counts (`words`) or two rows held next to
+// each other (`compare`). No React here, and no import but zod: the publisher in
 // Edorax-core copies this file whole.
 import { z } from "zod";
 
@@ -54,6 +55,8 @@ const gridBaseSchema = z
       .object({ list: z.array(z.string().regex(/^[\p{L}\p{N}']+$/u, "one word, letters and digits only").max(9)).min(3).max(8), start: z.string().min(1).max(120) })
       .passthrough()
       .optional(),
+    /** The learner taps two rows, and each column shows how far apart they are. */
+    compare: z.object({ gap: z.string().min(1).max(10).default("Gap") }).passthrough().optional(),
     /** The sentence after a tap. Names in braces are filled in: see GRID_WORDS. */
     say: z.object({ row: template.optional(), column: template.optional(), cell: template.optional() }).passthrough().default({}),
     hint: z.string().max(140).optional(),
@@ -61,7 +64,7 @@ const gridBaseSchema = z
   .passthrough();
 
 type GridBase = z.infer<typeof gridBaseSchema>;
-export type GridKind = "show" | "weights" | "paint" | "words";
+export type GridKind = "show" | "weights" | "paint" | "words" | "compare";
 
 /** The names each sentence can fill in. Rows and columns count from 0, as Python does. */
 export const GRID_WORDS: Record<GridKind, Partial<Record<"row" | "column" | "cell", readonly string[]>>> = {
@@ -69,6 +72,7 @@ export const GRID_WORDS: Record<GridKind, Partial<Record<"row" | "column" | "cel
   weights: { row: ["label", "total"], column: ["label", "value", "weight", "product"] },
   paint: { cell: ["row", "column", "value"] },
   words: { row: ["values", "total", "zeros"] },
+  compare: { row: ["first", "second", "same", "columns", "total"] },
 };
 
 /** The names for a column when a tap changes its number. `change` is what one tap does to the sum. */
@@ -83,12 +87,17 @@ const SAY: Record<GridKind, { row: string; column: string; cell: string }> = {
   weights: { row: "{label} times the weights: {total}.", column: "{label}: {value} times {weight} is {product}.", cell: "" },
   paint: { row: "", column: "", cell: "Row {row}, column {column} is now {value}." },
   words: { row: "The message is now the row {values}.", column: "", cell: "" },
+  compare: { row: "{first} and {second} are the same on {same} of {columns}. The gaps add up to {total}.", column: "", cell: "" },
 };
 
 /** Problems with the data in plain English. Empty when fine. */
 export function checkGrid(data: GridBase): string[] {
   const problems: string[] = [];
   const kind = gridKind(data);
+  if (data.compare) {
+    for (const key of ["weights", "addRow", "addColumn", "paint", "words"] as const) if (data[key] !== undefined) problems.push(`compare works on rows alone, so leave out ${key}`);
+    if ((data.rows?.length ?? 0) < 3) problems.push("compare needs 3 rows or more, or there is nothing to choose");
+  }
   if (data.paint || data.words) {
     for (const key of ["columns", "rows", "weights", "addRow", "addColumn"] as const) {
       if (data[key] !== undefined) problems.push(`${data.paint ? "a picture uses paint.cells" : "a message uses words.list"}, so leave out ${key}`);
@@ -164,7 +173,7 @@ export const gridDataSchema = gridBaseSchema.superRefine((data, ctx) => {
 export type GridData = z.infer<typeof gridDataSchema>;
 
 export function gridKind(data: GridBase): GridKind {
-  return data.words ? "words" : data.paint ? "paint" : data.weights ? "weights" : "show";
+  return data.compare ? "compare" : data.words ? "words" : data.paint ? "paint" : data.weights ? "weights" : "show";
 }
 
 // ---------- words ----------
@@ -328,6 +337,31 @@ export function shuffleSentence(data: GridData, column: number | null): string {
   if (column === null) return `The usual miss is ${before}. Tap a column name to shuffle that column.`;
   const after = sayCell(Math.round(shuffleScore(data, shuffledRows(data, column)).miss));
   return fill(data.say.column ?? "{label} is shuffled. The usual miss was {before} and is now {after}.", { label: data.columns![column], before, after });
+}
+
+// ---------- compare: two rows next to each other ----------
+
+/** The two rows after a tap: a new row pushes out the older one, and a tap on a picked row lets it go. */
+export function pickTwo(picked: number[], row: number): number[] {
+  return picked.includes(row) ? picked.filter((r) => r !== row) : [...picked, row].slice(-2);
+}
+
+/** How far apart two rows are in each column. */
+export function gaps(data: GridData, [a, b]: number[]): number[] {
+  const [first, second] = [data.rows![a].values, data.rows![b].values];
+  return first.map((v, i) => Math.abs(v - second[i]));
+}
+
+export function compareSentence(data: GridData, picked: number[]): string {
+  if (picked.length < 2) return picked.length ? `Now tap a second row to hold next to ${data.rows![picked[0]].label}.` : "Tap two rows to compare them.";
+  const g = gaps(data, picked);
+  return fill(data.say.row ?? SAY.compare.row, {
+    first: data.rows![picked[0]].label,
+    second: data.rows![picked[1]].label,
+    same: String(g.filter((v) => v === 0).length),
+    columns: String(g.length),
+    total: sayCell(g.reduce((sum, v) => sum + v, 0)),
+  });
 }
 
 // ---------- words: a message as a row of counts ----------

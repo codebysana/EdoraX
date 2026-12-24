@@ -1035,6 +1035,37 @@ import { productM6VerdictOrQuestions } from "./product-m6-verdict-or-questions/d
 import { productM7MutedFrame } from "./product-m7-muted-frame/data";
 import { productM7PageOrder } from "./product-m7-page-order/data";
 import { productM7WhereLinksGo } from "./product-m7-where-links-go/data";
+import { productFindWhyTrust } from "./product-find-why-trust/data";
+import { productFindWhyThisMatch } from "./product-find-why-this-match/data";
+import { productFindHowSure } from "./product-find-how-sure/data";
+import { productFindReasonOrNot } from "./product-find-reason-or-not/data";
+import { productPatternAskLess } from "./product-pattern-ask-less/data";
+import { productPatternBrowseSearchFilter } from "./product-pattern-browse-search-filter/data";
+import { productPatternConfirmOrUndo } from "./product-pattern-confirm-or-undo/data";
+import { productPatternFilterCounts } from "./product-pattern-filter-counts/data";
+import { productPatternJobStatus } from "./product-pattern-job-status/data";
+import { productPatternLayoutCompare } from "./product-pattern-layout-compare/data";
+import { productPatternPanelOrPage } from "./product-pattern-panel-or-page/data";
+import { productPatternPanelPage } from "./product-pattern-panel-page/data";
+import { productPatternPrefill } from "./product-pattern-prefill/data";
+import { productPatternScene } from "./product-pattern-scene/data";
+import { productPatternUndo } from "./product-pattern-undo/data";
+import { productPatternWhichLayout } from "./product-pattern-which-layout/data";
+import { productPatternWorthAPing } from "./product-pattern-worth-a-ping/data";
+import { productFeedbackGroup } from "./product-feedback-group/data";
+import { productFeedbackLeadingOrNeutral } from "./product-feedback-leading-or-neutral/data";
+import { productFeedbackScene } from "./product-feedback-scene/data";
+import { productFeedbackSeenOrSuggested } from "./product-feedback-seen-or-suggested/data";
+import { productFeedbackSeverity } from "./product-feedback-severity/data";
+import { productFeedbackSplit } from "./product-feedback-split/data";
+import { productFeedbackTaskWording } from "./product-feedback-task-wording/data";
+import { productFindNextMove } from "./product-find-next-move/data";
+import { productFindNextStep } from "./product-find-next-step/data";
+import { productFindNoDeadEnd } from "./product-find-no-dead-end/data";
+import { productFindPreparedOrDone } from "./product-find-prepared-or-done/data";
+import { productFindRefreshKeeps } from "./product-find-refresh-keeps/data";
+import { productFindScene } from "./product-find-scene/data";
+import { productFindWhatRefreshKeeps } from "./product-find-what-refresh-keeps/data";
 import type { SceneSpec } from "./renderers/scene/SceneCanvas";
 import { storyOrUsually } from "./story-or-usually/data";
 import { myPartTeamPart } from "./my-part-team-part/data";
@@ -2223,6 +2254,37 @@ export const canvasRegistry: Record<CanvasSlug, CanvasSpec> = {
   "product-m7-muted-frame": productM7MutedFrame,
   "product-m7-page-order": productM7PageOrder,
   "product-m7-where-links-go": productM7WhereLinksGo,
+  "product-find-why-trust": productFindWhyTrust,
+  "product-find-why-this-match": productFindWhyThisMatch,
+  "product-find-how-sure": productFindHowSure,
+  "product-find-reason-or-not": productFindReasonOrNot,
+  "product-pattern-ask-less": productPatternAskLess,
+  "product-pattern-browse-search-filter": productPatternBrowseSearchFilter,
+  "product-pattern-confirm-or-undo": productPatternConfirmOrUndo,
+  "product-pattern-filter-counts": productPatternFilterCounts,
+  "product-pattern-job-status": productPatternJobStatus,
+  "product-pattern-layout-compare": productPatternLayoutCompare,
+  "product-pattern-panel-or-page": productPatternPanelOrPage,
+  "product-pattern-panel-page": productPatternPanelPage,
+  "product-pattern-prefill": productPatternPrefill,
+  "product-pattern-scene": productPatternScene,
+  "product-pattern-undo": productPatternUndo,
+  "product-pattern-which-layout": productPatternWhichLayout,
+  "product-pattern-worth-a-ping": productPatternWorthAPing,
+  "product-feedback-group": productFeedbackGroup,
+  "product-feedback-leading-or-neutral": productFeedbackLeadingOrNeutral,
+  "product-feedback-scene": productFeedbackScene,
+  "product-feedback-seen-or-suggested": productFeedbackSeenOrSuggested,
+  "product-feedback-severity": productFeedbackSeverity,
+  "product-feedback-split": productFeedbackSplit,
+  "product-feedback-task-wording": productFeedbackTaskWording,
+  "product-find-next-move": productFindNextMove,
+  "product-find-next-step": productFindNextStep,
+  "product-find-no-dead-end": productFindNoDeadEnd,
+  "product-find-prepared-or-done": productFindPreparedOrDone,
+  "product-find-refresh-keeps": productFindRefreshKeeps,
+  "product-find-scene": productFindScene,
+  "product-find-what-refresh-keeps": productFindWhatRefreshKeeps,
   "story-or-usually": storyOrUsually,
   "my-part-team-part": myPartTeamPart,
   "samer-decision-weights": samerDecisionWeights,

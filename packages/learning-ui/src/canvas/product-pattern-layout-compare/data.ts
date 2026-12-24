@@ -24,15 +24,15 @@ const name = (text: string): SpecBlock => ({ kind: "text", text, size: 12.5, wei
 // The seats and the day sit in a different place on each card.
 function card(g: Group, i: number): SpecBlock {
   const orders: SpecBlock[][] = [
-    [name(g.name), line(`${g.day} ${g.time}`), line(g.place), line(`${g.seats} free seats`)],
-    [name(g.name), line(`${g.seats} free seats`), line(`${g.place}, ${g.day} ${g.time}`)],
-    [line(`${g.day} ${g.time}`), name(g.name), line(`${g.seats} free seats, ${g.place}`)],
+    [name(g.name), line(`${g.day} ${g.time}`), line(g.place), line(g.level), line(`${g.seats} free seats`)],
+    [name(g.name), line(`${g.seats} free seats`), line(`${g.place}, ${g.day} ${g.time}`), line(g.level)],
+    [line(`${g.day} ${g.time}`), name(g.name), line(g.level), line(`${g.seats} free seats, ${g.place}`)],
   ];
   return { kind: "box", border: true, pad: 8, gap: 2, children: orders[i % 3] };
 }
 
 const CARDS: SpecScreen = {
-  alt: "Five groups as cards. The day and the free seats sit in a different place on each card.",
+  alt: "Five groups as cards with all six facts. The day and the free seats sit in a different place on each card.",
   gap: 7,
   blocks: [TASK, ...GROUPS.map(card)],
 };
@@ -47,7 +47,7 @@ function row(cells: string[], weights: number[], size: number, gap: number, head
 }
 
 const PHONE: SpecScreen = {
-  alt: "A phone table with the group name, Day and Seats. Each fact stands in its own column, so the Wednesday seats can be read down.",
+  alt: "A phone table with the group name, Day and Seats. The Wednesday seats can be read down. A line says time, place and level are one swipe away.",
   gap: 8,
   blocks: [
     TASK,
@@ -76,13 +76,13 @@ export const productPatternLayoutCompare: CustomCanvasSpec = {
   title: "Most free seats on Wednesday",
   purpose: "Try one task on cards, on a phone table and on a six-column table squeezed onto a phone.",
   limits:
-    "The drawing shows the layout, not a real phone, and nobody was timed. The phone table rules come from NN/g articles on tables and on tables on phones, which are expert advice. Halaqa is fictional.",
+    "The drawing shows the layout, not a real phone, and nobody was timed. The changing order of facts on the cards is a choice made for this drawing. The phone table rules come from NN/g articles on tables and on tables on phones, which are expert advice. Halaqa is fictional.",
   component: makeSpecimenCompareCanvas({
     choiceLabel: "Layout",
     versions: [
-      { id: "cards", label: "Cards", screen: CARDS, verdict: { text: "Seats move from card to card", tone: "warn" } },
-      { id: "phone", label: "Phone table", screen: PHONE, verdict: { text: "Name, day and seats line up", tone: "good" } },
-      { id: "squeezed", label: "6 columns", screen: SQUEEZED, verdict: { text: "Six columns: the text is too small", tone: "bad" } },
+      { id: "cards", label: "Cards", screen: CARDS, verdict: { text: "Each card orders facts its own way", tone: "accent" } },
+      { id: "phone", label: "Phone table", screen: PHONE, verdict: { text: "Name, day and seats in columns", tone: "accent" } },
+      { id: "squeezed", label: "6 columns", screen: SQUEEZED, verdict: { text: "All six facts, in very small text", tone: "accent" } },
     ],
     hint: "Find the answer in each version.",
     start: "cards",

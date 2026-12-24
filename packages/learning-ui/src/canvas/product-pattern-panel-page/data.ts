@@ -2,9 +2,9 @@ import type { CustomCanvasSpec } from "../registry";
 import type { SpecBlock, SpecScreen } from "../models/ui-specimen";
 import { makeSpecimenCompareCanvas } from "../primitives/canvas-factories";
 
-// Product Sense, chapter 7.4: the same group three ways. Halaqa is fictional.
-// A side panel is right for a quick look, a long form in a phone sheet is
-// wrong, and a page with its own address is right for sharing.
+// Product Sense, chapter 7.4: a short look and a long task. Halaqa is
+// fictional. A side panel is right for a quick look. The same 12-field form
+// then appears in a phone sheet (wrong) and on its own page (right).
 
 const row = (name: string, meta: string): SpecBlock => ({
   kind: "box",
@@ -36,8 +36,8 @@ const SIDE: SpecScreen = {
           children: [
             row("Data structures, exam Thursday", "Wed 7 pm"),
             row("Statistics 101 revision", "Mon 7 pm"),
-            row("Physics lab prep", "Thu 2 pm"),
-            row("Arabic literature reading", "Sun 4 pm"),
+            row("Physics lab prep", "Wed 2 pm"),
+            row("Arabic literature reading", "Wed 4 pm"),
           ],
         },
         {
@@ -57,8 +57,16 @@ const SIDE: SpecScreen = {
   ],
 };
 
+const field = (label: string, value: string): SpecBlock => ({ kind: "field", label, value });
+
+// The same 12 fields, in the same order, in the sheet and on the page.
+const NAME = field("Name", "Statistics 101 revision");
+const DAY = field("Day", "Monday");
+const TIME = field("Time", "7 pm");
+const PLACE = field("Place", "Main library");
+
 const SHEET: SpecScreen = {
-  alt: "A phone with a bottom sheet over the list. The sheet holds a long group form that scrolls inside the sheet, with more fields hidden below.",
+  alt: "A phone with a bottom sheet over the list. The sheet holds an edit form and shows 4 of its 12 fields. A line says to scroll inside for 8 more.",
   gap: 6,
   blocks: [
     { kind: "nav", title: "Groups" },
@@ -72,10 +80,10 @@ const SHEET: SpecScreen = {
       gap: 6,
       children: [
         { kind: "text", text: "Edit group", size: 13, weight: 700 },
-        { kind: "field", label: "Name", value: "Statistics 101 revision" },
-        { kind: "field", label: "Day", value: "Monday" },
-        { kind: "field", label: "Time", value: "7 pm" },
-        { kind: "field", label: "Place", value: "Main library" },
+        NAME,
+        DAY,
+        TIME,
+        PLACE,
         { kind: "text", text: "Scroll inside for 8 more fields", size: 11, weight: 600, tone: "bad", align: "center" },
       ],
     },
@@ -83,33 +91,41 @@ const SHEET: SpecScreen = {
 };
 
 const PAGE: SpecScreen = {
-  alt: "The group on its own page. An address line reads halaqa.app/groups/stats-101, with the group's facts, a Share button and a Join button.",
-  gap: 9,
+  alt: "The same edit form on its own page, in one column, drawn at full length because the whole page scrolls. An address line reads halaqa.app/groups/stats-101/edit. A Back arrow, all 12 fields and a Save button are shown.",
+  gap: 7,
   blocks: [
-    { kind: "box", fill: "muted", pad: 8, children: [{ kind: "text", text: "halaqa.app/groups/stats-101", size: 11.5, font: "mono", align: "center" }] },
-    { kind: "nav", title: "Statistics 101", back: true },
-    { kind: "text", text: "Statistics 101 revision", size: 15, weight: 700 },
-    { kind: "text", text: "Monday 7 pm, main library", size: 12.5 },
-    { kind: "text", text: "Bring your problem sheet. We work in pairs and finish by 9 pm.", size: 12, tone: "muted" },
-    { kind: "button", label: "Share", variant: "secondary", full: true },
-    { kind: "button", label: "Join", full: true },
+    { kind: "box", fill: "muted", pad: 8, children: [{ kind: "text", text: "halaqa.app/groups/stats-101/edit", size: 11, font: "mono", align: "center" }] },
+    { kind: "nav", title: "Edit group", back: true },
+    NAME,
+    DAY,
+    TIME,
+    PLACE,
+    field("Level", "First year"),
+    field("Language", "Arabic"),
+    field("Free seats", "6"),
+    field("Course", "Statistics"),
+    field("Host", "Yousef"),
+    field("Bring", "Problem sheet"),
+    field("Ends", "9 pm"),
+    field("Rules", "Work in pairs"),
+    { kind: "button", label: "Save", full: true },
   ],
 };
 
 export const productPatternPanelPage: CustomCanvasSpec = {
   kind: "custom",
-  title: "One group, three containers",
-  purpose: "Switch between a side panel, a long form in a phone sheet and a page with its own address.",
+  title: "A short look and a long form",
+  purpose: "Compare a side panel for a short look with one long form in a phone sheet and on its own page.",
   limits:
     "The pictures do not scroll or close, so accidental dismissal is only described. The rules come from Material 3 and NN/g on sheets and an older W3C standard (2010) on addresses, not from tests of this app. Halaqa is fictional.",
   component: makeSpecimenCompareCanvas({
     choiceLabel: "Screen",
     versions: [
-      { id: "side", label: "Side panel", screen: SIDE, verdict: { text: "Quick look, and the list stays", tone: "good" } },
-      { id: "sheet", label: "Long sheet", screen: SHEET, verdict: { text: "Long form, small box, hidden fields", tone: "bad" } },
-      { id: "page", label: "Own page", screen: PAGE, verdict: { text: "Its own address: easy to send", tone: "good" } },
+      { id: "side", label: "Side panel", screen: SIDE, verdict: { text: "Next meeting, list still in view", tone: "accent" } },
+      { id: "sheet", label: "Form: sheet", screen: SHEET, verdict: { text: "4 of 12 fields in view", tone: "accent" } },
+      { id: "page", label: "Form: page", screen: PAGE, verdict: { text: "All 12 fields, page scrolls as one", tone: "accent" } },
     ],
-    hint: "Ask what each one is good for.",
+    hint: "Compare what you can see and keep.",
     start: "side",
   }),
 };

@@ -10,13 +10,15 @@ import { makeSpecimenCompareCanvas } from "../primitives/canvas-factories";
 const BUTTON: SpecBlock = { kind: "button", label: "Find groups", full: true };
 
 const BLANK: SpecScreen = {
-  alt: "The Find me a group form with three empty fields: course, days and campus.",
+  alt: "The Find me a group form with five empty fields: course, free days, campus, level and language.",
   gap: 9,
   blocks: [
     { kind: "nav", title: "Find me a group" },
     { kind: "field", label: "Course", placeholder: "Type your course" },
     { kind: "field", label: "Free days", placeholder: "Type your days" },
     { kind: "field", label: "Campus", placeholder: "Type your campus" },
+    { kind: "field", label: "Level", placeholder: "Starter or advanced" },
+    { kind: "field", label: "Language", placeholder: "Choose a language" },
     BUTTON,
   ],
 };
@@ -40,17 +42,19 @@ function filled(labelText: string, value: string, source = "From your timetable"
 const FIELDS: SpecBlock[] = [
   filled("Course", "Data structures"),
   filled("Free days", "Mon and Wed evenings"),
-  filled("Campus", "Engineering building", "From your student email"),
+  filled("Campus", "North campus", "From your student email"),
+  { kind: "field", label: "Level", placeholder: "Starter or advanced" },
+  { kind: "field", label: "Language", placeholder: "Choose a language" },
 ];
 
 const FILLED: SpecScreen = {
-  alt: "The same form filled in for Tariq. Course and free days say From your timetable, campus says From your student email, and each has a Change link.",
+  alt: "The same form filled in for Tariq. Course and free days say From your timetable, campus says From your student email, and each has a Change link. Level and language are empty.",
   gap: 9,
   blocks: [{ kind: "nav", title: "Find me a group" }, ...FIELDS, BUTTON],
 };
 
 const PRETICKED: SpecScreen = {
-  alt: "The filled form with a box already ticked: Share my phone number with group members.",
+  alt: "The filled form with a box already ticked: Share my phone number with group members. A note says he added the number at sign-up.",
   gap: 9,
   blocks: [
     { kind: "nav", title: "Find me a group" },
@@ -64,6 +68,7 @@ const PRETICKED: SpecScreen = {
           { kind: "icon", glyph: "check", tone: "accent", size: 16 },
           { kind: "text", text: "Share my phone number with group members", size: 12.5, weight: 600 },
         ] },
+        { kind: "text", text: "You added it at sign-up", size: 11, tone: "muted" },
         { kind: "text", text: "Already ticked", size: 11, tone: "bad" },
       ],
     },
@@ -80,9 +85,9 @@ export const productPatternPrefill: CustomCanvasSpec = {
   component: makeSpecimenCompareCanvas({
     choiceLabel: "Form",
     versions: [
-      { id: "blank", label: "Blank", screen: BLANK, verdict: { text: "He types what Halaqa knows", tone: "bad" } },
-      { id: "filled", label: "Filled", screen: FILLED, verdict: { text: "Filled, marked and easy to change", tone: "good" } },
-      { id: "ticked", label: "Pre-ticked", screen: PRETICKED, verdict: { text: "A choice made for him", tone: "bad" } },
+      { id: "blank", label: "Blank", screen: BLANK, verdict: { text: "Five empty fields", tone: "accent" } },
+      { id: "filled", label: "Filled", screen: FILLED, verdict: { text: "Three filled, two left to ask", tone: "accent" } },
+      { id: "ticked", label: "Pre-ticked", screen: PRETICKED, verdict: { text: "A sharing box is already ticked", tone: "accent" } },
     ],
     hint: "Ask who chose each answer.",
     start: "blank",

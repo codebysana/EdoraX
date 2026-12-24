@@ -4,62 +4,63 @@ import { makeSorterCanvas } from "../primitives/canvas-factories";
 
 // Product Sense, chapter 7.5: how much should Halaqa (fictional) stand between
 // a tap and the result? The rule, stated in the reasons:
-// - Just do it: small, and one tap puts it back.
-// - Offer undo: it removes something, but Halaqa can restore it.
-// - Confirm first: serious, or it cannot be taken back. Name what happens.
-// Three cards point the wrong way on the surface: "delete" on a note that is
+// Ask in this order:
+// - Serious, or cannot come back: confirm first and name what happens.
+// - The way back stays on screen: just do it.
+// - The item leaves the screen but can be restored: offer undo.
+// Three cards point the wrong way on the surface: "delete" on a draft that is
 // kept is an undo case, "send" is a confirm case, and "close" is nothing.
 
 export const CONFIRM_BUCKETS: SortBucket[] = [
-  { id: "do", label: "Just do it", sub: "no question" },
-  { id: "undo", label: "Offer undo", sub: "act, then undo" },
-  { id: "confirm", label: "Confirm first", sub: "name the loss" },
+  { id: "do", label: "Just do it", sub: "way back in view" },
+  { id: "undo", label: "Offer undo", sub: "gone, restorable" },
+  { id: "confirm", label: "Confirm first", sub: "serious or final" },
 ];
 
 export const CONFIRM_CARDS: SortCard[] = [
   {
     id: "save",
-    text: "Save a group to look at later.",
+    text: "Save a group. A second tap removes it.",
     answer: "do",
     why: {
-      undo: "Tapping Save again already removes it. A separate undo bar adds nothing.",
-      confirm: "Nothing is lost by saving. A question here only teaches people to click through.",
+      undo: "The Save button stays on screen and takes it back. An undo bar would only repeat it.",
+      confirm: "Nothing is serious and the way back is on screen. A question teaches people to click through.",
     },
   },
   {
     id: "leave",
-    text: "Leave a group that you can join again.",
+    text: "Leave a group. It drops off your list. You can rejoin.",
     answer: "undo",
     why: {
-      do: "Leaving by mistake is possible and he may miss messages. Give him a way back right away.",
-      confirm: "He can join again, so asking first slows every leave. Do it and offer undo.",
+      do: "The group leaves the screen, so the way back is not in view. Offer Undo.",
+      confirm: "He can rejoin, so it is not serious or final. Do it, then offer Undo.",
     },
   },
   {
     id: "delete",
-    text: "Delete a group: 23 shared files, 9 members.",
+    text: "Delete a group: 23 files, 9 members. No restore.",
     answer: "confirm",
     why: {
-      do: "Nine people lose 23 files. That is too serious to happen on one tap.",
-      undo: "These files cannot be brought back here, so undo would be a false promise. Ask and name the loss.",
+      do: "Nine people lose 23 files for good. Serious or final comes first: confirm.",
+      undo: "The files cannot be restored, so undo would be a false promise. Ask and name the loss.",
     },
   },
   {
     id: "mute",
-    text: "Mute a busy chat.",
+    text: "Mute a chat. The Unmute button stays there.",
     answer: "do",
     why: {
-      undo: "An undo bar would also work, but the mute button already unmutes in one tap. Nothing is lost.",
-      confirm: "Muting loses nothing and is easy to turn off. A question would only be in the way.",
+      undo: "Unmute is already on screen, so an undo bar would only repeat it.",
+      confirm: "Nothing serious is lost and the way back is on screen. Do not ask.",
     },
   },
   {
-    id: "remove-member",
-    text: "Remove a member, who can be added back.",
+    id: "remove-saved",
+    text: "Remove a file from your saved list. It stays in the group.",
     answer: "undo",
     why: {
-      do: "This changes another person's access. A wrong tap needs an easy way back.",
-      confirm: "The member can be added back, so do it and offer undo. Confirm is for serious loss.",
+      do: "The file leaves your list, so the way back is not in view. Offer Undo.",
+      confirm: "Only your list changes and the group keeps the file. Offer Undo.",
     },
   },
   {
@@ -67,8 +68,8 @@ export const CONFIRM_CARDS: SortCard[] = [
     text: "Change the meeting time for all 9 members.",
     answer: "confirm",
     why: {
-      do: "Nine people plan around this time. One slip could send them to the wrong meeting.",
-      undo: "The time can be set back, but members may have seen it and changed plans. Ask first.",
+      do: "Nine people plan around this time, so it is serious. Ask before it changes.",
+      undo: "The time can be set back, but plans may have changed. It is serious, so confirm.",
     },
   },
   {
@@ -76,16 +77,16 @@ export const CONFIRM_CARDS: SortCard[] = [
     text: "Close the list of members.",
     answer: "do",
     why: {
-      undo: "Opening the list again is the undo. No extra button is needed.",
-      confirm: "Close sounds final, but nothing is lost. Asking would be noise.",
+      undo: "The button that opens the list stays on screen. No Undo is needed.",
+      confirm: "Close sounds final, but the way back stays on screen. Asking only slows people.",
     },
   },
   {
     id: "draft",
-    text: "Delete your own draft, kept for 30 days.",
+    text: "Delete your draft. It leaves the list, kept 30 days.",
     answer: "undo",
     why: {
-      do: "It removes his writing. Show him that it is gone and how to get it back.",
+      do: "The draft leaves the screen. Show him how to get it back with Undo.",
       confirm: "Delete sounds serious, but the draft is kept for 30 days. Undo is enough.",
     },
   },
@@ -94,7 +95,7 @@ export const CONFIRM_CARDS: SortCard[] = [
     text: "Send a room change message to 9 members.",
     answer: "confirm",
     why: {
-      do: "Nine people may walk to the wrong room. A sent message is hard to take back.",
+      do: "Nine people may walk to the wrong room. A sent message cannot be taken back.",
       undo: "A message that was read cannot be unread. Show the room and ask before sending.",
     },
   },
@@ -105,13 +106,13 @@ export const productPatternConfirmOrUndo: CustomCanvasSpec = {
   title: "Just do it, undo or confirm?",
   purpose: "Sort nine actions into just do it, offer undo or confirm first, with a short reason after each wrong try.",
   limits:
-    "Some actions could fairly go in two trays, and undo is only honest if the app can really restore. The rule comes from NN/g articles on confirmation and undo, which are expert advice. Halaqa is fictional.",
+    "The order of questions is the course's way to sort, and undo is only honest if the app can really restore. The advice behind it is from NN/g articles on confirmation and undo. Halaqa is fictional.",
   component: makeSorterCanvas({
     buckets: CONFIRM_BUCKETS,
     cards: CONFIRM_CARDS,
     deckLabel: "Action in Halaqa",
     prompt: "What should happen on this tap?",
     hint: "Tap the tray this card belongs in, or drag the card onto it.",
-    endNote: "Small: do it. Can be restored: offer undo. Serious or final: confirm and name it.",
+    endNote: "Serious or final: confirm. Way back in view: do it. Gone: undo.",
   }),
 };

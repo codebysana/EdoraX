@@ -32,7 +32,7 @@ export const PING_CARDS: SortCard[] = [
     text: "Three new messages in a busy group chat.",
     answer: "daily",
     why: {
-      now: "A busy chat would ping all day. Group the messages so people do not turn everything off.",
+      now: "A busy chat would send messages all day. Group the messages so people do not turn everything off.",
       quiet: "He is in the group and may want to know. One summary is enough.",
     },
   },
@@ -65,10 +65,10 @@ export const PING_CARDS: SortCard[] = [
   },
   {
     id: "partner",
-    text: "His study partner search found two matches.",
+    text: "Partner search: 2 matches, both may join others today.",
     answer: "now",
     why: {
-      daily: "A summary is fair too. But he asked for this and is waiting, and the two may soon join others.",
+      daily: "He asked and is waiting, and both may join others today. Tomorrow can be too late.",
       quiet: "He started this search and left. Silence means he may never see the result.",
     },
   },
@@ -103,7 +103,7 @@ export const PING_CARDS: SortCard[] = [
 
 export const productPatternWorthAPing: CustomCanvasSpec = {
   kind: "custom",
-  title: "Is it worth a ping?",
+  title: "Is it worth a message?",
   purpose: "Sort nine events into tell now, daily summary or stay quiet, with a short reason after each wrong try.",
   limits:
     "Real people want different things, so they need settings to change this. The rule follows NN/g on push notifications and Apple guidance, which binds Apple platforms only. Halaqa is fictional.",

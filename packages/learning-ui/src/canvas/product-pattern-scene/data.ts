@@ -10,17 +10,18 @@ type Group = { name: string; when: string; seats: number };
 
 const GROUPS: Group[] = [
   { name: "Data structures, exam Thursday", when: "Wed 7 pm", seats: 2 },
-  { name: "Statistics 101 revision", when: "Mon 7 pm", seats: 0 },
-  { name: "Arabic literature reading", when: "Sun 4 pm", seats: 5 },
+  { name: "Statistics 101 revision", when: "Mon 7 pm", seats: 6 },
+  { name: "Arabic literature reading", when: "Wed 4 pm", seats: 5 },
   { name: "Algorithms and data structures", when: "Tue 8 pm", seats: 3 },
-  { name: "Physics lab prep", when: "Thu 2 pm", seats: 4 },
-  { name: "Data structures revision", when: "Wed 4 pm", seats: 6 },
+  { name: "Physics lab prep", when: "Wed 2 pm", seats: 1 },
+  { name: "Data structures revision", when: "Sun 4 pm", seats: 6 },
   { name: "Data structures, evening sprint", when: "Tue 7 pm", seats: 0 },
-  { name: "Statistics 101 problem sets", when: "Sat 6 pm", seats: 1 },
+  { name: "Statistics 101 problem sets", when: "Sat 6 pm", seats: 0 },
 ];
 
 const TASK: SpecBlock = { kind: "text", text: "Which evening groups still have seats?", size: 12.5, weight: 700, tone: "accent" };
 const seatText = (n: number) => (n === 0 ? "Full" : n === 1 ? "1 seat" : `${n} seats`);
+const SEARCH: SpecBlock = { kind: "field", placeholder: "Search groups" };
 
 // The facts sit in a different order on different cards, as in the AI draft.
 function groupCard(g: Group, i: number): SpecBlock {
@@ -40,17 +41,18 @@ const CARD_ROWS: SpecBlock[] = [0, 2, 4, 6].map((i) => ({
 const CARDS: SpecScreen = {
   alt: "Eight groups as cards under the task: which evening groups still have seats? Each card puts the name, day, time and seats in a different order, under a search box.",
   gap: 7,
-  blocks: [TASK, { kind: "field", placeholder: "Search groups" }, ...CARD_ROWS],
+  blocks: [TASK, SEARCH, ...CARD_ROWS],
 };
 
 const LIST: SpecScreen = {
-  alt: "The same eight groups as a list of names with day and time. Seats are not shown, so the task cannot be answered without opening each group.",
+  alt: "The same eight groups as a list under a search box. Each row has the name, then the day, time and seats on a second line in the same order.",
   gap: 7,
   blocks: [
     TASK,
+    SEARCH,
     ...GROUPS.flatMap((g): SpecBlock[] => [
       { kind: "text", text: g.name, size: 12, weight: 600 },
-      { kind: "text", text: g.when, size: 10.5, tone: "muted" },
+      { kind: "text", text: `${g.when}, ${seatText(g.seats)}`, size: 10.5, tone: "muted" },
       { kind: "divider" },
     ]),
   ],
@@ -62,10 +64,11 @@ function tableRow(a: string, b: string, c: string, head = false): SpecBlock {
 }
 
 const TABLE: SpecScreen = {
-  alt: "The same eight groups as a table with columns Group, When and Seats. Three evening groups with seats can be read down the two right columns.",
+  alt: "The same eight groups as a table under a search box, with columns Group, When and Seats. The times and seats can be read down the two right columns.",
   gap: 7,
   blocks: [
     TASK,
+    SEARCH,
     tableRow("Group", "When", "Seats", true),
     ...GROUPS.flatMap((g): SpecBlock[] => [{ kind: "divider" }, tableRow(g.name, g.when, seatText(g.seats))]),
   ],
@@ -80,9 +83,9 @@ export const productPatternScene: CustomCanvasSpec = {
   component: makeSpecimenCompareCanvas({
     choiceLabel: "Layout",
     versions: [
-      { id: "cards", label: "Cards", screen: CARDS, verdict: { text: "You have to read every card", tone: "bad" } },
-      { id: "list", label: "List", screen: LIST, verdict: { text: "Names are easy, seats are hidden", tone: "warn" } },
-      { id: "table", label: "Table", screen: TABLE, verdict: { text: "The table answers it at a glance", tone: "good" } },
+      { id: "cards", label: "Cards", screen: CARDS, verdict: { text: "Facts move from card to card", tone: "accent" } },
+      { id: "list", label: "List", screen: LIST, verdict: { text: "Time and seats on the second line", tone: "accent" } },
+      { id: "table", label: "Table", screen: TABLE, verdict: { text: "Time and seats in two columns", tone: "accent" } },
     ],
     hint: "Find evening groups with seats in each.",
     start: "cards",

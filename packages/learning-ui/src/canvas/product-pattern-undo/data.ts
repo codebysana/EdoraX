@@ -62,7 +62,7 @@ const BAR: SpecScreen = {
 };
 
 const DELETE: SpecScreen = {
-  alt: "A box asks: Delete this group and its 23 files for all 9 members? This cannot be undone. The buttons are Delete group and files, and Cancel.",
+  alt: "A box asks: Delete Statistics 101 revision and its 23 files for all 9 members? This cannot be undone. The buttons are Delete group and files, and Cancel.",
   gap: 8,
   blocks: [
     { kind: "nav", title: "Statistics 101" },
@@ -73,7 +73,7 @@ const DELETE: SpecScreen = {
       pad: 14,
       gap: 10,
       children: [
-        { kind: "text", text: "Delete this group and its 23 files for all 9 members?", size: 14, weight: 700 },
+        { kind: "text", text: "Delete Statistics 101 revision and its 23 files for all 9 members?", size: 14, weight: 700 },
         { kind: "text", text: "This cannot be undone.", size: 12.5, tone: "bad", weight: 600 },
         { kind: "button", label: "Delete group and files", variant: "danger", full: true },
         { kind: "button", label: "Cancel", variant: "secondary", full: true },
@@ -92,9 +92,9 @@ export const productPatternUndo: CustomCanvasSpec = {
   component: makeSpecimenCompareCanvas({
     choiceLabel: "Screen",
     versions: [
-      { id: "sure", label: "Sure?", screen: SURE, verdict: { text: "No loss named. Easy to click past", tone: "bad" } },
-      { id: "bar", label: "Undo bar", screen: BAR, verdict: { text: "Done at once, one tap to go back", tone: "good" } },
-      { id: "delete", label: "Delete group", screen: DELETE, verdict: { text: "Serious: it names what is lost", tone: "good" } },
+      { id: "sure", label: "Sure?", screen: SURE, verdict: { text: "It does not say what is lost", tone: "accent" } },
+      { id: "bar", label: "Undo bar", screen: BAR, verdict: { text: "Already left, with Undo on screen", tone: "accent" } },
+      { id: "delete", label: "Delete group", screen: DELETE, verdict: { text: "It names the group and what goes", tone: "accent" } },
     ],
     hint: "Read what each one tells the person.",
     start: "sure",

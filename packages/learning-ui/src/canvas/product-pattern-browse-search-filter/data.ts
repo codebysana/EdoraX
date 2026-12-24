@@ -19,7 +19,7 @@ export const BROWSE_BUCKETS: SortBucket[] = [
 export const BROWSE_CARDS: SortCard[] = [
   {
     id: "twelve",
-    text: "12 groups for one course. Tariq wants one.",
+    text: "12 groups for one course. Tariq has no name in mind.",
     answer: "browse",
     why: {
       search: "Search needs a name or word he knows. He has none. Twelve groups can simply be looked through.",

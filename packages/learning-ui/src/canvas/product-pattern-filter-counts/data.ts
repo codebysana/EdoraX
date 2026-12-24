@@ -46,7 +46,7 @@ const COUNTS: SpecScreen = {
     label("Day"),
     pills([{ text: "Sunday (2)" }, { text: "Monday (1)" }, { text: "Wednesday (1)" }]),
     { kind: "text", text: "Saturday (0)", size: 11.5, weight: 600, tone: "faint" },
-    group("Arabic literature reading", "Sunday 6 pm"),
+    group("Short story circle", "Sunday 6 pm"),
     group("Poetry discussion", "Sunday 7 pm"),
     group("History essay circle", "Monday 6 pm"),
     group("Translation practice", "Wednesday 7 pm"),
@@ -83,9 +83,9 @@ export const productPatternFilterCounts: CustomCanvasSpec = {
   component: makeSpecimenCompareCanvas({
     choiceLabel: "Screen",
     versions: [
-      { id: "none", label: "No counts", screen: NONE, verdict: { text: "Blank. Which filter caused it?", tone: "bad" } },
-      { id: "counts", label: "Counts", screen: COUNTS, verdict: { text: "Saturday (0) warns before the tap", tone: "good" } },
-      { id: "back", label: "Way back", screen: BACK, verdict: { text: "It says why and gives one tap back", tone: "good" } },
+      { id: "none", label: "No counts", screen: NONE, verdict: { text: "Only the words No groups", tone: "accent" } },
+      { id: "counts", label: "Counts", screen: COUNTS, verdict: { text: "Each day shows a count", tone: "accent" } },
+      { id: "back", label: "Way back", screen: BACK, verdict: { text: "It names a filter to remove", tone: "accent" } },
     ],
     hint: "Compare what each screen tells Tariq.",
     start: "none",

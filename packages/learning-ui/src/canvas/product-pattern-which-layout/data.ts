@@ -4,15 +4,15 @@ import { makeSorterCanvas } from "../primitives/canvas-factories";
 
 // Product Sense, chapter 7.3: which layout fits the content and the task?
 // Halaqa is fictional. The rule, stated in the reasons:
-// - List: many items of one kind, scanned one after another.
+// - List: many items of one kind, to find or scan.
 // - Cards: a mixed set of different kinds, to browse.
-// - Table: several facts compared across items. Plan it for phones.
+// - Table: several facts weighed across items. Plan it for phones.
 // Three cards point the wrong way on the surface: "pick a group to join"
 // sounds like cards, "group photos" sounds like cards, and "phone" sounds as
 // if a table cannot work.
 
 export const LAYOUT_BUCKETS: SortBucket[] = [
-  { id: "list", label: "List", sub: "scan one kind" },
+  { id: "list", label: "List", sub: "find or scan" },
   { id: "cards", label: "Cards", sub: "a mix of things" },
   { id: "table", label: "Table", sub: "compare facts" },
 ];
@@ -47,11 +47,11 @@ export const LAYOUT_CARDS: SortCard[] = [
   },
   {
     id: "pick",
-    text: "Pick one group to join from 8 similar ones.",
+    text: "Pick 1 of 8 similar groups. Only the day matters.",
     answer: "list",
     why: {
-      cards: "Choosing sounds like cards, but the groups are one kind. A list keeps each fact in the same place.",
-      table: "A table helps when several facts decide. This case only asks him to pick among similar items.",
+      cards: "Choosing sounds like cards, but the groups are one kind. A list keeps the day in the same place.",
+      table: "A table helps to weigh several facts. Here he only finds a group by day, so a list is enough.",
     },
   },
   {
@@ -83,11 +83,11 @@ export const LAYOUT_CARDS: SortCard[] = [
   },
   {
     id: "photos",
-    text: "Groups have photos. Which has the most seats?",
+    text: "Groups have photos. Compare their seats and times.",
     answer: "table",
     why: {
-      list: "A list can show seats, but comparing them is easier when they stand in one column.",
-      cards: "Photos suggest cards, but the task is comparing numbers. Put the seats in one column.",
+      list: "A list can show both, but two facts are easier to compare when each has its own column.",
+      cards: "Photos suggest cards, but the task compares two facts. Give seats and times columns.",
     },
   },
   {
@@ -113,6 +113,6 @@ export const productPatternWhichLayout: CustomCanvasSpec = {
     deckLabel: "Content or task",
     prompt: "Which layout fits this best?",
     hint: "Tap the tray this card belongs in, or drag the card onto it.",
-    endNote: "One kind to scan: list. A mix to browse: cards. Facts to compare: table.",
+    endNote: "Finding one: list. A mix to browse: cards. Weighing facts: table.",
   }),
 };

@@ -3,6 +3,7 @@ import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/db/prisma.js";
 import { pickFirstChapter } from "../../src/services/catalog/first-chapter.js";
+import { publicChapterSource } from "../../src/services/catalog/public-source.js";
 import { ensureBaselineRelease } from "../../src/services/courses/releases.js";
 import { createCourseFixture, QUIZ_CONFIG } from "../helpers/fixtures.js";
 
@@ -35,6 +36,33 @@ describe("pickFirstChapter", () => {
   it("takes the first chapter that is not a quiz, across empty modules", () => {
     expect(pickFirstChapter([{ order: 1, chapters: [] }, { order: 2, chapters: [chapter("q", "QUIZ"), chapter("a"), chapter("b")] }])).toMatchObject({ id: "a", moduleOrder: 2 });
     expect(pickFirstChapter([{ order: 1, chapters: [chapter("q", "QUIZ")] }])).toBeNull();
+  });
+});
+
+describe("publicChapterSource", () => {
+  it("leaves only the id on every exercise, however its answer is written", () => {
+    const source = [
+      "# Title",
+      '<Quiz id="q1" prompt="2 + 2?" options={[{"id":"a","label":"4 > 3"}]} correctOptionIds={["a"]} explanation="Because." />',
+      '<Predict id="p1" prompt="Next?" correctOptionId="a" />',
+      '<OpenQuestion prompt="Why?" sampleAnswer="Secret." />',
+      '<CodeExercise\n  id="c1"\n  tests={[{"name":"adds","code":"if (add(1, 2) !== 3) throw 1"}]}\n  solution="return a + b"\n/>',
+      '&lt;Quiz id="old" correctOptionIds="a" /&gt;',
+      "```quiz\nquestion: Q\ncorrect: 1\n```",
+      "```js\nconst solution = 1;\n```",
+      '<ChapterRecap id="r1" />',
+    ].join("\n\n");
+    const out = publicChapterSource(source)!;
+    expect(out).toContain('<Quiz id="q1" />');
+    expect(out).toContain('<Predict id="p1" />');
+    expect(out).toContain('<CodeExercise id="c1" />');
+    expect(out).toContain('<ChapterRecap id="r1" />');
+    expect(out).toContain("const solution = 1;");
+    expect(out).not.toMatch(/correct|sampleAnswer|Secret|Because|return a \+ b|throw 1|"old"/);
+  });
+
+  it("serves nothing when the text cannot be read", () => {
+    expect(publicChapterSource('<Quiz id="q" correctOptionIds={["a"]')).toBeNull();
   });
 });
 
@@ -83,12 +111,26 @@ describe("the open first chapter of a paid course", () => {
     expect((await state(secondId)).status).toBe(401);
   });
 
+  it("never enrolls a person who only reads, even one with a free place waiting", async () => {
+    const before = await prisma.enrollment.count({ where: { courseId: fx.course.id } });
+    await prisma.user.update({ where: { id: fx.unverified.id }, data: { role: "ADMIN" } });
+    expect((await state(fx.quizBlock.id).set({ Authorization: `Bearer ${fx.unverifiedToken}` })).status).toBe(200);
+    await prisma.user.update({ where: { id: fx.unverified.id }, data: { role: "MENTEE" } });
+    expect(await prisma.enrollment.count({ where: { courseId: fx.course.id } })).toBe(before);
+  });
+
+  it("closes when the chapter is taken down", async () => {
+    await prisma.chapter.update({ where: { id: fx.chapterA.id }, data: { archivedAt: new Date() } });
+    expect((await catalog("/first-chapter")).body.data).toBeNull();
+    await prisma.chapter.update({ where: { id: fx.chapterA.id }, data: { archivedAt: null } });
+  });
+
   it("closes for a draft course and for a course inside an organization", async () => {
     await prisma.course.update({ where: { id: fx.course.id }, data: { visibility: "ORGANIZATION" } });
-    expect((await catalog("/first-chapter")).status).toBe(404);
+    expect((await catalog("/first-chapter")).body).toMatchObject({ success: true, data: null });
     expect((await state(fx.quizBlock.id)).status).toBe(401);
     await prisma.course.update({ where: { id: fx.course.id }, data: { visibility: "PUBLIC", status: "DRAFT" } });
-    expect((await catalog("/first-chapter")).status).toBe(404);
+    expect((await catalog("/first-chapter")).body.data).toBeNull();
     expect((await attempt(fx.quizBlock.id, { selected: ["a"] })).status).toBe(401);
     await prisma.course.update({ where: { id: fx.course.id }, data: { status: "PUBLISHED" } });
   });

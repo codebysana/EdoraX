@@ -137,7 +137,7 @@ export async function getCatalogCourse(courseSlug: string, userId: string | unde
     : rest.modules;
 
   // Open to everyone on a public course; a course of one organization stays inside it.
-  const first = course.visibility === "PUBLIC" ? await firstChapterOf(course, releaseModules) : null;
+  const first = course.visibility === "PUBLIC" ? await firstChapterOf(course) : null;
 
   return {
     ...rest,

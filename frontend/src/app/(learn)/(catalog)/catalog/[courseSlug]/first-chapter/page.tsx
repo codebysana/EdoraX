@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Headphones } from "lucide-react";
 import { VideoComponent } from "@/blocks/video/Component";
 import { READER_ARTICLE } from "@/components/learn/reader-article";
 import { VisitorChapterProvider } from "@/components/learn/visitor-chapter";
 import { buttonVariants } from "@/components/ui/button";
-import { serverApiFetchOrNotFound } from "@/lib/api-server";
+import { serverApiFetch, serverApiFetchOrNotFound } from "@/lib/api-server";
 import { enrollLabel, isFreeCourse } from "@/lib/course-facts";
 import type { CatalogCourseWithFirstChapter, FirstChapterView } from "@/lib/first-chapter";
 import { loadChapterNarration } from "@/lib/narration";
@@ -23,9 +23,11 @@ import { getSessionUser } from "@/server/auth/guards";
 
 type Params = Promise<{ courseSlug: string }>;
 
-const loadChapter = cache((slug: string) =>
-  serverApiFetchOrNotFound<FirstChapterView>(`/api/v1/catalog/${encodeURIComponent(slug)}/first-chapter`, { token: null, revalidate: 300 }),
-);
+const loadChapter = cache(async (slug: string) => {
+  const view = await serverApiFetch<FirstChapterView | null>(`/api/v1/catalog/${encodeURIComponent(slug)}/first-chapter`, { token: null, revalidate: 300 });
+  // Null: no such course, or its first chapter is not open (any more).
+  return view ?? notFound();
+});
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { course, chapter } = await loadChapter((await params).courseSlug);
@@ -39,9 +41,10 @@ export default async function FirstChapterPage({ params }: { params: Params }) {
   const { courseSlug } = await params;
   const [{ course, chapter, source }, user] = await Promise.all([loadChapter(courseSlug), getSessionUser()]);
   if (user) {
-    // Somebody who has the course reads it in the course, where the answers count.
+    // Somebody who has the course reads it in the course, where the answers count. The course page
+    // knows their own version of the first module, so they go there and not to this chapter.
     const mine = await serverApiFetchOrNotFound<CatalogCourseWithFirstChapter>(`/api/v1/catalog/${encodeURIComponent(course.slug)}`);
-    if (mine.access === "active") redirect(`/courses/${course.slug}/${chapter.slug}`);
+    if (mine.access === "active") redirect(`/courses/${course.slug}`);
   }
 
   const free = isFreeCourse(course);

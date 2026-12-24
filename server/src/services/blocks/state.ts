@@ -67,14 +67,11 @@ export async function loadBlockState(blockId: string, user: SessionUser | undefi
       (user.role === "ADMIN" || course.mentorId === user.id || Boolean(await prisma.courseInstructor.findUnique({
         where: { courseId_userId: { courseId: course.id, userId: user.id } }, select: { id: true },
       })));
-    if (!isCourseInstructor) {
-      try {
-        enrollment = await requireBlockSubmissionAccess(course.id, user);
-      } catch (error) {
-        // The first chapter is open to everyone, so its blocks are too. Every other one still refuses.
-        if (!(await isOpenFirstChapter(course.id, block.chapter.id))) throw error;
-        enrollment = null;
-      }
+    // The first chapter is open to everyone, so its blocks are too. This comes before the access
+    // check, because that check enrolls a person who holds a grant, and reading must not enroll anyone.
+    const openToVisitor = !enrollment && !isCourseInstructor && (await isOpenFirstChapter(course.id, block.chapter.id));
+    if (!isCourseInstructor && !openToVisitor) {
+      enrollment = await requireBlockSubmissionAccess(course.id, user);
     }
   }
   if (enrollment && !(await releaseContainsChapter(course.id, enrollment, course.familySlug, block.chapter.id))) throw new NotFoundError("Block not found");

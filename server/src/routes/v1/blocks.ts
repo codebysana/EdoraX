@@ -31,7 +31,9 @@ router.post(
 router.post(
   "/:blockId/try",
   validate({ params: respondParams, body: respondBody }),
-  userRateLimit({ scope: "try-block", max: 40, message: "Too many answers in a minute. Wait a little and try again." }),
+  // Visitors reach the API through Cloudflare, so many of them share one address here. The limit is
+  // for each question and high enough for a crowd; checking an answer costs one small query.
+  userRateLimit({ scope: "try-block", max: 200, keyFrom: (req) => req.params.blockId as string, message: "Too many answers in a minute. Wait a little and try again." }),
   blocks.tryIt
 );
 

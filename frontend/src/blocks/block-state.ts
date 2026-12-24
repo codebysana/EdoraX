@@ -1,9 +1,8 @@
 import "server-only";
-import { cookies } from "next/headers";
-import { SESSION_COOKIE_NAME } from "@/shared/api/auth";
 import type { BlockState } from "@/shared/api/blocks";
 import { ApiError } from "@/lib/api-client";
 import { serverApiFetch } from "@/lib/api-server";
+import { getSessionUser } from "@/server/auth/session";
 
 /**
  * Block server components render inside compiled MDX and fetch their own
@@ -17,7 +16,7 @@ export async function fetchBlockState<K extends BlockState["type"]>(
 ): Promise<Extract<BlockState, { type: K }> | null> {
   try {
     // Every visitor without a session gets the same answer, so it is kept for a few minutes.
-    const visitor = !(await cookies()).has(SESSION_COOKIE_NAME);
+    const visitor = !(await getSessionUser());
     const state = await serverApiFetch<BlockState>(`/api/v1/blocks/${encodeURIComponent(blockId)}/state`, visitor ? { token: null, revalidate: 300 } : {});
     return state.type === type ? (state as Extract<BlockState, { type: K }>) : null;
   } catch (error) {

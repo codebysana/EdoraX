@@ -2,8 +2,8 @@ import type { FirstChapterView } from "../../types/first-chapter.js";
 import { applyTokens, contentTokenValues } from "../../shared/lib/content-tokens.js";
 import { resolveCourseFamily } from "../../shared/lib/course-tracks.js";
 import { prisma } from "../../db/prisma.js";
-import { NotFoundError } from "../../utils/errors.js";
-import { applyModuleVersions, readReleaseContent, variantForRelease, type ReleaseModule } from "../courses/releases.js";
+import { publicChapterSource } from "./public-source.js";
+import { applyModuleVersions, readReleaseContent, resolveVariantInRelease } from "../courses/releases.js";
 
 // The first chapter of every published, public course is open to everyone, with no account.
 // This file is the only place that decides which chapter that is. Everything else in a course
@@ -28,14 +28,15 @@ export function pickFirstChapter(modules: readonly ModuleWithChapters[]): FirstC
   return null;
 }
 
-/** Pass `releaseModules` when the caller has already read the active release. */
-export async function firstChapterOf(course: CourseSource, releaseModules?: ReleaseModule[]): Promise<FirstChapter | null> {
-  if (releaseModules) return pickFirstChapter(applyModuleVersions(releaseModules, {}));
-  if (course.activeReleaseId) {
-    const release = await prisma.courseRelease.findUnique({ where: { id: course.activeReleaseId }, select: { content: true } });
-    const variants = release ? readReleaseContent(release.content)?.variants : undefined;
-    const modules = variants?.[variantForRelease(resolveCourseFamily(course.familySlug, course.variantFamily), null)] ?? variants?.default;
-    if (modules) return pickFirstChapter(applyModuleVersions(modules, {}));
+/** From the active release, the way a new learner gets it; from the live rows while a course has none. */
+export async function firstChapterOf(course: CourseSource): Promise<FirstChapter | null> {
+  const release = course.activeReleaseId
+    ? await prisma.courseRelease.findUnique({ where: { id: course.activeReleaseId }, select: { content: true } })
+    : null;
+  const content = release ? readReleaseContent(release.content) : null;
+  if (content?.variants && Object.keys(content.variants).length > 0) {
+    const variant = resolveVariantInRelease(content, resolveCourseFamily(course.familySlug, course.variantFamily), null);
+    return pickFirstChapter(applyModuleVersions(content.variants[variant]!, {}));
   }
   return pickFirstChapter(
     await prisma.module.findMany({
@@ -65,18 +66,26 @@ export async function isOpenFirstChapter(courseId: string, chapterId: string): P
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export async function loadFirstChapter(courseSlug: string): Promise<FirstChapterView> {
+/**
+ * Null when there is nothing open to read: no such course, a draft, a course inside an organization,
+ * or a chapter that was taken down. The website keeps this answer for a few minutes, and a null
+ * replaces a chapter it kept earlier. An error would not.
+ */
+export async function loadFirstChapter(courseSlug: string): Promise<FirstChapterView | null> {
   const course = await prisma.course.findUnique({
     where: { slug: courseSlug },
     select: { id: true, slug: true, title: true, status: true, visibility: true, pricingType: true, priceCents: true, currency: true, familySlug: true, variantFamily: true, activeReleaseId: true },
   });
-  if (!course || course.status !== "PUBLISHED" || course.visibility !== "PUBLIC") throw new NotFoundError("Course not found");
+  if (!course || course.status !== "PUBLISHED" || course.visibility !== "PUBLIC") return null;
   const first = await firstChapterOf(course);
-  const content = first ? await prisma.chapter.findUnique({ where: { id: first.id }, select: { compiled: true, source: true } }) : null;
-  if (!first || !content) throw new NotFoundError("Chapter not found");
+  const content = first
+    ? await prisma.chapter.findFirst({ where: { id: first.id, archivedAt: null, publishedAt: { not: null } }, select: { compiled: true, source: true } })
+    : null;
+  const source = content ? publicChapterSource(content.compiled ?? content.source) : null;
+  if (!first || source === null) return null;
   return {
     course: { slug: course.slug, title: course.title, pricingType: course.pricingType, priceCents: course.priceCents, currency: course.currency },
     chapter: { slug: first.slug, title: first.title, lessonLabel: `${pad(first.moduleOrder)}.${pad(first.order)}`, estimatedMinutes: first.estimatedMinutes },
-    source: applyTokens(content.compiled ?? content.source, contentTokenValues(resolveCourseFamily(course.familySlug, course.variantFamily), null)),
+    source: applyTokens(source, contentTokenValues(resolveCourseFamily(course.familySlug, course.variantFamily), null)),
   };
 }

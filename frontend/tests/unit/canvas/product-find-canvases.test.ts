@@ -16,7 +16,7 @@ describe("decide-and-reveal scoring", () => {
   });
 
   it("makes following the scores fail: take the three high scores, skip the low one", () => {
-    // Scores in card order: 91, 88, 64, 85.
+    // Scores in card order: 91, 86, 64, 85.
     const byScore: DecideChoice[] = ["take", "take", "pass", "take"];
     expect(decideScore(WHY_TRUST_CASES, byScore).right).toBe(1);
   });

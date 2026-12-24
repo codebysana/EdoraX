@@ -1,6 +1,6 @@
 import type { CourseDiagnosticsView } from "@/shared/api/teach-diagnostics";
 import { requireTeachSurface } from "@/server/auth/guards";
-import { serverApiFetchOrNotFound } from "@/lib/api-server";
+import { serverApiFetchCourse } from "@/lib/course-fetch";
 import { CourseInsightsTabs } from "@/components/teach/course-insights-tabs";
 import { CourseDiagnosticsPanel } from "@/components/teach/diagnostics/course-diagnostics-panel";
 
@@ -16,7 +16,7 @@ export default async function CourseDiagnosticsPage({
   await requireTeachSurface();
 
   const query = classId ? `?classId=${encodeURIComponent(classId)}` : "";
-  const diagnostics = await serverApiFetchOrNotFound<CourseDiagnosticsView>(
+  const diagnostics = await serverApiFetchCourse<CourseDiagnosticsView>(
     `/api/v1/teach/courses/${encodeURIComponent(courseSlug)}/diagnostics${query}`,
   );
 

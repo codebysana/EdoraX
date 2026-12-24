@@ -3,7 +3,8 @@ import { ArrowLeft } from "lucide-react";
 import type { CourseSettingsView } from "@/shared/api/teach";
 import type { AnnouncementSummary } from "@/shared/api/course-announcements";
 import { requireTeachSurface } from "@/server/auth/guards";
-import { serverApiFetch, serverApiFetchOrNotFound } from "@/lib/api-server";
+import { serverApiFetch } from "@/lib/api-server";
+import { serverApiFetchCourse } from "@/lib/course-fetch";
 import { AnnouncementComposer } from "@/components/teach/announcements/announcement-composer";
 import { SentAnnouncements } from "@/components/teach/announcements/sent-announcements";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +13,7 @@ export default async function CourseAnnouncePage({ params }: { params: Promise<{
   const { courseSlug } = await params;
   await requireTeachSurface();
   // The settings view is the instructor's view of the course: it answers 404 or 403 like the other course pages.
-  const course = await serverApiFetchOrNotFound<CourseSettingsView>(`/api/v1/teach/courses/${encodeURIComponent(courseSlug)}/settings`);
+  const course = await serverApiFetchCourse<CourseSettingsView>(`/api/v1/teach/courses/${encodeURIComponent(courseSlug)}/settings`);
   const announcements = await serverApiFetch<AnnouncementSummary[]>(`/api/v1/teach/courses/${encodeURIComponent(course.id)}/announcements`);
 
   return (

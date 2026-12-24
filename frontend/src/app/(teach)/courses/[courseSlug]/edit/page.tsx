@@ -2,7 +2,7 @@ import type { CourseBuilderView } from "@/shared/api/teach";
 import { CourseHeader } from "@/components/teach/course-cms/course-header";
 import { CurriculumBuilder } from "@/components/teach/course-cms/curriculum-builder";
 import { requireTeachSurface } from "@/server/auth/guards";
-import { serverApiFetchOrNotFound } from "@/lib/api-server";
+import { serverApiFetchCourse } from "@/lib/course-fetch";
 
 export default async function CourseEditPage({
   params,
@@ -16,7 +16,7 @@ export default async function CourseEditPage({
   await requireTeachSurface();
 
   // The API answers 404 for unknown courses and 403 for someone else's.
-  const { course, looseChapters } = await serverApiFetchOrNotFound<CourseBuilderView>(
+  const { course, looseChapters } = await serverApiFetchCourse<CourseBuilderView>(
     `/api/v1/teach/courses/${encodeURIComponent(courseSlug)}/builder`
   );
 

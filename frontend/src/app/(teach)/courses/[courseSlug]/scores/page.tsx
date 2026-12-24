@@ -1,6 +1,6 @@
 import type { CourseScoreReport } from "@/shared/api/course-scores";
 import { requireTeachSurface } from "@/server/auth/guards";
-import { serverApiFetchOrNotFound } from "@/lib/api-server";
+import { serverApiFetchCourse } from "@/lib/course-fetch";
 import { CourseInsightsTabs } from "@/components/teach/course-insights-tabs";
 import { CourseScoreReportView } from "@/components/reports/course-score-report";
 
@@ -16,7 +16,7 @@ export default async function CourseLearnerScoresPage({
   const { courseSlug } = await params;
   const { chapters } = await searchParams;
   await requireTeachSurface();
-  const report = await serverApiFetchOrNotFound<CourseScoreReport>(`/api/v1/teach/courses/${encodeURIComponent(courseSlug)}/scores`);
+  const report = await serverApiFetchCourse<CourseScoreReport>(`/api/v1/teach/courses/${encodeURIComponent(courseSlug)}/scores`);
   const chapterSort = chapters === "worst" ? "worst" : "course";
 
   return (

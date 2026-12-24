@@ -13,7 +13,7 @@ export async function respond(req: Request, res: Response) {
   ok(res, result);
 }
 
-// GET /api/v1/blocks/:blockId/state
+// GET /api/v1/blocks/:blockId/state (?preview=true from the instructor course preview)
 export async function state(req: Request, res: Response) {
-  ok(res, await loadBlockState(req.params.blockId as string, req.user));
+  ok(res, await loadBlockState(req.params.blockId as string, req.user, { preview: req.query.preview === "true" }));
 }

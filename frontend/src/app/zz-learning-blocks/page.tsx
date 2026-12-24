@@ -399,6 +399,47 @@ say: "Smaller houses cost {left} on average, and the others {right}. Average squ
 done: "Best question: is it smaller than {x} square feet? No other border leaves smaller misses."
 ${T}
 
+Read an estimate off the line (chapter 4.3):
+
+${T}canvas
+renderer: plot
+title: The line is a function
+limits: Six made-up houses. The line gives an estimate for every area, also for houses nobody has seen.
+x: { label: Area in square feet, min: 600, max: 2200 }
+y: { label: Price in dollars, max: 345000 }
+points: [[1000, 150000], [1500, 215000], [800, 105000], [2000, 300000], [1200, 178000], [1700, 255000]]
+read: { at: 1400 }
+say: "Put in {x} square feet, and the function gives back {y} dollars."
+${T}
+
+Drag one arrow and watch its cosine with another:
+
+${T}canvas
+renderer: plot
+title: Same direction, similar meaning
+limits: Two numbers for each text, so that you can see them. A real model gives each text hundreds of numbers.
+x: { label: First number, min: -5, max: 7 }
+y: { label: Second number, min: -5, max: 7 }
+arrow:
+  fixed: { label: Question, to: [3, 4] }
+  moving: { label: Chunk, to: [4, 3] }
+say: "Cosine: {cosine}. The chunk arrow is {length} long, and its length changes nothing."
+hint: Drag the ringed tip. Try the same direction, longer.
+${T}
+
+Drag a threshold and watch precision and recall:
+
+${T}canvas
+renderer: plot
+title: Catch more, or be right more often
+limits: Twelve made-up tickets with a score from a model. A real set has hundreds.
+x: { label: "Score: how urgent the model thinks it is", min: 0, max: 1 }
+y: { label: Is it urgent? }
+points: [[0.05, 0], [0.12, 0], [0.2, 0], [0.28, 1], [0.36, 0], [0.44, 0], [0.52, 1], [0.6, 0], [0.68, 1], [0.77, 0], [0.86, 1], [0.94, 1]]
+threshold: { at: 0.5 }
+say: "Caught {caught}, missed {missed}, false alarms {alarms}. Precision {precision} percent, recall {recall} percent."
+${T}
+
 Drag a border between the dots:
 
 ${T}canvas
@@ -511,6 +552,25 @@ words:
   list: [free, win, prize, call, now, you, home, love]
   start: "You win! Call now for a free prize. Free entry, call now!"
 say: { row: "For the model, this message is only the row {values}." }
+${T}
+
+Tap two words and see where they match (chapter 2.5):
+
+${T}canvas
+renderer: grid
+title: How are king and queen related?
+limits: Marks that we chose by hand, from 0 to 10. A real model finds its numbers in text, and they have no names.
+columns: [Power, Rich, Human, Female]
+rows:
+  - { label: king, values: [9, 9, 10, 0] }
+  - { label: queen, values: [9, 9, 10, 10] }
+  - { label: man, values: [2, 3, 10, 0] }
+  - { label: woman, values: [2, 3, 10, 10] }
+  - { label: doctor, values: [5, 6, 10, 5] }
+  - { label: lion, values: [8, 0, 0, 5] }
+compare: { gap: Gap }
+say: { row: "{first} and {second} match on {same} of {columns}. The gaps add up to {total}." }
+hint: Tap king, then queen. Then try king and lion.
 ${T}
 
 Tap squares to paint a picture (chapter 11.1):

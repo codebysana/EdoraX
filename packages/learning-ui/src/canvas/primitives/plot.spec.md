@@ -34,6 +34,9 @@ A plot has dots on two axes and exactly one thing to move:
 | `profit` | a cut-off between yes and no dots | the calls, the yes answers and the money |
 | `trees` | nothing: an Add a tree button | the newest tree, the average, and how far it moved |
 | `path` | a ring from dot to dot | the value there, and how many times the first one |
+| `threshold` | a cut-off between yes and no dots | caught, missed, false alarms, precision and recall |
+| `read` | a ring under the line | the path up to the line and left to the estimate |
+| `arrow` | the tip of one of two arrows | the angle between them, and the cosine on a scale |
 | `neurons` | nothing: an Add a neuron button | the yes area of the next network, with a cross on each wrong dot |
 
 - The best line has the smallest average squared miss, as in scikit-learn. The correlation is the one pandas `corr` gives. It reads 1 only for a perfect line, so 0.997 stays 0.997.
@@ -304,6 +307,47 @@ points: [[700, 98000], [850, 131000], [1000, 128000], [1150, 175000], [1300, 168
 cut: { at: 900 }
 say: "Smaller houses cost {left} on average, and the others {right}. Average squared miss: {error}."
 done: "Best question: is it smaller than {x} square feet? No other border leaves smaller misses."
+```
+
+Read an estimate off the line (chapter 4.3):
+
+```canvas
+renderer: plot
+title: The line is a function
+limits: Six made-up houses. The line gives an estimate for every area, also for houses nobody has seen.
+x: { label: Area in square feet, min: 600, max: 2200 }
+y: { label: Price in dollars, max: 345000 }
+points: [[1000, 150000], [1500, 215000], [800, 105000], [2000, 300000], [1200, 178000], [1700, 255000]]
+read: { at: 1400 }
+say: "Put in {x} square feet, and the function gives back {y} dollars."
+```
+
+Drag one arrow and watch its cosine with another:
+
+```canvas
+renderer: plot
+title: Same direction, similar meaning
+limits: Two numbers for each text, so that you can see them. A real model gives each text hundreds of numbers.
+x: { label: First number, min: -5, max: 7 }
+y: { label: Second number, min: -5, max: 7 }
+arrow:
+  fixed: { label: Question, to: [3, 4] }
+  moving: { label: Chunk, to: [4, 3] }
+say: "Cosine: {cosine}. The chunk arrow is {length} long, and its length changes nothing."
+hint: Drag the ringed tip. Try the same direction, longer.
+```
+
+Drag a threshold and watch precision and recall:
+
+```canvas
+renderer: plot
+title: Catch more, or be right more often
+limits: Twelve made-up tickets with a score from a model. A real set has hundreds.
+x: { label: "Score: how urgent the model thinks it is", min: 0, max: 1 }
+y: { label: Is it urgent? }
+points: [[0.05, 0], [0.12, 0], [0.2, 0], [0.28, 1], [0.36, 0], [0.44, 0], [0.52, 1], [0.6, 0], [0.68, 1], [0.77, 0], [0.86, 1], [0.94, 1]]
+threshold: { at: 0.5 }
+say: "Caught {caught}, missed {missed}, false alarms {alarms}. Precision {precision} percent, recall {recall} percent."
 ```
 
 Drag a border between the dots:

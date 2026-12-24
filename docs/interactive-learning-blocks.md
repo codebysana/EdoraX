@@ -432,6 +432,47 @@ say: "Smaller houses cost {left} on average, and the others {right}. Average squ
 done: "Best question: is it smaller than {x} square feet? No other border leaves smaller misses."
 ```
 
+Read an estimate off the line (chapter 4.3):
+
+```canvas
+renderer: plot
+title: The line is a function
+limits: Six made-up houses. The line gives an estimate for every area, also for houses nobody has seen.
+x: { label: Area in square feet, min: 600, max: 2200 }
+y: { label: Price in dollars, max: 345000 }
+points: [[1000, 150000], [1500, 215000], [800, 105000], [2000, 300000], [1200, 178000], [1700, 255000]]
+read: { at: 1400 }
+say: "Put in {x} square feet, and the function gives back {y} dollars."
+```
+
+Drag one arrow and watch its cosine with another:
+
+```canvas
+renderer: plot
+title: Same direction, similar meaning
+limits: Two numbers for each text, so that you can see them. A real model gives each text hundreds of numbers.
+x: { label: First number, min: -5, max: 7 }
+y: { label: Second number, min: -5, max: 7 }
+arrow:
+  fixed: { label: Question, to: [3, 4] }
+  moving: { label: Chunk, to: [4, 3] }
+say: "Cosine: {cosine}. The chunk arrow is {length} long, and its length changes nothing."
+hint: Drag the ringed tip. Try the same direction, longer.
+```
+
+Drag a threshold and watch precision and recall:
+
+```canvas
+renderer: plot
+title: Catch more, or be right more often
+limits: Twelve made-up tickets with a score from a model. A real set has hundreds.
+x: { label: "Score: how urgent the model thinks it is", min: 0, max: 1 }
+y: { label: Is it urgent? }
+points: [[0.05, 0], [0.12, 0], [0.2, 0], [0.28, 1], [0.36, 0], [0.44, 0], [0.52, 1], [0.6, 0], [0.68, 1], [0.77, 0], [0.86, 1], [0.94, 1]]
+threshold: { at: 0.5 }
+say: "Caught {caught}, missed {missed}, false alarms {alarms}. Precision {precision} percent, recall {recall} percent."
+```
+
 Drag a border between the dots:
 
 ```canvas
@@ -460,8 +501,11 @@ done: "Best split: {x} square feet. No other border leaves smaller misses. Avera
 - `trees: { depth }`: each press adds a small tree that learned from its own random pick of the dots, with 1 to 3 questions in a row. The thick line is the average. The dice are fixed.
 - `path: { at }`: the dots joined by a line, with a ring that stops on each one. They go left to right with even gaps.
 - `neurons: { yes, steps }`: `points` are the no dots, and each step is the yes area of a network with one more neuron, as a closed shape of 3 to 24 corners. Take the shapes from a real run.
+- `threshold: { at }`: the same picture as a profit, with precision and recall in place of money. No `y.max`.
+- `read: { at }`: a dashed path up to the line and left to the answer. The line is the best one for `points`, or give both `left` and `right`.
+- `arrow: { fixed, moving }`: two arrows from (0, 0), each with a `label` and `to: [x, y]`. The scale shows their cosine. No `points`, and both axes must include 0.
 - `cut: { at }`: a border at one x value. Each side is predicted by its own average.
-- `say` is the sentence under the picture, and `done` replaces it at the best place. They can use `{slope}`, `{start}` and `{error}` for a line; `{value}`, `{mean}` and `{median}` for a dot, or `{value}`, `{slope}` and `{without}` with `[line]`, or `{value}`, `{correlation}` and `{without}` with `[correlation]`, where `{without}` is the same number without the dragged dot; `{x}`, `{way}` and `{error}` for a valley; `{x}`, `{left}`, `{right}` and `{error}` for a cut; `{mean}`, `{first}` and `{second}` (the two spreads) for a spread; `{columns}`, `{known}` and `{fresh}` (the usual misses) for a bend; `{score}`, `{low}`, `{high}` and `{count}` for a draw; `{small}` and `{large}` (the shortest and longest bar) for percent; `{middle}`, `{sure}`, `{right}` and `{count}` for a chance; `{x}`, `{calls}`, `{yes}` and `{profit}` for a profit; `{count}` and `{move}` (how far the average moved) for trees; `{x}`, `{y}`, `{first}` and `{times}` for a path; `{neurons}`, `{right}` and `{count}` for neurons. A negative number reads "minus 171".
+- `say` is the sentence under the picture, and `done` replaces it at the best place. They can use `{slope}`, `{start}` and `{error}` for a line; `{value}`, `{mean}` and `{median}` for a dot, or `{value}`, `{slope}` and `{without}` with `[line]`, or `{value}`, `{correlation}` and `{without}` with `[correlation]`, where `{without}` is the same number without the dragged dot; `{x}`, `{way}` and `{error}` for a valley; `{x}`, `{left}`, `{right}` and `{error}` for a cut; `{mean}`, `{first}` and `{second}` (the two spreads) for a spread; `{columns}`, `{known}` and `{fresh}` (the usual misses) for a bend; `{score}`, `{low}`, `{high}` and `{count}` for a draw; `{small}` and `{large}` (the shortest and longest bar) for percent; `{middle}`, `{sure}`, `{right}` and `{count}` for a chance; `{x}`, `{calls}`, `{yes}` and `{profit}` for a profit; `{count}` and `{move}` (how far the average moved) for trees; `{x}`, `{y}`, `{first}` and `{times}` for a path; `{neurons}`, `{right}` and `{count}` for neurons; `{x}`, `{caught}`, `{missed}`, `{alarms}`, `{precision}` and `{recall}` for a threshold; `{x}`, `{y}`, `{slope}` and `{start}` for a read; `{cosine}`, `{length}`, `{x}` and `{y}` for an arrow. A negative number reads "minus 171".
 
 ## grid
 
@@ -563,6 +607,25 @@ words:
 say: { row: "For the model, this message is only the row {values}." }
 ```
 
+Tap two words and see where they match (chapter 2.5):
+
+```canvas
+renderer: grid
+title: How are king and queen related?
+limits: Marks that we chose by hand, from 0 to 10. A real model finds its numbers in text, and they have no names.
+columns: [Power, Rich, Human, Female]
+rows:
+  - { label: king, values: [9, 9, 10, 0] }
+  - { label: queen, values: [9, 9, 10, 10] }
+  - { label: man, values: [2, 3, 10, 0] }
+  - { label: woman, values: [2, 3, 10, 10] }
+  - { label: doctor, values: [5, 6, 10, 5] }
+  - { label: lion, values: [8, 0, 0, 5] }
+compare: { gap: Gap }
+say: { row: "{first} and {second} match on {same} of {columns}. The gaps add up to {total}." }
+hint: Tap king, then queen. Then try king and lion.
+```
+
 Tap squares to paint a picture (chapter 11.1):
 
 ```canvas
@@ -588,8 +651,9 @@ say: { cell: "Row {row}, column {column} is now {value}. The picture is still 64
 - `addRow` and `addColumn` each add a button. `addColumn.values` needs a value for every row, with the added row last.
 - `weights: { start, values, result }`: the sum begins at `start`, and `result` names the finished sum. With one row, the learner taps the columns one by one. With 2 to 8 rows, a tap on a row works out its whole sum: use at most 4 columns, and a `result` of at most 8 letters, because it heads the column of answers. With one row, `add` says what a tap adds to each number (0 for a number that stays), and the whole sum is always worked out. With several rows, `shuffle: { order, answers }` lets a tap put one column in another order: `order` holds each row number once and moves every row, and `answers` are the real answers that the usual miss is measured against.
 - `words: { list, start }`: 3 to 8 words and a first message. The learner types, and each word gets its count. Whole words only, and capitals do not matter.
+- `compare: { gap }`: with `rows` and `columns`. The learner taps two rows, and a last row named `gap` shows how far apart they are in each column.
 - `paint: { cells, max, tap }`: 8 rows of 8 numbers from 0 to `max`. A tap moves a square to the next value in `tap`.
-- `say.row`, `say.column` and `say.cell` replace the built-in sentences. Rows and columns count from 0, as in Python. With `weights`, one row uses `say.column` (`{label}`, `{value}`, `{weight}`, `{product}`, or with `add`: `{label}`, `{value}`, `{change}`, `{total}`), and several rows use `say.row` (`{label}`, `{total}`), or with `shuffle` `say.column` (`{label}`, `{before}`, `{after}`). A message uses `say.row` (`{values}`, `{total}`, `{zeros}`).
+- `say.row`, `say.column` and `say.cell` replace the built-in sentences. Rows and columns count from 0, as in Python. With `weights`, one row uses `say.column` (`{label}`, `{value}`, `{weight}`, `{product}`, or with `add`: `{label}`, `{value}`, `{change}`, `{total}`), and several rows use `say.row` (`{label}`, `{total}`), or with `shuffle` `say.column` (`{label}`, `{before}`, `{after}`). A message uses `say.row` (`{values}`, `{total}`, `{zeros}`), and so does `compare` (`{first}`, `{second}`, `{same}`, `{columns}`, `{total}`).
 
 ## Where the code is
 

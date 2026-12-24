@@ -34,14 +34,14 @@ function screen(alt: string, top: SpecBlock[], middle: SpecBlock[]): SpecScreen 
 const heading = (text: string): SpecBlock => ({ kind: "text", text, size: 12, weight: 600, tone: "muted" });
 
 const PERCENT = screen(
-  "Under Suggested for you, the Arabic literature reading card shows Monday 7 pm, Room: not set yet, and a 72% sure pill.",
-  [heading("Suggested for you")],
+  "Under Suggested groups, the Arabic literature reading card shows Monday 7 pm, Room: not set yet, and a 72% sure pill.",
+  [heading("Suggested groups")],
   [{ kind: "pill", text: "72% sure", tone: "accent" }],
 );
 
 const LABEL = screen(
-  "Under Suggested for you, the same card shows Monday 7 pm, Room: not set yet, and a label: Likely fit: ask about the room.",
-  [heading("Suggested for you")],
+  "Under Suggested groups, the same card shows Monday 7 pm, Room: not set yet, and a label: Likely fit: ask about the room.",
+  [heading("Suggested groups")],
   [
     { kind: "pill", text: "Likely fit: ask about the room", tone: "good" },
   ],

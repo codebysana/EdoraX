@@ -22,33 +22,23 @@ export const THEME_BUCKETS: SortBucket[] = [
 
 export const THEME_CARDS: SortCard[] = [
   {
+    id: "match",
+    text: "What does the 'match' number mean?",
+    answer: "words",
+    why: {
+      saved: "Saved work is for things they kept. This asks what a label means.",
+      empty: "Empty results is for nothing shown. They see a number and cannot read it.",
+      other: "Other is for notes that fit no theme. An unclear label has one.",
+    },
+  },
+  {
     id: "gone",
-    text: "The two groups I kept were gone after Refresh.",
+    text: "After Refresh, my two groups were gone.",
     answer: "saved",
     why: {
       empty: "Empty results is for a search that shows nothing. Here something they kept was lost.",
       words: "Unclear words is for a label they misread. The trouble here is losing what they saved.",
       other: "Other is for notes that fit no theme. This one is clearly about saved work.",
-    },
-  },
-  {
-    id: "three",
-    text: "I saved three groups. Today I see none of them.",
-    answer: "saved",
-    why: {
-      empty: "'See none' sounds empty, but they had saved groups. Empty results is for a search with no match.",
-      words: "Unclear words is for a label they misread. No word is the problem here.",
-      other: "Other is for notes that fit no theme. This fits: saved groups went missing.",
-    },
-  },
-  {
-    id: "search",
-    text: "My course search came back with a blank page.",
-    answer: "empty",
-    why: {
-      saved: "Saved work is for things they kept. They were still looking.",
-      words: "Unclear words is for a label they misread. Here there was nothing to read or do.",
-      other: "Other is for notes that fit no theme. A blank search result has one.",
     },
   },
   {
@@ -62,13 +52,13 @@ export const THEME_CARDS: SortCard[] = [
     },
   },
   {
-    id: "match",
-    text: "What does the 'match' number mean?",
-    answer: "words",
+    id: "bus",
+    text: "The app is slow on the bus.",
+    answer: "other",
     why: {
-      saved: "Saved work is for things they kept. This asks what a label means.",
-      empty: "Empty results is for nothing shown. They see a number and cannot read it.",
-      other: "Other is for notes that fit no theme. An unclear label has one.",
+      saved: "Saved work is for lost or changed saved things. Nothing was lost.",
+      empty: "Empty results is for nothing shown. Slow is not the same as empty.",
+      words: "Unclear words is for confusing labels. No word is the problem. Do not force it.",
     },
   },
   {
@@ -82,6 +72,26 @@ export const THEME_CARDS: SortCard[] = [
     },
   },
   {
+    id: "search",
+    text: "My course search came back with a blank page.",
+    answer: "empty",
+    why: {
+      saved: "Saved work is for things they kept. They were still looking.",
+      words: "Unclear words is for a label they misread. Here there was nothing to read or do.",
+      other: "Other is for notes that fit no theme. A blank search result has one.",
+    },
+  },
+  {
+    id: "three",
+    text: "I picked out three groups. Today I see none of them.",
+    answer: "saved",
+    why: {
+      empty: "'See none' sounds empty, but these groups were theirs. Empty results is for a search with no match.",
+      words: "Unclear words is for a label they misread. No word is the problem here.",
+      other: "Other is for notes that fit no theme. This fits: their own groups went missing.",
+    },
+  },
+  {
     id: "submit",
     text: "The button says 'Submit'. Submit what?",
     answer: "words",
@@ -89,16 +99,6 @@ export const THEME_CARDS: SortCard[] = [
       saved: "Saved work is for things they kept. This is about a button word.",
       empty: "Empty results is for nothing shown. The button is there; its word is unclear.",
       other: "Other is for notes that fit no theme. This fits the words theme.",
-    },
-  },
-  {
-    id: "bus",
-    text: "The app is slow on the bus.",
-    answer: "other",
-    why: {
-      saved: "Saved work is for lost or changed saved things. Nothing was lost.",
-      empty: "Empty results is for nothing shown. Slow is not the same as empty.",
-      words: "Unclear words is for confusing labels. No word is the problem. Do not force it.",
     },
   },
 ];

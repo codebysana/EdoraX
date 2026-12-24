@@ -9,7 +9,7 @@ import { makeSpecimenDecideCanvas } from "../primitives/canvas-factories";
 // choices were right only at the end, so no design can be passed from memory.
 //
 // The cases are built so that each design fails in a different way:
-// - Score: the 88% and 85% scores hide a clash and a group that moved, and
+// - Score: the 86% and 85% scores hide a clash and a group that moved, and
 //   the 64% score hides a good fit. Following the numbers gets 1 of 4.
 // - Warm words: every card is warm and sure, so the words cannot separate
 //   the good from the bad (joining all gets 2 of 4).
@@ -72,7 +72,7 @@ export const WHY_TRUST_CASES: DecideCase[] = [
     screens: {
       score: scoreCard("Data structures, exam Thursday", "91% match", "6 members"),
       warm: warmCard("Data structures, exam Thursday", "Students like you loved this group. A great match for your exam."),
-      check: checkCard("Data structures, exam Thursday", "Wednesday, 7 pm", "From the group's page, updated today.", "Missing: no level added yet."),
+      check: checkCard("Data structures, exam Thursday", "Wednesday, 7 pm", "From the group's page, updated today.", "Missing: nothing."),
     },
   },
   {
@@ -81,7 +81,7 @@ export const WHY_TRUST_CASES: DecideCase[] = [
     fits: false,
     truth: "Not for Tariq: it meets Wednesday at 4 pm, when he is still in class.",
     screens: {
-      score: scoreCard("Data structures, exam revision", "88% match", "9 members"),
+      score: scoreCard("Data structures, exam revision", "86% match", "9 members"),
       warm: warmCard("Data structures, exam revision", "A popular group with strong members. Perfect before an exam."),
       check: checkCard("Data structures, exam revision", "Wednesday, 4 pm", "From the group's page, updated today.", "Missing: nothing."),
     },

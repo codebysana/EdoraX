@@ -5,12 +5,12 @@ import { makeSorterCanvas } from "../primitives/canvas-factories";
 // Product Sense, chapter 8.4: Tariq taps a group in Halaqa (fictional). What
 // may Halaqa do for him?
 //
-// One rule, stated in the reasons:
-// - Prepare it: it speaks to other people in his name, so he sends it.
+// One rule, asked in this order and stated in the reasons:
+// - Leave it: private information, or an answer only he knows.
+// - Prepare it: other people will read it in his name, so he sends it.
 // - Do it for them: it touches only his own things and can be undone.
-// - Leave it: private information or a personal choice.
-// Wrong-surface cards: "Send the hello message" sounds like a job to do for
-// him, and the poll reply sounds too small to need his tap.
+// Wrong-surface cards: "Send the hello message" and the room booking sound
+// like jobs to do for him, and the poll reply sounds too small to need him.
 
 export const STEP_BUCKETS: SortBucket[] = [
   { id: "prepare", label: "Prepare it", sub: "he confirms" },
@@ -20,12 +20,12 @@ export const STEP_BUCKETS: SortBucket[] = [
 
 export const STEP_CARDS: SortCard[] = [
   {
-    id: "draft",
-    text: "Write a hello message for his new group.",
+    id: "booking",
+    text: "Book a library room for the group in his name.",
     answer: "prepare",
     why: {
-      do: "Do it for them is for things only he sees. This message speaks to others in his name: he should read it first.",
-      leave: "Leave it is for private things and personal choices. A draft saves him typing and sends nothing.",
+      do: "The library gets a request in his name. Fill in the form, and let him check it and send it.",
+      leave: "Nothing here is private, and a filled form saves typing. Have it ready, with Send left to him.",
     },
   },
   {
@@ -42,8 +42,8 @@ export const STEP_CARDS: SortCard[] = [
     text: "Put the meeting in his calendar after he joins.",
     answer: "do",
     why: {
-      prepare: "Prepare it is for things that speak to others. Only he sees his calendar, and he can undo this.",
-      leave: "Leave it is for private things and choices. He joined, so adding the time helps and is easy to undo.",
+      prepare: "Prepare it is for things others will read. Only he sees his calendar, and he can undo this.",
+      leave: "Leave it is for private things and answers only he knows. He joined, so the time is known.",
     },
   },
   {
@@ -51,7 +51,7 @@ export const STEP_CARDS: SortCard[] = [
     text: "Share his phone number with the group.",
     answer: "leave",
     why: {
-      prepare: "Prepare it is for messages he wants to send. A prepared share still pushes him on a private matter.",
+      prepare: "His number is private. A prepared share still pushes him to give it away.",
       do: "Do it for them is for things only he sees. A shared number is private and hard to take back.",
     },
   },
@@ -60,17 +60,17 @@ export const STEP_CARDS: SortCard[] = [
     text: "Fill the group's room into his own reminder.",
     answer: "do",
     why: {
-      prepare: "Prepare it is for things that speak to others. This reminder is only for him.",
+      prepare: "Prepare it is for things others will read. This reminder is only for him.",
       leave: "Leave it would make him copy the room by hand. It is not private and he can change it.",
     },
   },
   {
-    id: "chat",
-    text: "Post 'Tariq joined' in the group chat.",
-    answer: "prepare",
+    id: "files",
+    text: "Add the group's files to his own reading list.",
+    answer: "do",
     why: {
-      do: "Do it for them is for things only he sees. The whole group would read this in his name.",
-      leave: "Leaving it out is fair too. But a ready post he can send or skip saves typing and keeps his choice.",
+      prepare: "Prepare it is for things others will read. Only he sees his list.",
+      leave: "Nothing private and nothing to guess: he joined this group. He can remove them again.",
     },
   },
   {
@@ -78,17 +78,17 @@ export const STEP_CARDS: SortCard[] = [
     text: "Show his free times to the other members.",
     answer: "leave",
     why: {
-      prepare: "Prepare it is for messages. This is a privacy choice, so do not fill in an answer for him.",
-      do: "Do it for them is for safe, undoable chores. Who sees his week is his own choice.",
+      prepare: "This is private. Who sees his week is his choice, so do not fill in an answer for him.",
+      do: "Do it for them is for safe, undoable jobs. Who sees his week is his own choice.",
     },
   },
   {
     id: "poll",
-    text: "Answer 'yes, I can come' in the group's poll.",
-    answer: "prepare",
+    text: "Tick 'yes, I can come' in the group's poll.",
+    answer: "leave",
     why: {
-      do: "It looks small, but it promises others he will be there. He should be the one who taps.",
-      leave: "Leave it is for private things and choices with no good guess. A ready answer he confirms saves time.",
+      prepare: "A ticked yes is a choice made for him. Only he knows if he can come. Tick nothing.",
+      do: "It looks small, but it promises others he will be there. Only he can say that.",
     },
   },
 ];
@@ -105,6 +105,6 @@ export const productFindPreparedOrDone: CustomCanvasSpec = {
     deckLabel: "After Tariq taps a group",
     prompt: "What should Halaqa do here?",
     hint: "Tap the tray this action belongs in, or drag the card onto it.",
-    endNote: "Speaks for him: prepare. Only his, can undo: do it. Private: leave it.",
+    endNote: "Private or only he knows: leave. Others read it: prepare. His own: do.",
   }),
 };

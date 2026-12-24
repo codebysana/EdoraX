@@ -10,14 +10,14 @@ type Group = { name: string; meets: string };
 
 const EXAM: Group = { name: "Data structures, exam Thursday", meets: "Wed 7 pm, library" };
 const STATS: Group = { name: "Statistics 101 revision", meets: "Mon 7 pm, library" };
-const ALGO: Group = { name: "Algorithms and data structures", meets: "Tue 8 pm, Faculty of Arts" };
+const LATE: Group = { name: "Data structures, late lab", meets: "Mon 9 pm, engineering building" };
 const NEW_GROUPS: Group[] = [
-  { name: "Data structures revision", meets: "Wed 4 pm, library" },
+  { name: "Data structures, proof drills", meets: "Tue 9 pm, library" },
   { name: "Data structures, evening sprint", meets: "Tue 7 pm, engineering building" },
-  { name: "Statistics 101 problem sets", meets: "Sat 6 pm, library" },
+  { name: "Statistics 101 problem sets", meets: "Mon 6 pm, library" },
 ];
 
-const NAV: SpecBlock = { kind: "nav", title: "Suggested for you" };
+const NAV: SpecBlock = { kind: "nav", title: "Suggested groups" };
 
 type Mark = { text: string; tone: "good" | "accent" | "neutral" };
 
@@ -42,19 +42,19 @@ const NEW: Mark = { text: "New", tone: "accent" };
 const REFRESH: SpecBlock = { kind: "button", label: "Refresh", variant: "secondary", full: true };
 
 const BEFORE: SpecScreen = {
-  alt: "Before a refresh: two groups marked Saved, and one group marked Not for me, wrong time, that meets Tuesday at 8 pm at the Faculty of Arts. The button says Refresh.",
+  alt: "Before a refresh: two groups marked Saved, and one group marked Not for me, wrong time, that meets Monday at 9 pm in the engineering building. The button says Refresh.",
   gap: 9,
-  blocks: [NAV, REFRESH, card(EXAM, SAVED), card(STATS, SAVED), card(ALGO, { text: "Not for me: wrong time", tone: "neutral" })],
+  blocks: [NAV, REFRESH, card(EXAM, SAVED), card(STATS, SAVED), card(LATE, { text: "Not for me: wrong time", tone: "neutral" })],
 };
 
 const LOST: SpecScreen = {
-  alt: "After tapping Refresh: a new list of three other groups and the dismissed evening group at the Faculty of Arts. Both saved groups are gone.",
+  alt: "After tapping Refresh: a new list of three other groups and the dismissed late group. Both saved groups are gone.",
   gap: 9,
-  blocks: [NAV, REFRESH, card(ALGO), ...NEW_GROUPS.map((g) => card(g))],
+  blocks: [NAV, REFRESH, card(LATE), ...NEW_GROUPS.map((g) => card(g))],
 };
 
 const KEPT: SpecScreen = {
-  alt: "The button says Find more groups, saved ones stay. After tapping it, the two saved groups are at the top, three new ones are marked New, the dismissed group stays hidden, and a line says Showing fewer groups on Tuesdays at 8 pm, as you asked, with an Undo button.",
+  alt: "The button says Find more groups, saved ones stay. After tapping it, the two saved groups are at the top, three new ones are marked New, the dismissed group stays hidden, and a line says You said this time is wrong. We now hide groups on Mondays at 9 pm, with an Undo button.",
   gap: 9,
   blocks: [
     NAV,
@@ -62,7 +62,7 @@ const KEPT: SpecScreen = {
     card(EXAM, SAVED),
     card(STATS, SAVED),
     ...NEW_GROUPS.map((g) => card(g, NEW)),
-    { kind: "row", gap: 8, weights: [3, 1], children: [{ kind: "text", text: "Showing fewer groups on Tuesdays at 8 pm, as you asked.", size: 12.5, tone: "muted" }, { kind: "button", label: "Undo", variant: "ghost", size: 12 }] },
+    { kind: "row", gap: 8, weights: [3, 1], children: [{ kind: "text", text: "You said this time is wrong. We now hide groups on Mondays at 9 pm.", size: 12.5, tone: "muted" }, { kind: "button", label: "Undo", variant: "ghost", size: 12 }] },
   ],
 };
 

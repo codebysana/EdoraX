@@ -3,8 +3,9 @@ import type { SpecBlock, SpecScreen } from "../models/ui-specimen";
 import { makeSpecimenCompareCanvas } from "../primitives/canvas-factories";
 
 // Product Sense, chapter 8.4: one group, the same facts (6 members, created
-// 3 November, meets Wednesday at 7 pm), shown as facts only, with one prepared
-// next step, and drawn three ways on three screens. Nothing is sent for Tariq.
+// 3 November, meets Wednesday at 7 pm), shown as facts only, with one Join
+// button, after the tap with a ready hello, and drawn three ways on three
+// screens. Nothing is sent for Tariq.
 // Halaqa is fictional.
 
 const GROUP = "Data structures, exam Thursday";
@@ -33,8 +34,18 @@ const FACTS: SpecScreen = {
   ],
 };
 
-const STEP: SpecScreen = {
-  alt: "The same group as a card after Tariq tapped Join on it. It says You joined, and offers a hello message he can edit, with Send and Skip buttons. Nothing has been sent.",
+const ONE: SpecScreen = {
+  alt: "The same group as a card with its members, date and meeting time, and one Join button. Nothing has been tapped yet.",
+  gap: 10,
+  blocks: [
+    { kind: "nav", title: "Groups" },
+    card([name, line("6 members, created 3 Nov"), line(MEETS), { kind: "button", label: "Join", full: true }]),
+    { kind: "space", height: 180 },
+  ],
+};
+
+const AFTER: SpecScreen = {
+  alt: "The same group as a card after Tariq tapped Join on it. It says You joined, has a Leave button, and offers a hello message he can edit, with Send and Skip buttons. Nothing has been sent.",
   gap: 10,
   blocks: [
     { kind: "nav", title: "Groups" },
@@ -43,6 +54,7 @@ const STEP: SpecScreen = {
       line("6 members, created 3 Nov"),
       line(MEETS),
       { kind: "pill", text: "You joined", tone: "good" },
+      { kind: "button", label: "Leave", variant: "ghost", size: 12 },
       { kind: "field", label: "Hello message, not sent", value: "Hi, I am Tariq. See you Wed.", hint: "Edit it, send it or skip it." },
       { kind: "row", gap: 10, children: [
         { kind: "button", label: "Send", full: true },
@@ -69,14 +81,15 @@ const THREE: SpecScreen = {
 export const productFindNextStep: CustomCanvasSpec = {
   kind: "custom",
   title: "One next step, in place",
-  purpose: "Switch between facts only, one prepared next step, and one group drawn three different ways.",
+  purpose: "Switch between facts only, one Join button, the card after Join, and one group drawn three ways.",
   limits:
     "Preparing the next step is course practice, supported in spirit by NN/g heuristics on recognition, control and consistency and by Microsoft's guidelines. No test here shows people join more. Halaqa is fictional.",
   component: makeSpecimenCompareCanvas({
     choiceLabel: "Design",
     versions: [
       { id: "facts", label: "Facts only", screen: FACTS, verdict: { text: "Facts, but no way to act here", tone: "bad" } },
-      { id: "step", label: "One step", screen: STEP, verdict: { text: "Joined here, hello ready to send", tone: "good" } },
+      { id: "step", label: "One step", screen: ONE, verdict: { text: "One Join, beside the facts", tone: "good" } },
+      { id: "after", label: "After Join", screen: AFTER, verdict: { text: "Joined. Hello unsent. He can leave", tone: "good" } },
       { id: "three", label: "3 designs", screen: THREE, verdict: { text: "One group, three ways to join it", tone: "bad" } },
     ],
     hint: "Ask what Tariq can do next on each.",

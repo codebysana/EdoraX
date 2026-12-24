@@ -35,28 +35,28 @@ const part = (label: string, text: string): SpecBlock[] => [
 ];
 
 const AS_WRITTEN: SpecScreen = {
-  alt: "A fact about the app, then two notes. Lina asks to remove the Refresh button because it ruins their list. Yousef asks for a bigger Refresh button because they can never find new groups.",
+  alt: "A fact about the app, then two notes. Samir pressed Refresh, lost their list and asks to remove the button. Amal did not know Refresh brings new groups and asks to make it bigger.",
   frame: "none",
   width: 296,
   pad: 0,
   gap: 10,
   blocks: [
     FACT,
-    card("Lina", [words("Remove the Refresh button, it ruins my list.")]),
-    card("Yousef", [words("Add a bigger Refresh button, I can never find new groups.")]),
+    card("Samir", [words("I pressed Refresh and lost my list. Remove the button.")]),
+    card("Amal", [words("I did not know Refresh brings new groups. Make it bigger.")]),
   ],
 };
 
 const SPLIT: SpecScreen = {
-  alt: "The same notes split. Lina: seen, it ruins my list; suggested, remove the Refresh button. Yousef: seen, I can never find new groups; suggested, add a bigger Refresh button. A cause to check: the button does not say what it does, and the refresh drops saved groups.",
+  alt: "The same notes split. Samir: seen, I pressed Refresh and lost my list; suggested, remove the button. Amal: seen, I did not know Refresh brings new groups; suggested, make it bigger. A cause to check: the button does not say what it does.",
   frame: "none",
   width: 296,
   pad: 0,
   gap: 10,
   blocks: [
     FACT,
-    card("Lina", [...part("Seen", "It ruins my list."), ...part("Suggested", "Remove the Refresh button.")]),
-    card("Yousef", [...part("Seen", "I can never find new groups."), ...part("Suggested", "Add a bigger Refresh button.")]),
+    card("Samir", [...part("Seen", "I pressed Refresh and lost my list."), ...part("Suggested", "Remove the button.")]),
+    card("Amal", [...part("Seen", "I did not know Refresh brings new groups."), ...part("Suggested", "Make it bigger.")]),
     {
       kind: "box",
       border: "accent",
@@ -64,7 +64,7 @@ const SPLIT: SpecScreen = {
       gap: 4,
       children: [
         { kind: "text", text: "A cause to check", size: 12, weight: 700, tone: "muted" },
-        words("The button does not say what it does, and the refresh drops saved groups."),
+        words("The button does not say what it does."),
       ],
     },
   ],
@@ -80,7 +80,7 @@ export const productFeedbackSplit: CustomCanvasSpec = {
     choiceLabel: "Notes",
     versions: [
       { id: "written", label: "As written", screen: AS_WRITTEN, verdict: { text: "Opposite fixes. Which one wins?", tone: "warn" } },
-      { id: "split", label: "Split", screen: SPLIT, verdict: { text: "Opposite fixes, one problem", tone: "good" } },
+      { id: "split", label: "Split", screen: SPLIT, verdict: { text: "One possible cause, still to check", tone: "warn" } },
     ],
     hint: "Read the two notes, then split them.",
     start: "written",

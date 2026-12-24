@@ -31,11 +31,11 @@ export const SEVERITY_CARDS: SortCard[] = [
   },
   {
     id: "dark",
-    text: "Dark mode: 2 of 12 asked. No task was blocked.",
+    text: "Dark mode: 2 of 12 said they would like it.",
     answer: "out",
     why: {
-      now: "Fix now is for what stops or misleads people. No one was stopped or misled.",
-      later: "Fix later is for something that got in the way. Nothing did: note it as a wish.",
+      now: "Fix now is for what stops or misleads people. No one reported being stopped or misled.",
+      later: "Fix later is for something that got in the way. No trouble is reported: note it as a wish.",
     },
   },
   {
@@ -58,10 +58,10 @@ export const SEVERITY_CARDS: SortCard[] = [
   },
   {
     id: "map",
-    text: "Map of groups: 1 of 12 asked. No task was blocked.",
+    text: "Map of groups: 1 of 12 asked, and gave no reason.",
     answer: "out",
     why: {
-      now: "A map is big, but size is not severity. Nothing was blocked, and it names a fix, not a problem.",
+      now: "A map is big, but size is not severity. No one reported being stopped, and it names a fix, not a problem.",
       later: "Fix later is for a problem that got in the way. No problem is stated: ask what they needed.",
     },
   },

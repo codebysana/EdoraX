@@ -39,15 +39,6 @@ export const SEEN_CARDS: SortCard[] = [
     },
   },
   {
-    id: "empty",
-    text: "The list was empty so I left, please add filters.",
-    answer: "both",
-    why: {
-      seen: "Seen covers only the first half. They also asked for filters.",
-      suggested: "Suggested covers only the filters. The empty list and leaving are what happened.",
-    },
-  },
-  {
     id: "dark",
     text: "Make it dark.",
     answer: "suggested",
@@ -57,21 +48,12 @@ export const SEEN_CARDS: SortCard[] = [
     },
   },
   {
-    id: "course",
-    text: "I could not find my course.",
-    answer: "seen",
-    why: {
-      suggested: "Suggested is for a change they ask for. They only say what they could not do.",
-      both: "Both needs a change too. They name none, though you may think of one.",
-    },
-  },
-  {
-    id: "vanished",
-    text: "Saved groups vanished after refresh, keep them.",
+    id: "empty",
+    text: "The list was empty so I left, please add filters.",
     answer: "both",
     why: {
-      seen: "Seen covers the vanishing. 'Keep them' is a change they ask for.",
-      suggested: "Suggested covers 'keep them'. The vanishing is something that happened.",
+      seen: "Seen covers only the first half. They also asked for filters.",
+      suggested: "Suggested covers only the filters. The empty list and leaving are what happened.",
     },
   },
   {
@@ -84,12 +66,21 @@ export const SEEN_CARDS: SortCard[] = [
     },
   },
   {
-    id: "remind",
-    text: "I think students would like reminders.",
-    answer: "suggested",
+    id: "vanished",
+    text: "Saved groups vanished after refresh, keep them.",
+    answer: "both",
     why: {
-      seen: "It sounds like something they noticed, but nothing happened. It is a guess about a wish.",
-      both: "Both needs an event too. The note reports none.",
+      seen: "Seen covers the vanishing. 'Keep them' is a change they ask for.",
+      suggested: "Suggested covers 'keep them'. The vanishing is something that happened.",
+    },
+  },
+  {
+    id: "course",
+    text: "I could not find my course.",
+    answer: "seen",
+    why: {
+      suggested: "Suggested is for a change they ask for. They only say what they could not do.",
+      both: "Both needs a change too. They name none, though you may think of one.",
     },
   },
   {
@@ -99,6 +90,15 @@ export const SEEN_CARDS: SortCard[] = [
     why: {
       seen: "Seen covers getting lost. The home button is a change they suggest.",
       suggested: "Suggested covers the button. Getting lost is something that happened to them.",
+    },
+  },
+  {
+    id: "remind",
+    text: "I think students would like reminders.",
+    answer: "suggested",
+    why: {
+      seen: "It sounds like something they noticed, but nothing happened. It is a guess about a wish.",
+      both: "Both needs an event too. The note reports none.",
     },
   },
 ];

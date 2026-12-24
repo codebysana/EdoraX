@@ -2,7 +2,7 @@ import type { CustomCanvasSpec } from "../registry";
 import type { SortBucket, SortCard } from "../models/sorter";
 import { makeSorterCanvas } from "../primitives/canvas-factories";
 
-// Product Sense, chapter 8.2: eight empty or failed moments in Halaqa
+// Product Sense, chapter 8.2: eight empty or locked moments in Halaqa
 // (fictional), each with its best next move.
 //
 // The rule, stated in the reasons:
@@ -38,17 +38,17 @@ export const MOVE_CARDS: SortCard[] = [
     text: "Old Saturday filter still on: 0. Without it: 4.",
     answer: "widen",
     why: {
-      near: "Near matches are for when what he asked for does not exist. This filter is only left over: remove it.",
+      near: "Near matches are for when what he asked for does not exist. This filter is only left over: offer to remove it.",
       start: "Start one is for when nothing works. Four groups appear without Saturday.",
       later: "Tell me later is for groups that do not exist yet. Four exist now.",
     },
   },
   {
     id: "thursday",
-    text: "No Thursday group. Two meet Wednesday. Exam is Friday.",
+    text: "No Thursday group. Two meet Wed, he is free. Exam Friday.",
     answer: "near",
     why: {
-      widen: "Widen it would mix other days in unmarked. Show the Wednesday two and say they are not Thursday.",
+      widen: "The app must not change his day silently. He may widen it with a tap. Show Wednesday, labelled.",
       start: "Start one is for when nothing close works. Wednesday is before his Friday exam.",
       later: "Tell me later leaves him waiting while two groups could help before Friday.",
     },
@@ -108,7 +108,7 @@ export const MOVE_CARDS: SortCard[] = [
 export const productFindNextMove: CustomCanvasSpec = {
   kind: "custom",
   title: "What is the next move?",
-  purpose: "Sort eight empty or failed moments into widen it, near matches, start one or tell me later.",
+  purpose: "Sort eight empty or locked moments into widen it, near matches, start one or tell me later.",
   limits:
     "Real moments often allow two moves on one screen. The idea of a next move follows NN/g on empty states and Baymard on no-results shop searches; the locked page case is course practice. Halaqa is fictional.",
   component: makeSorterCanvas({

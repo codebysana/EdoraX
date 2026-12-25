@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Loader2,
   Maximize,
+  MessageSquare,
   Minimize,
   Pause,
   PictureInPicture2,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { resolveVideoEmbed } from "../../shared/lib/video-embed";
+import { useVideoFeedback } from "./video-feedback-context";
 
 // MDX embed for videos: `<Video src="https://…" caption="…" />` or `<VideoBlock ... />`.
 // Direct video files render a custom cinema player; YouTube/Vimeo/Loom/Wistia URLs render a
@@ -836,6 +838,28 @@ function NativeVideoPlayer({
   );
 }
 
+/** Only drawn where the page can send feedback about the lesson (see VideoFeedbackContext). */
+function VideoFeedbackButton({ src, title }: { src: string; title?: string }) {
+  const giveFeedback = useVideoFeedback();
+  if (!giveFeedback) return null;
+  return (
+    <button
+      type="button"
+      aria-label={`Give feedback on this video${title ? `: ${title}` : ""}`}
+      onClick={(event) => {
+        // The moment the learner stopped at is the most useful part of the report. An embedded player has no <video>.
+        const player = event.currentTarget.closest("section")?.querySelector("video");
+        player?.pause();
+        giveFeedback({ src, title, seconds: player ? player.currentTime : null });
+      }}
+      className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    >
+      <MessageSquare className="size-3.5" aria-hidden />
+      <span>Feedback</span>
+    </button>
+  );
+}
+
 export function Video({
   src,
   title,
@@ -907,7 +931,7 @@ export function Video({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
+          <div className="flex shrink-0 flex-wrap items-center gap-3 text-xs text-muted-foreground">
             {resolved.kind === "video" ? (
               <span className="hidden font-mono text-[11px] text-muted-foreground/80 md:inline">
                 Space play · J/L ±10s · F full
@@ -924,6 +948,7 @@ export function Video({
                 <ExternalLink className="size-3" aria-hidden />
               </a>
             ) : null}
+            <VideoFeedbackButton src={src} title={title} />
           </div>
         </footer>
       ) : null}

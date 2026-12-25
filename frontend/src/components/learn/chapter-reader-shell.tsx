@@ -25,6 +25,7 @@ import type { SyllabusModule } from "@/components/learn/course-syllabus";
 import type { ModuleVersionsItem } from "@/shared/api/module-versions";
 import { AskHelpDialog } from "@/components/help/ask-help-dialog";
 import { ReportIssueDialog } from "@/components/help/report-issue-dialog";
+import { VideoFeedbackProvider } from "@/components/help/video-feedback";
 import { EarlierAnswersButton, EarlierAnswersProvider } from "@/components/learn/earlier-answers";
 import { StudyClock } from "@/components/learn/study-time-chip";
 import { useStudySession } from "@/lib/use-study-session";
@@ -478,6 +479,7 @@ export function ChapterReaderShell({
             >
               {/* ~70 characters per line at 18px: long chapters stay comfortable to read. */}
               <EarlierAnswersProvider chapterId={chapterId}>
+              <VideoFeedbackProvider courseId={courseId} chapterId={chapterId} chapterTitle={chapterTitle}>
               <div className="mx-auto max-w-[40rem]">
                 <header className={cn(heroVideo && readerMode !== "QUIZ" ? "mb-6" : "mb-10", readerMode === "QUIZ" && "sr-only")}>
                   <div className="flex items-center justify-between gap-3">
@@ -622,6 +624,7 @@ export function ChapterReaderShell({
                   </div>
                 </div>
               </div>
+              </VideoFeedbackProvider>
               </EarlierAnswersProvider>
             </main>
 

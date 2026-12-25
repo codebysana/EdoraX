@@ -100,6 +100,9 @@ export function PasswordLoginForm({
           </p>
         ) : null}
       </div>
+      <a href="/forgot-password" className="block text-sm underline">
+        Forgot password?
+      </a>
       {state.mfaRequired ? (
         <div className="space-y-1.5">
           <Label htmlFor="code" className="text-[15px]">

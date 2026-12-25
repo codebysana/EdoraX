@@ -89,10 +89,10 @@ export function LockedChapterView({
             className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted-foreground"
           >
             <Link
-              href="/dashboard"
+              href="/my-courses"
               className="shrink-0 transition-colors hover:text-foreground"
             >
-              Dashboard
+              My learning
             </Link>
             <span aria-hidden className="shrink-0 text-border">
               /

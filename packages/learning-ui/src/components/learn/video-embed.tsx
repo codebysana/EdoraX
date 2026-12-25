@@ -592,9 +592,9 @@ function NativeVideoPlayer({
         </div>
       ) : null}
 
-      {/* Error state with working retry */}
+      {/* Error state with working retry. Above the control bar, which covers the button on a phone. */}
       {loadError ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#070b20]/90 px-6 text-center">
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#070b20]/90 px-6 text-center">
           <AlertCircle className="size-8 text-[#ffc933]" aria-hidden />
           <div>
             <p className="text-sm font-semibold text-white">Could not load this video</p>
@@ -611,12 +611,13 @@ function NativeVideoPlayer({
         </div>
       ) : null}
 
-      {/* Bottom cinema control bar */}
+      {/* Bottom cinema control bar. On a phone its clear top edge lies over the big play button, so the
+          bar itself takes no taps: only the timeline and the button row do. */}
       <div
         onClick={(event) => event.stopPropagation()}
         className={cn(
-          "absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#070b20]/95 via-[#070b20]/70 to-transparent px-3 pt-10 pb-2.5 transition-opacity duration-200 sm:px-4 sm:pb-3",
-          showControls ? "opacity-100" : "pointer-events-none opacity-0"
+          "pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#070b20]/95 via-[#070b20]/70 to-transparent px-3 pt-10 pb-2.5 transition-opacity duration-200 sm:px-4 sm:pb-3",
+          showControls ? "opacity-100" : "opacity-0"
         )}
       >
         {/* Full-width precision timeline scrubber */}
@@ -646,7 +647,10 @@ function NativeVideoPlayer({
               skipBy(5);
             }
           }}
-          className="group/bar relative mb-2 flex h-5 cursor-pointer touch-none items-center outline-none focus-visible:ring-2 focus-visible:ring-brand-yellow"
+          className={cn(
+            "group/bar relative mb-2 flex h-5 cursor-pointer touch-none items-center outline-none focus-visible:ring-2 focus-visible:ring-brand-yellow",
+            showControls && "pointer-events-auto"
+          )}
         >
           {/* Hover time tooltip */}
           {hoverTime && duration > 0 ? (
@@ -678,7 +682,12 @@ function NativeVideoPlayer({
         </div>
 
         {/* Control buttons row */}
-        <div className="flex items-center justify-between gap-2 text-white">
+        <div
+          className={cn(
+            "flex items-center justify-between gap-2 text-white",
+            showControls && "pointer-events-auto"
+          )}
+        >
           {/* Left group: Play, -10s, +10s, Volume, Time */}
           <div className="flex min-w-0 items-center gap-0.5 sm:gap-1">
             <button

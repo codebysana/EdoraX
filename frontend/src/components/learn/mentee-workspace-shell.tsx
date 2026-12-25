@@ -13,6 +13,8 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { helpUiCopy } from "@/shared/lib/help-ui-copy";
 import type { InstructorAccessView } from "@/shared/lib/instructor-access";
 import { LEARN_AREAS, areaForPath } from "@/lib/learn-areas";
+import { PHONE_LEARN_HREF } from "@/lib/learn-tabs";
+import { LearnTabs } from "@/components/learn/learn-tabs";
 import { AREA_ICON } from "@/components/areas/area-icon";
 import { useSidebarCollapsed } from "@/lib/sidebar-collapsed";
 
@@ -217,10 +219,10 @@ export function MenteeWorkspaceShell({
     { label: "Learn", items: areaItems },
     { label: "You", items: [myLearning, ...(classCount > 0 ? [myClasses] : []), ...(organizationCount > 0 ? [organizations] : []), youItems[0]!, profile, certificates, ...youItems.slice(1)] },
   ];
-  // Five slots on a phone: the areas share one "Learn" tab that opens the hub, and the hub's tabs switch between them.
+  // Five slots on a phone: the areas share one "Learn" button. It opens the learner's own courses, and LearnTabs switches to the rest.
   const mobileItems: LearnerNavItem[] = [
     home,
-    { label: "Learn", href: "/learn", icon: Compass, active: pathname === "/learn" || area !== null, count: assignedCourses },
+    { label: "Learn", href: PHONE_LEARN_HREF, icon: Compass, active: pathname === "/learn" || area !== null, count: assignedCourses },
     ...youItems,
   ];
 
@@ -322,6 +324,7 @@ export function MenteeWorkspaceShell({
 
       <main className={cn("min-h-dvh pb-20 transition-[padding] duration-200 lg:pb-0", collapsed ? "lg:pl-[4.5rem]" : "lg:pl-60")}>
         {liveStats ? <LearnerStatStrip stats={liveStats} /> : null}
+        <LearnTabs pathname={pathname} />
         {children}
       </main>
 

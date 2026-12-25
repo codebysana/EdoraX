@@ -199,7 +199,10 @@ export function VoiceAiSession({
   const compact = variant === "drawer" || variant === "inline";
   const isSplit = variant === "split";
   const isLive = Boolean(live?.connected);
-  const isLiveDropped = Boolean(live && !live.connected && !live.connecting && live.onReconnect);
+  // Once the session's own limit is reached the server refuses to reconnect, so do not offer it.
+  const canReconnect = Boolean(live && !live.connected && !live.connecting && live.onReconnect && !session?.limitReached);
+  const isLiveDropped = canReconnect;
+  const limitKind = session && session.turnCount >= session.maxTurns ? "turn" : "time";
   const localSpeakerDisabled = suppressLocalSpeaker || isLive || isLiveDropped || Boolean(live?.connecting);
 
   const [handsFree, setHandsFree] = useState(false);
@@ -780,6 +783,8 @@ export function VoiceAiSession({
   }
 
   // 3. Active session UI with a reactive Live Call Stage and chronological timeline.
+  // The clock stops at the limit: the call ends there, so counting on would only confuse.
+  const sessionClock = `${formatClock(Math.min(elapsedTick, session.maxDurationSeconds))} / ${formatClock(session.maxDurationSeconds)}`;
   const isMicStarting = Boolean(live?.micStarting);
   const working = isAwaitingReply || voiceInput.transcribing || Boolean(live?.connecting) || isMicStarting;
   const stageKind =
@@ -835,6 +840,8 @@ export function VoiceAiSession({
     ? "Initializing microphone..."
     : isLiveDropped
       ? "Live voice connection paused. Tap Reconnect live to continue."
+      : session.limitReached
+        ? "This session is over. Finish to see your summary."
       : isLive
         ? isSpeaking
           ? liveTapToTalk
@@ -980,8 +987,8 @@ export function VoiceAiSession({
                     {overlay ? "Minimize" : "Full window"}
                   </button>
                 ) : null}
-                <span className={cn("text-sm font-semibold tabular-nums", overlay ? "text-background" : "text-muted-foreground")} aria-label="Elapsed time">
-                  {formatClock(elapsedTick)}
+                <span className={cn("text-sm font-semibold tabular-nums", overlay ? "text-background" : "text-muted-foreground")} aria-label="Time used and time allowed">
+                  {sessionClock}
                 </span>
               </div>
             </div>
@@ -1305,7 +1312,7 @@ export function VoiceAiSession({
 
             {session.limitReached ? (
               <p className="border-t border-border bg-card px-4 py-3 text-center text-sm text-muted-foreground">
-                You reached the turn limit. End the chat to see your summary.
+                You reached the {limitKind} limit. End the chat to see your summary.
               </p>
             ) : (
               <form
@@ -1380,7 +1387,7 @@ export function VoiceAiSession({
             <span className="truncate text-sm font-semibold text-foreground">{session.title}</span>
           </div>
           <div className="flex items-center gap-3 text-xs font-semibold text-muted-foreground tabular-nums">
-            <span aria-label="Elapsed time">{formatClock(elapsedTick)}</span>
+            <span aria-label="Time used and time allowed">{sessionClock}</span>
             <span aria-label="Turn count">
               {session.turnCount} / {session.maxTurns} turns
             </span>
@@ -1624,7 +1631,7 @@ export function VoiceAiSession({
 
           {session.limitReached ? (
             <div className="border border-brand-yellow bg-secondary px-3.5 py-2.5 text-left text-sm text-foreground">
-              You have reached the turn limit for this session. Finish now to see your summary and next steps.
+              You reached the {limitKind} limit for this session. Finish now to see your summary and next steps.
             </div>
           ) : null}
 
@@ -1634,7 +1641,7 @@ export function VoiceAiSession({
               className="flex flex-wrap items-center justify-between gap-2 border border-destructive bg-destructive/5 px-3 py-2 text-left text-xs text-destructive"
             >
               <span>{activeError}</span>
-              {live?.onReconnect && !live.connected && !live.connecting ? (
+              {canReconnect && live?.onReconnect ? (
                 <Button
                   type="button"
                   size="sm"
@@ -1656,7 +1663,6 @@ export function VoiceAiSession({
               <Button
                 type="button"
                 onClick={live.onReconnect}
-                disabled={session.limitReached}
                 size="sm"
                 className="min-h-11 px-3.5 text-xs font-bold"
               >

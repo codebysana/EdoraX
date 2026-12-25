@@ -77,8 +77,11 @@ A new shell topic gets its page by itself; `visual`, `guided` and `shell` are re
 - Desktop sidebar (`components/learn/mentee-workspace-shell.tsx`): Home, then a **Learn** group with
   every area (coming soon areas carry a small "Soon" tag), then a **You** group with Progress,
   Leaderboard and Questions.
-- Phone bottom bar keeps five slots: Home, **Learn** (opens `/learn`, active on any area page),
-  Progress, Ranks, Questions.
+- Phone bottom bar: Home, **Learn** (active on any area page), then the learner's own pages. Learn opens
+  `/my-courses`, because most people go there for a course they already joined. Tabs across the top
+  (`components/learn/learn-tabs.tsx`, list in `lib/learn-tabs.ts`) switch to All courses, Labs and every
+  other open area. They show on the main page of each area only, not inside a lab, a book or a course.
+- A course page has no menu, so its breadcrumb leads back to My learning.
 - The landing page (`components/marketing/edorax/area-showcase.tsx`) shows all six areas with their
   status, and its header and footer link to Labs and All areas.
 

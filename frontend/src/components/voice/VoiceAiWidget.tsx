@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ApiError } from "@/lib/api-client";
+import { isVoiceLimitError } from "@/components/voice/voice-limit";
 import {
   abandonVoiceSession,
   fetchVoiceTtsAudio,
@@ -156,6 +157,13 @@ function VoiceAiWidgetInner({
       });
   }, []);
 
+  // The server says when a session's time or turns are used up. Show that, instead of a reconnect that cannot work.
+  const showLimitReached = useCallback(() => {
+    setSession((prev) => (prev ? { ...prev, limitReached: true } : prev));
+    setLiveDropped(false);
+    setError(null);
+  }, []);
+
   const live = useGeminiLive({
     rnnoiseAssets: RNNOISE_ASSETS,
     headphonesMode,
@@ -199,7 +207,11 @@ function VoiceAiWidgetInner({
               setError("Live voice connection dropped. Tap Reconnect live or continue by typing.");
             }
           })
-          .catch(() => {
+          .catch((caught: unknown) => {
+            if (isVoiceLimitError(caught)) {
+              showLimitReached();
+              return;
+            }
             setLiveDropped(true);
             setError("Live voice connection dropped. Tap Reconnect live or continue by typing.");
           });
@@ -399,14 +411,18 @@ function VoiceAiWidgetInner({
           setError("Could not reconnect live audio. Try again or type your response below.");
         }
       })
-      .catch(() => {
+      .catch((caught: unknown) => {
+        if (isVoiceLimitError(caught)) {
+          showLimitReached();
+          return;
+        }
         setLiveDropped(true);
         setError("Could not reconnect live audio. Try again or type your response below.");
       })
       .finally(() => {
         setLivePending(false);
       });
-  }, [live]);
+  }, [live, showLimitReached]);
 
   const handleSendTurn = useCallback(
     async (text: string, callbacks?: VoiceTurnCallbacks) => {
@@ -436,7 +452,9 @@ function VoiceAiWidgetInner({
         const aborted =
           controller.signal.aborted ||
           (caught instanceof Error && caught.name === "AbortError");
-        if (!aborted) {
+        if (isVoiceLimitError(caught)) {
+          showLimitReached();
+        } else if (!aborted) {
           setError(friendlyError(caught));
         }
       } finally {
@@ -447,7 +465,7 @@ function VoiceAiWidgetInner({
         setBusy(false);
       }
     },
-    [refreshStatus, session]
+    [refreshStatus, session, showLimitReached]
   );
 
   const handleCancelTurn = useCallback(() => {

@@ -320,6 +320,11 @@ the reader shows the player for any chapter in a manifest. Quiz, predict and ope
 never read aloud, and audio is only downloaded when a learner presses play. Set `NARRATION_BASE_URL`
 to serve the same files from object storage. See `agent-ip/scripts/narrate/README.md`.
 
+In a course with several tracks (`variants:` in `course.yaml`), a shared chapter keeps one address
+while its words can differ per track. The recordings of a track go under `variants.<track slug>` in
+`manifest.json`, with the same chapter addresses and fields as `chapters`. The reader plays the
+learner's own track first, and the recording in `chapters` when the track has none.
+
 ## Where this lives in the repo
 
 ```

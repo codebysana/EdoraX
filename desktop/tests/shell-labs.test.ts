@@ -5,7 +5,7 @@ import path from 'node:path';
 import { dump as dumpYaml } from 'js-yaml';
 import assert from 'node:assert/strict';
 import { configureShellLabs, getShellLab, getShellLabs } from '../src/shell-labs/catalog';
-import { shellLabView, validateShellLab, type ShellLab } from '../src/domain/shell-labs';
+import { SHELL_TOPICS, shellLabView, validateShellLab, type ShellLab } from '../src/domain/shell-labs';
 import { SHELL_LAB_CAPABILITIES, ShellLabRuntime, shellContainerOptions, shellLabName, shellNetworkName } from '../src/shell-labs/runtime';
 import { loadShellLabs } from '../src/shell-labs/loader';
 import { FIXTURE_LABS_DIR, LABS_DIR, realLabsPresent } from './helpers/labs-dir';
@@ -20,6 +20,15 @@ test('every shell lab is valid and has a unique slug', () => {
     assert.equal(slugs.has(lab.slug), false, `duplicate slug ${lab.slug}`);
     slugs.add(lab.slug);
   }
+});
+
+test('the app lists every topic the platform publishes labs for', () => {
+  // A topic that is missing here is published without an error, but its labs never show in the app.
+  const source = fs.readFileSync(path.join(__dirname, '../../server/scripts/shell-labs-source.ts'), 'utf8');
+  const list = /SHELL_LAB_TOPICS = \[([^\]]+)\]/.exec(source)?.[1] ?? '';
+  const published = [...list.matchAll(/"([a-z]+)"/g)].map((match) => match[1]);
+  assert.ok(published.length > 0, 'the platform topic list was not found');
+  assert.deepEqual(SHELL_TOPICS.map((item) => item.id).sort(), published.sort());
 });
 
 test('the validator names what is wrong', () => {

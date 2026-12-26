@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { CourseLink as Link } from "./course-navigation";
 
 export function LearnerBreadcrumb({
@@ -11,8 +12,10 @@ export function LearnerBreadcrumb({
 }) {
   return (
     <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-      <Link href="/dashboard" className="transition-colors hover:text-foreground">
-        Dashboard
+      {/* A course page has no menu on a phone, so this is the way out: 44px tall for a thumb, with no extra space around it. */}
+      <Link href="/my-courses" className="-my-3 inline-flex min-h-11 items-center gap-1.5 font-medium transition-colors hover:text-foreground">
+        <ArrowLeft className="size-4" aria-hidden />
+        My learning
       </Link>
       {courseTitle ? (
         <>

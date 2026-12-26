@@ -2,6 +2,7 @@
    sections around it, white panels, cobalt actions, the yellow marker for the Live tag. */
 
 .section {
+  --focus: #ffc933;
   width: 100%;
   background: #0a0f2c;
   color: #f6f7fb;

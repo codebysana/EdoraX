@@ -3,6 +3,7 @@
 import type { ComponentProps } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { notifyChapterProgressChanged } from "@/lib/chapter-progress-sync";
+import { VisitorExerciseCard, useVisitorChapter } from "@/components/learn/visitor-chapter";
 import { playFeedback } from "@/lib/sound-feedback";
 import { ExerciseVoiceHelper } from "@/components/voice/ExerciseVoiceHelper";
 import { CodeExerciseClient as SharedCodeExerciseClient } from "@buildment/learning-ui/blocks/exercises/CodeExerciseClient";
@@ -11,6 +12,7 @@ type Props = ComponentProps<typeof SharedCodeExerciseClient>;
 type CheckResult = { isCorrect: boolean | null; failedTestName?: string; errorMessage?: string; explanation?: string; solution?: string };
 
 export function CodeExerciseClient(props: Props) {
+  if (useVisitorChapter()) return <VisitorExerciseCard kind="Code exercise" prompt={props.config.prompt} />;
   return (
     <div>
       <SharedCodeExerciseClient

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { NOINDEX } from "@/lib/seo";
 import Link from "next/link";
 import { AuthCard, AuthPageShell } from "@/components/auth/auth-page-shell";
+import { AuthCourse } from "@/components/auth/auth-course";
 import { LoginCardTabs } from "@/components/auth/login-card-tabs";
 import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { loadAuthProviders } from "@/lib/auth-providers-server";
@@ -60,6 +61,7 @@ export default async function LoginPage({
           </p>
         ) : null}
 
+        <AuthCourse redirectTo={redirectTo} action="login" />
         {providers.google ? <GoogleSignIn redirectTo={redirectTo} /> : null}
         <LoginCardTabs
           redirectTo={redirectTo}

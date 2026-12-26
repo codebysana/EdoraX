@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Star } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { ChapterScoreForm } from "@/components/learn/chapter-score-form";
 import { CourseScoreForm } from "@/components/learn/course-score-form";
+import { snoozeChapterScoreAction } from "@/server/actions/course-score";
 import { cn } from "@/lib/utils";
 import type { ScoreGate } from "@/shared/api/course-scores";
 
@@ -26,6 +28,21 @@ export function CourseScoreGatePanel({
 }) {
   const router = useRouter();
   const chapters = gate.kind === "CHAPTERS";
+  const [snoozing, setSnoozing] = useState(false);
+  const [snoozeError, setSnoozeError] = useState<string | null>(null);
+
+  async function notNow() {
+    if (gate.kind !== "CHAPTERS" || snoozing) return;
+    setSnoozing(true);
+    setSnoozeError(null);
+    const result = await snoozeChapterScoreAction({ courseSlug, chapterId: gate.chapterId });
+    if (result.ok) {
+      router.refresh();
+    } else {
+      setSnoozing(false);
+      setSnoozeError(result.error);
+    }
+  }
   return (
     <div className="mx-auto w-full max-w-xl rounded-2xl border border-border bg-card text-card-foreground shadow-sm">
       <div className="h-1.5 w-full rounded-t-2xl bg-primary" aria-hidden />
@@ -49,7 +66,7 @@ export function CourseScoreGatePanel({
           ) : (
             <>You have finished {gate.chaptersCompleted} chapters.</>
           )}{" "}
-          Edorax is free, and your honest scores are how we make every course better for you and the learners after you. It takes
+          Your honest scores are how we make every course better for you and the learners after you. It takes
           under a minute, then {chapterTitle} opens. Chapters you have already opened stay open.
         </p>
 
@@ -73,14 +90,43 @@ export function CourseScoreGatePanel({
           )}
         </div>
 
+        {gate.kind === "CHAPTERS" ? (
+          <div className="mt-4 text-center">
+            {gate.canSnooze ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void notNow()}
+                  disabled={snoozing}
+                  className="text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-60"
+                >
+                  {snoozing ? "One moment..." : "Not now"}
+                </button>
+                <p className="mt-1 text-xs text-muted-foreground">Skip this one. We will ask again after the next two chapters.</p>
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                You have skipped the last two, so please give a quick score this time. After that your chapters open as usual.
+              </p>
+            )}
+            {snoozeError ? (
+              <p role="alert" className="mt-1 text-xs text-destructive">
+                {snoozeError}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="mt-4 flex flex-col items-center gap-2 border-t border-border pt-4 sm:flex-row sm:justify-center">
           {gate.continueFrom ? (
             <Link
               href={`/courses/${courseSlug}/${gate.continueFrom.slug}`}
               title={`Back to ${gate.continueFrom.title}`}
-              className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-11 max-w-full rounded-full px-5 sm:h-8")}
+              className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-11 max-w-full min-w-0 shrink rounded-full px-5 sm:h-8")}
             >
-              {/* Long chapter titles used to run out of the card, because buttons do not wrap. */}
+              {/* Long chapter titles used to run out of the card, because buttons do not wrap. Buttons
+                  also do not shrink, so in the row beside "Back to syllabus" a long title pushed past
+                  both edges of the card: shrink lets the title truncate instead. */}
               <span className="min-w-0 truncate">Back to {gate.continueFrom.title}</span>
             </Link>
           ) : null}

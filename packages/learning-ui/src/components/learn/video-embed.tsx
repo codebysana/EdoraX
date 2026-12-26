@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Loader2,
   Maximize,
+  MessageSquare,
   Minimize,
   Pause,
   PictureInPicture2,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { resolveVideoEmbed } from "../../shared/lib/video-embed";
+import { useVideoFeedback } from "./video-feedback-context";
 
 // MDX embed for videos: `<Video src="https://…" caption="…" />` or `<VideoBlock ... />`.
 // Direct video files render a custom cinema player; YouTube/Vimeo/Loom/Wistia URLs render a
@@ -177,6 +179,47 @@ function NativeVideoPlayer({
       video.textTracks.removeEventListener?.("addtrack", syncTracks);
     };
   }, [captionsOn, hasVttCaptions]);
+
+  // Reads the length, restores the saved speed and position once, and applies the caption setting.
+  const applyMetadata = useCallback(
+    (video: HTMLVideoElement) => {
+      const total = video.duration;
+      if (Number.isFinite(total) && total > 0) {
+        setDuration(total);
+      }
+      if (!hasRestoredRef.current) {
+        hasRestoredRef.current = true;
+        const savedSpeed = readStorageNumber(SPEED_STORAGE_KEY);
+        if (savedSpeed && PLAYBACK_SPEEDS.includes(savedSpeed as (typeof PLAYBACK_SPEEDS)[number])) {
+          video.playbackRate = savedSpeed;
+          setSpeed(savedSpeed);
+        }
+        const savedPos = readStorageNumber(posKey);
+        if (savedPos && savedPos > 3 && Number.isFinite(total) && savedPos < total - 5) {
+          video.currentTime = savedPos;
+          setCurrentTime(savedPos);
+          setResumedFrom(savedPos);
+        }
+      }
+      if (hasVttCaptions) {
+        for (let i = 0; i < video.textTracks.length; i++) {
+          const track = video.textTracks[i];
+          if (track) track.mode = captionsOn ? "showing" : "hidden";
+        }
+      }
+    },
+    [captionsOn, hasVttCaptions, posKey]
+  );
+
+  // The browser can load the metadata before React attaches onLoadedMetadata (a cached file, or a
+  // fast connection while the page hydrates). Then the event is never seen and the time read
+  // "0:19 / --:--". If the metadata is already there on mount, apply it now.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video && video.readyState >= HTMLMediaElement.HAVE_METADATA) applyMetadata(video);
+    // Run once on mount; later changes arrive through onLoadedMetadata and onDurationChange.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const flashSkip = useCallback((direction: "back" | "forward", delta: number) => {
     if (skipTimerRef.current !== null) window.clearTimeout(skipTimerRef.current);
@@ -409,7 +452,7 @@ function NativeVideoPlayer({
         }
       }}
       className={cn(
-        "edorax-video-stage group/stage relative aspect-video w-full select-none overflow-hidden bg-[#070b20] outline-none",
+        "edorax-video-stage group/stage relative aspect-video w-full select-none overflow-hidden bg-[#070b20] outline-none [--focus:#ffc933]",
         "focus-visible:ring-2 focus-visible:ring-brand-yellow focus-visible:ring-inset",
         !showControls && playing && "cursor-none"
       )}
@@ -422,32 +465,10 @@ function NativeVideoPlayer({
         crossOrigin={hasVttCaptions ? "anonymous" : undefined}
         onClick={togglePlay}
         onDoubleClick={toggleFullscreen}
-        onLoadedMetadata={(event) => {
-          const video = event.currentTarget;
-          const total = video.duration;
-          if (Number.isFinite(total) && total > 0) {
-            setDuration(total);
-          }
-          if (!hasRestoredRef.current) {
-            hasRestoredRef.current = true;
-            const savedSpeed = readStorageNumber(SPEED_STORAGE_KEY);
-            if (savedSpeed && PLAYBACK_SPEEDS.includes(savedSpeed as (typeof PLAYBACK_SPEEDS)[number])) {
-              video.playbackRate = savedSpeed;
-              setSpeed(savedSpeed);
-            }
-            const savedPos = readStorageNumber(posKey);
-            if (savedPos && savedPos > 3 && Number.isFinite(total) && savedPos < total - 5) {
-              video.currentTime = savedPos;
-              setCurrentTime(savedPos);
-              setResumedFrom(savedPos);
-            }
-          }
-          if (hasVttCaptions) {
-            for (let i = 0; i < video.textTracks.length; i++) {
-              const track = video.textTracks[i];
-              if (track) track.mode = captionsOn ? "showing" : "hidden";
-            }
-          }
+        onLoadedMetadata={(event) => applyMetadata(event.currentTarget)}
+        onDurationChange={(event) => {
+          const total = event.currentTarget.duration;
+          if (Number.isFinite(total) && total > 0) setDuration(total);
         }}
         onPlay={() => {
           setPlaying(true);
@@ -571,9 +592,9 @@ function NativeVideoPlayer({
         </div>
       ) : null}
 
-      {/* Error state with working retry */}
+      {/* Error state with working retry. Above the control bar, which covers the button on a phone. */}
       {loadError ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#070b20]/90 px-6 text-center">
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#070b20]/90 px-6 text-center">
           <AlertCircle className="size-8 text-[#ffc933]" aria-hidden />
           <div>
             <p className="text-sm font-semibold text-white">Could not load this video</p>
@@ -582,7 +603,7 @@ function NativeVideoPlayer({
           <button
             type="button"
             onClick={togglePlay}
-            className="mt-1 inline-flex items-center gap-2 rounded-md bg-[#2434e0] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1d2cc7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+            className="mt-1 inline-flex items-center gap-2 rounded-md bg-[#2434e0] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1d2cc7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))]"
           >
             <RotateCcw className="size-3.5" aria-hidden />
             Try again
@@ -590,12 +611,13 @@ function NativeVideoPlayer({
         </div>
       ) : null}
 
-      {/* Bottom cinema control bar */}
+      {/* Bottom cinema control bar. On a phone its clear top edge lies over the big play button, so the
+          bar itself takes no taps: only the timeline and the button row do. */}
       <div
         onClick={(event) => event.stopPropagation()}
         className={cn(
-          "absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#070b20]/95 via-[#070b20]/70 to-transparent px-3 pt-10 pb-2.5 transition-opacity duration-200 sm:px-4 sm:pb-3",
-          showControls ? "opacity-100" : "pointer-events-none opacity-0"
+          "pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#070b20]/95 via-[#070b20]/70 to-transparent px-3 pt-10 pb-2.5 transition-opacity duration-200 sm:px-4 sm:pb-3",
+          showControls ? "opacity-100" : "opacity-0"
         )}
       >
         {/* Full-width precision timeline scrubber */}
@@ -625,7 +647,10 @@ function NativeVideoPlayer({
               skipBy(5);
             }
           }}
-          className="group/bar relative mb-2 flex h-5 cursor-pointer touch-none items-center outline-none focus-visible:ring-2 focus-visible:ring-brand-yellow"
+          className={cn(
+            "group/bar relative mb-2 flex h-5 cursor-pointer touch-none items-center outline-none focus-visible:ring-2 focus-visible:ring-brand-yellow",
+            showControls && "pointer-events-auto"
+          )}
         >
           {/* Hover time tooltip */}
           {hoverTime && duration > 0 ? (
@@ -657,14 +682,19 @@ function NativeVideoPlayer({
         </div>
 
         {/* Control buttons row */}
-        <div className="flex items-center justify-between gap-2 text-white">
+        <div
+          className={cn(
+            "flex items-center justify-between gap-2 text-white",
+            showControls && "pointer-events-auto"
+          )}
+        >
           {/* Left group: Play, -10s, +10s, Volume, Time */}
           <div className="flex min-w-0 items-center gap-0.5 sm:gap-1">
             <button
               type="button"
               onClick={togglePlay}
               aria-label={playing ? "Pause" : "Play"}
-              className="flex size-8 items-center justify-center rounded-md text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-brand-yellow sm:size-9"
+              className="flex size-8 items-center justify-center rounded-md text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))] sm:size-9"
             >
               {playing ? (
                 <Pause className="size-4 fill-current sm:size-[18px]" aria-hidden />
@@ -678,7 +708,7 @@ function NativeVideoPlayer({
               onClick={() => skipBy(-10)}
               aria-label="Rewind 10 seconds"
               title="Rewind 10s (J)"
-              className="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-brand-yellow sm:size-9"
+              className="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))] sm:size-9"
             >
               <RotateCcw className="size-4" aria-hidden />
             </button>
@@ -688,7 +718,7 @@ function NativeVideoPlayer({
               onClick={() => skipBy(10)}
               aria-label="Forward 10 seconds"
               title="Forward 10s (L)"
-              className="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-brand-yellow sm:size-9"
+              className="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))] sm:size-9"
             >
               <RotateCw className="size-4" aria-hidden />
             </button>
@@ -699,7 +729,7 @@ function NativeVideoPlayer({
                 onClick={toggleMute}
                 aria-label={muted || volume === 0 ? "Unmute" : "Mute"}
                 title="Mute (M)"
-                className="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-brand-yellow sm:size-9"
+                className="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))] sm:size-9"
               >
                 <VolumeIcon className="size-4 sm:size-[18px]" aria-hidden />
               </button>
@@ -734,7 +764,7 @@ function NativeVideoPlayer({
                 aria-pressed={captionsOn}
                 title="Captions (C)"
                 className={cn(
-                  "relative flex h-8 items-center gap-1 rounded-md px-2 text-xs font-semibold transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-brand-yellow sm:h-9",
+                  "relative flex h-8 items-center gap-1 rounded-md px-2 text-xs font-semibold transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))] sm:h-9",
                   captionsOn ? "text-white" : "text-white/65"
                 )}
               >
@@ -756,7 +786,7 @@ function NativeVideoPlayer({
                 aria-label="Playback speed"
                 aria-expanded={speedMenuOpen}
                 aria-haspopup="menu"
-                className="flex h-8 min-w-10 items-center justify-center rounded-md px-2 font-mono text-xs font-semibold tabular-nums text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-brand-yellow sm:h-9"
+                className="flex h-8 min-w-10 items-center justify-center rounded-md px-2 font-mono text-xs font-semibold tabular-nums text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))] sm:h-9"
               >
                 {speed === 1 ? "1×" : `${speed}×`}
               </button>
@@ -795,7 +825,7 @@ function NativeVideoPlayer({
                 onClick={togglePip}
                 aria-label="Picture in picture"
                 title="Picture in picture"
-                className="hidden size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-brand-yellow sm:flex sm:size-9"
+                className="hidden size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))] sm:flex sm:size-9"
               >
                 <PictureInPicture2 className="size-4" aria-hidden />
               </button>
@@ -806,7 +836,7 @@ function NativeVideoPlayer({
               onClick={toggleFullscreen}
               aria-label={fullscreen ? "Exit full screen" : "Full screen"}
               title="Full screen (F)"
-              className="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-brand-yellow sm:size-9"
+              className="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-[color:var(--focus,var(--brand-yellow))] sm:size-9"
             >
               {fullscreen ? <Minimize className="size-4" aria-hidden /> : <Maximize className="size-4" aria-hidden />}
             </button>
@@ -814,6 +844,28 @@ function NativeVideoPlayer({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Only drawn where the page can send feedback about the lesson (see VideoFeedbackContext). */
+function VideoFeedbackButton({ src, title }: { src: string; title?: string }) {
+  const giveFeedback = useVideoFeedback();
+  if (!giveFeedback) return null;
+  return (
+    <button
+      type="button"
+      aria-label={`Give feedback on this video${title ? `: ${title}` : ""}`}
+      onClick={(event) => {
+        // The moment the learner stopped at is the most useful part of the report. An embedded player has no <video>.
+        const player = event.currentTarget.closest("section")?.querySelector("video");
+        player?.pause();
+        giveFeedback({ src, title, seconds: player ? player.currentTime : null });
+      }}
+      className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    >
+      <MessageSquare className="size-3.5" aria-hidden />
+      <span>Feedback</span>
+    </button>
   );
 }
 
@@ -854,7 +906,9 @@ export function Video({
       )}
     >
       {resolved.kind === "video" ? (
-        <NativeVideoPlayer src={resolved.src} title={title} transcriptUrl={transcriptUrl} />
+        // Keyed by the video: the instructor preview changes lesson without a new page, and a reused
+        // <video> kept the last lesson's caption on the picture and skipped the saved position.
+        <NativeVideoPlayer key={resolved.src} src={resolved.src} title={title} transcriptUrl={transcriptUrl} />
       ) : (
         <div className="aspect-video w-full overflow-hidden bg-[#070b20]">
           <iframe
@@ -886,7 +940,7 @@ export function Video({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
+          <div className="flex shrink-0 flex-wrap items-center gap-3 text-xs text-muted-foreground">
             {resolved.kind === "video" ? (
               <span className="hidden font-mono text-[11px] text-muted-foreground/80 md:inline">
                 Space play · J/L ±10s · F full
@@ -903,6 +957,7 @@ export function Video({
                 <ExternalLink className="size-3" aria-hidden />
               </a>
             ) : null}
+            <VideoFeedbackButton src={src} title={title} />
           </div>
         </footer>
       ) : null}

@@ -2,13 +2,13 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import type { IntegrityOverview } from "@/shared/api/integrity";
 import { requireTeachSurface } from "@/server/auth/guards";
-import { serverApiFetchOrNotFound } from "@/lib/api-server";
+import { serverApiFetchCourse } from "@/lib/course-fetch";
 import { IntegrityOverviewBoard } from "@/components/teach/integrity/integrity-overview";
 
 export default async function CourseIntegrityPage({ params }: { params: Promise<{ courseSlug: string }> }) {
   const { courseSlug } = await params;
   await requireTeachSurface();
-  const overview = await serverApiFetchOrNotFound<IntegrityOverview>(
+  const overview = await serverApiFetchCourse<IntegrityOverview>(
     `/api/v1/teach/courses/${encodeURIComponent(courseSlug)}/integrity/overview`
   );
 

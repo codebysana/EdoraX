@@ -51,7 +51,7 @@ type Graded = GradeResult & Omit<BlockResponseResult, keyof GradeResult | "check
 export const OPEN_ANSWER_MAX_CHARS = 20_000;
 
 /** Parse the payload with the block's own schema and grade it — pure, no I/O. */
-function gradeBlock(type: string, config: unknown, payload: unknown): Graded {
+export function gradeBlock(type: string, config: unknown, payload: unknown): Graded {
   switch (type) {
     case "QUIZ": {
       const cfg = blockDefinitions.QUIZ.schema.parse(config);
@@ -180,7 +180,7 @@ export async function submitBlockResponse(input: {
       where: { blockId, userId: learner.id, status: { not: "DRAFT" } },
     });
     if (gradedAttempts >= config.maxAttempts) {
-      throw new BadRequestError("You have used all three graded attempts. Review the guidance and ask your mentor if you need another attempt.", "ATTEMPT_LIMIT_REACHED");
+      throw new BadRequestError("You have used all your graded attempts. Review the guidance and ask your mentor if you need another attempt.", "ATTEMPT_LIMIT_REACHED");
     }
     const parsedPayload = OpenQuestionPayloadSchema.parse(payload);
     const llmGraded = await gradeLlmOpenQuestion({

@@ -1,5 +1,5 @@
-import { PageSkeleton } from "@/components/workspace/page-skeleton";
+import { CoursePlaceholder } from "@/components/site/page-placeholders";
 
 export default function Loading() {
-  return <PageSkeleton variant="detail" label="Loading course" />;
+  return <CoursePlaceholder />;
 }

@@ -8,11 +8,13 @@ import { markChapterComplete } from "@/server/actions/progress";
 import { cn } from "@/lib/utils";
 import { fireMiniConfetti } from "@buildment/learning-ui/components/learn/mini-confetti";
 import { ChapterCompleteCelebrationModal } from "@/components/learn/chapter-complete-celebration-modal";
+import { markCourseReviewPromptHandled } from "@/components/learn/course-review-auto-prompt";
 import { scrollToNextCheckpoint } from "@buildment/learning-ui/components/learn/checkpoint-marker";
 import { playFeedback } from "@/lib/sound-feedback";
 import { toast } from "@/components/ui/app-toast";
 import { useMascot } from "@/lib/engagement/use-mascot";
 import { useHydrated } from "@/lib/use-browser-storage";
+import { describeReflectionGaps } from "@/components/learn/reflection-gaps";
 
 const MODAL_OPEN_DELAY_MS = 200;
 
@@ -27,6 +29,7 @@ export function ChapterCompletionStrip(props: {
   nextHref?: string;
   nextTitle?: string;
   reflectionPending?: boolean;
+  reflectionGaps?: { checklistItems: number; learningLogAnswers: number };
   courseCompleted: number;
   courseTotal: number;
   recap?: { checks: string; open: string; next: string };
@@ -47,6 +50,7 @@ function ChapterCompletionMoment({
   nextHref,
   nextTitle,
   reflectionPending = false,
+  reflectionGaps,
   courseCompleted,
   courseTotal,
   recap,
@@ -61,6 +65,7 @@ function ChapterCompletionMoment({
   nextHref?: string;
   nextTitle?: string;
   reflectionPending?: boolean;
+  reflectionGaps?: { checklistItems: number; learningLogAnswers: number };
   courseCompleted: number;
   courseTotal: number;
   recap?: { checks: string; open: string; next: string };
@@ -131,6 +136,11 @@ function ChapterCompletionMoment({
         return;
       }
       setCompletionSaved(true);
+      // The last chapter's celebration dialog carries the review step, so the reader's own review
+      // prompt must not open a second dialog on top of it.
+      if (courseTotal > 0 && !chapterComplete && courseCompleted + 1 >= courseTotal) {
+        markCourseReviewPromptHandled(courseSlug);
+      }
       beginCelebration();
       track({ type: "chapter_completed", chapterId });
       router.refresh();
@@ -145,8 +155,9 @@ function ChapterCompletionMoment({
   if (isComplete) {
     statusLine = "Chapter complete. Your progress is saved.";
   } else if (reflectionPending) {
-    statusLine = nextLocked
-      ? "Complete the checklist and learning log to save your reflection and open the next chapter."
+    const gapText = describeReflectionGaps(reflectionGaps);
+    statusLine = gapText
+      ? `Still to do above: ${gapText}. When they are done, this chapter can be marked complete.`
       : "Complete the checklist and learning log when you are ready.";
   } else if (canMarkComplete) {
     if (!hasCheckpoints) {
@@ -196,7 +207,7 @@ function ChapterCompletionMoment({
             </span>
           ) : reflectionPending ? (
             <span className="inline-flex h-10 w-full min-w-44 items-center justify-center rounded-lg border border-border bg-muted px-4 text-sm font-medium text-muted-foreground sm:w-auto">
-              Complete your reflection
+              {describeReflectionGaps(reflectionGaps) ? "Finish the checklist and log above" : "Complete your reflection"}
             </span>
           ) : canMarkComplete ? (
             <Button

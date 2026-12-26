@@ -7,7 +7,7 @@ export type OpenQuestionAutoGrade = (typeof OPEN_QUESTION_AUTO_GRADE)[number];
 
 /** Wrong attempts before an authored hint is returned with the grade. */
 export const DEFAULT_HINT_AFTER_ATTEMPTS = 3;
-export const DEFAULT_OPEN_QUESTION_MAX_ATTEMPTS = 3;
+export const DEFAULT_OPEN_QUESTION_MAX_ATTEMPTS = 20;
 
 export const OpenQuestionConfigSchema = z.object({
   prompt: z.string(),
@@ -33,7 +33,7 @@ export const OpenQuestionConfigSchema = z.object({
   /** Wrong attempt number at which the first authored hint is revealed (default 3). */
   hintAfterAttempts: z.number().int().min(1).max(10).optional().default(DEFAULT_HINT_AFTER_ATTEMPTS),
   /** Graded submissions allowed before guided remediation replaces retry. */
-  maxAttempts: z.number().int().min(1).max(10).optional().default(DEFAULT_OPEN_QUESTION_MAX_ATTEMPTS),
+  maxAttempts: z.number().int().min(1).max(20).optional().default(DEFAULT_OPEN_QUESTION_MAX_ATTEMPTS),
   /** Chapter slugs offered after a failed attempt so the learner can review source material. */
   reviewChapterSlugs: z.array(z.string().trim().min(1).max(160)).max(5).optional().default([]),
   /**

@@ -138,7 +138,7 @@ export function TocToggle({ collapsed, onClick }: { collapsed: boolean; onClick:
     <button
       type="button"
       onClick={onClick}
-      className="grid size-11 place-items-center rounded-md text-foreground outline-none transition-colors hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-brand-yellow"
+      className="grid size-11 place-items-center rounded-md text-foreground outline-none transition-colors hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-[color:var(--focus,var(--brand-yellow))]"
       aria-label={collapsed ? "Show this page's headings" : "Hide this page's headings"}
     >
       {collapsed ? (

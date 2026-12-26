@@ -4,6 +4,7 @@ import type { FactorSpec } from "./renderers/factor/types";
 import type { SequenceSpec } from "./renderers/sequence/types";
 import type { SliderSpec } from "./renderers/slider/types";
 import type { StateMachineSpec } from "./renderers/state-machine/types";
+import type { TableStepsSpec } from "./renderers/table-steps/types";
 import type { DiagramKind } from "../shared/diagram/spec";
 import { freshmarketMarkPacked } from "./freshmarket-mark-packed/data";
 import { freshmarketOrderStatus } from "./freshmarket-order-status/data";
@@ -59,24 +60,38 @@ import { targetLooksGood } from "./target-looks-good/data";
 import { weakStrongFixes } from "./weak-strong-fixes/data";
 import { whoGotTheSurvey } from "./who-got-the-survey/data";
 import { worryOrNextStep } from "./worry-or-next-step/data";
+import { worryOrNextStepV2 } from "./worry-or-next-step-v2/data";
 import { aHardWeekTwoReadings } from "./a-hard-week-two-readings/data";
 import { actNotIfOnly } from "./act-not-if-only/data";
 import { birdsGoOut } from "./birds-go-out/data";
+import { birdsGoOutV2 } from "./birds-go-out-v2/data";
 import { interviewPowerPlan } from "./interview-power-plan/data";
+import { interviewPowerPlanV2 } from "./interview-power-plan-v2/data";
 import { hijraPlannedSteps } from "./hijra-planned-steps/data";
+import { hijraPlannedStepsV2 } from "./hijra-planned-steps-v2/data";
 import { sabrKeepsMoving } from "./sabr-keeps-moving/data";
+import { sabrKeepsMovingV2 } from "./sabr-keeps-moving-v2/data";
 import { wordsForTheDay } from "./words-for-the-day/data";
+import { wordsForTheDayV2 } from "./words-for-the-day-v2/data";
 import { yusufWaitingWell } from "./yusuf-waiting-well/data";
+import { yusufWaitingWellV2 } from "./yusuf-waiting-well-v2/data";
 import { gratitudeThreeWays } from "./gratitude-three-ways/data";
+import { gratitudeThreeWaysV2 } from "./gratitude-three-ways-v2/data";
 import { twoWingsBalance } from "./two-wings-balance/data";
+import { twoWingsBalanceV2 } from "./two-wings-balance-v2/data";
 import { raniaTwoOffers } from "./rania-two-offers/data";
 import { raniaAsksTheRightPeople } from "./rania-asks-the-right-people/data";
 import { istikharaInOrder } from "./istikhara-in-order/data";
+import { istikharaInOrderV2 } from "./istikhara-in-order-v2/data";
 import { sameWorkTwoIntentions } from "./same-work-two-intentions/data";
+import { sameWorkTwoIntentionsV2 } from "./same-work-two-intentions-v2/data";
 import { littleAndOften } from "./little-and-often/data";
 import { startingAgainSteps } from "./starting-again-steps/data";
+import { startingAgainStepsV2 } from "./starting-again-steps-v2/data";
 import { helpPassesOn } from "./help-passes-on/data";
+import { helpPassesOnV2 } from "./help-passes-on-v2/data";
 import { whoToTell } from "./who-to-tell/data";
+import { whoToTellV2 } from "./who-to-tell-v2/data";
 import { aiMissingContext } from "./ai-missing-context/data";
 import { whoMakesTheCall } from "./who-makes-the-call/data";
 import { answersOrHints } from "./answers-or-hints/data";
@@ -1020,6 +1035,37 @@ import { productM6VerdictOrQuestions } from "./product-m6-verdict-or-questions/d
 import { productM7MutedFrame } from "./product-m7-muted-frame/data";
 import { productM7PageOrder } from "./product-m7-page-order/data";
 import { productM7WhereLinksGo } from "./product-m7-where-links-go/data";
+import { productFindWhyTrust } from "./product-find-why-trust/data";
+import { productFindWhyThisMatch } from "./product-find-why-this-match/data";
+import { productFindHowSure } from "./product-find-how-sure/data";
+import { productFindReasonOrNot } from "./product-find-reason-or-not/data";
+import { productPatternAskLess } from "./product-pattern-ask-less/data";
+import { productPatternBrowseSearchFilter } from "./product-pattern-browse-search-filter/data";
+import { productPatternConfirmOrUndo } from "./product-pattern-confirm-or-undo/data";
+import { productPatternFilterCounts } from "./product-pattern-filter-counts/data";
+import { productPatternJobStatus } from "./product-pattern-job-status/data";
+import { productPatternLayoutCompare } from "./product-pattern-layout-compare/data";
+import { productPatternPanelOrPage } from "./product-pattern-panel-or-page/data";
+import { productPatternPanelPage } from "./product-pattern-panel-page/data";
+import { productPatternPrefill } from "./product-pattern-prefill/data";
+import { productPatternScene } from "./product-pattern-scene/data";
+import { productPatternUndo } from "./product-pattern-undo/data";
+import { productPatternWhichLayout } from "./product-pattern-which-layout/data";
+import { productPatternWorthAPing } from "./product-pattern-worth-a-ping/data";
+import { productFeedbackGroup } from "./product-feedback-group/data";
+import { productFeedbackLeadingOrNeutral } from "./product-feedback-leading-or-neutral/data";
+import { productFeedbackScene } from "./product-feedback-scene/data";
+import { productFeedbackSeenOrSuggested } from "./product-feedback-seen-or-suggested/data";
+import { productFeedbackSeverity } from "./product-feedback-severity/data";
+import { productFeedbackSplit } from "./product-feedback-split/data";
+import { productFeedbackTaskWording } from "./product-feedback-task-wording/data";
+import { productFindNextMove } from "./product-find-next-move/data";
+import { productFindNextStep } from "./product-find-next-step/data";
+import { productFindNoDeadEnd } from "./product-find-no-dead-end/data";
+import { productFindPreparedOrDone } from "./product-find-prepared-or-done/data";
+import { productFindRefreshKeeps } from "./product-find-refresh-keeps/data";
+import { productFindScene } from "./product-find-scene/data";
+import { productFindWhatRefreshKeeps } from "./product-find-what-refresh-keeps/data";
 import type { SceneSpec } from "./renderers/scene/SceneCanvas";
 import { storyOrUsually } from "./story-or-usually/data";
 import { myPartTeamPart } from "./my-part-team-part/data";
@@ -1146,6 +1192,40 @@ import { netM12ReplayToolbox } from "./net-m12-replay-toolbox/data";
 import { seM1RequestLayers } from "./se-m1-request-layers/data";
 import { seM1TaskShapes } from "./se-m1-task-shapes/data";
 import { seM1StackNames } from "./se-m1-stack-names/data";
+import { joinFanOut } from "./join-fan-out/data";
+import { wrongNumberTrace } from "./wrong-number-trace/data";
+import { batchFreshness } from "./batch-freshness/data";
+import { nullAverageTrap } from "./null-average-trap/data";
+import { cteSteps } from "./cte-steps/data";
+import { rowNumberDedupe } from "./row-number-dedupe/data";
+import { movingAverageFrame } from "./moving-average-frame/data";
+import { indexOrScan } from "./index-or-scan/data";
+import { oltpOrStar } from "./oltp-or-star/data";
+import { chooseTheGrain } from "./choose-the-grain/data";
+import { scd2MarketMove } from "./scd2-market-move/data";
+import { rowVsColumnRead } from "./row-vs-column-read/data";
+import { partitionFileSize } from "./partition-file-size/data";
+import { lakeWarehouseLakehouse } from "./lake-warehouse-lakehouse/data";
+import { eltZonesFlow } from "./elt-zones-flow/data";
+import { rerunAppendVsOverwrite } from "./rerun-append-vs-overwrite/data";
+import { cdcWatermark } from "./cdc-watermark/data";
+import { dbtBuildOrder } from "./dbt-build-order/data";
+import { whatTestsCatch } from "./what-tests-catch/data";
+import { snapshotSeesRuns } from "./snapshot-sees-runs/data";
+import { lateDataLookback } from "./late-data-lookback/data";
+import { dedupeKeyChoice } from "./dedupe-key-choice/data";
+import { schemaChangePath } from "./schema-change-path/data";
+import { pipelineDagRetry } from "./pipeline-dag-retry/data";
+import { retryBackoffOutage } from "./retry-backoff-outage/data";
+import { partitionOffsets } from "./partition-offsets/data";
+import { deliveryGuarantees } from "./delivery-guarantees/data";
+import { oneMachineOrCluster } from "./one-machine-or-cluster/data";
+import { volumeCheckThreshold } from "./volume-check-threshold/data";
+import { hashIsNotAnonymous } from "./hash-is-not-anonymous/data";
+import { ciBlocksBadChange } from "./ci-blocks-bad-change/data";
+import { sqlRoundSteps } from "./sql-round-steps/data";
+import { modellingRoundSteps } from "./modelling-round-steps/data";
+import { designRoundChoice } from "./design-round-choice/data";
 
 // The closed set of canvases a chapter can embed, keyed by the slugs in
 // server/src/shared/canvas/slugs.ts. Each entry is data for one of the four
@@ -1163,7 +1243,7 @@ export type CustomCanvasSpec = {
 /** A ```flow or ```sequence spec under a slug, for a diagram several chapters share. Drawn by Diagram. */
 export type DiagramCanvasSpec = { kind: "diagram"; diagram: DiagramKind; source: string };
 
-export type CanvasSpec = SequenceSpec | StateMachineSpec | FactorSpec | SliderSpec | CustomCanvasSpec | SceneSpec | DiagramCanvasSpec;
+export type CanvasSpec = SequenceSpec | StateMachineSpec | FactorSpec | SliderSpec | TableStepsSpec | CustomCanvasSpec | SceneSpec | DiagramCanvasSpec;
 
 export const canvasRegistry: Record<CanvasSlug, CanvasSpec> = {
   "weighted-matrix-two-offers": weightedMatrixTwoOffers,
@@ -1220,24 +1300,38 @@ export const canvasRegistry: Record<CanvasSlug, CanvasSpec> = {
   "weak-strong-fixes": weakStrongFixes,
   "who-got-the-survey": whoGotTheSurvey,
   "worry-or-next-step": worryOrNextStep,
+  "worry-or-next-step-v2": worryOrNextStepV2,
   "a-hard-week-two-readings": aHardWeekTwoReadings,
   "act-not-if-only": actNotIfOnly,
   "birds-go-out": birdsGoOut,
+  "birds-go-out-v2": birdsGoOutV2,
   "interview-power-plan": interviewPowerPlan,
+  "interview-power-plan-v2": interviewPowerPlanV2,
   "hijra-planned-steps": hijraPlannedSteps,
+  "hijra-planned-steps-v2": hijraPlannedStepsV2,
   "sabr-keeps-moving": sabrKeepsMoving,
+  "sabr-keeps-moving-v2": sabrKeepsMovingV2,
   "words-for-the-day": wordsForTheDay,
+  "words-for-the-day-v2": wordsForTheDayV2,
   "yusuf-waiting-well": yusufWaitingWell,
+  "yusuf-waiting-well-v2": yusufWaitingWellV2,
   "gratitude-three-ways": gratitudeThreeWays,
+  "gratitude-three-ways-v2": gratitudeThreeWaysV2,
   "two-wings-balance": twoWingsBalance,
+  "two-wings-balance-v2": twoWingsBalanceV2,
   "rania-two-offers": raniaTwoOffers,
   "rania-asks-the-right-people": raniaAsksTheRightPeople,
   "istikhara-in-order": istikharaInOrder,
+  "istikhara-in-order-v2": istikharaInOrderV2,
   "same-work-two-intentions": sameWorkTwoIntentions,
+  "same-work-two-intentions-v2": sameWorkTwoIntentionsV2,
   "little-and-often": littleAndOften,
   "starting-again-steps": startingAgainSteps,
+  "starting-again-steps-v2": startingAgainStepsV2,
   "help-passes-on": helpPassesOn,
+  "help-passes-on-v2": helpPassesOnV2,
   "who-to-tell": whoToTell,
+  "who-to-tell-v2": whoToTellV2,
   "ai-missing-context": aiMissingContext,
   "who-makes-the-call": whoMakesTheCall,
   "answers-or-hints": answersOrHints,
@@ -2160,6 +2254,37 @@ export const canvasRegistry: Record<CanvasSlug, CanvasSpec> = {
   "product-m7-muted-frame": productM7MutedFrame,
   "product-m7-page-order": productM7PageOrder,
   "product-m7-where-links-go": productM7WhereLinksGo,
+  "product-find-why-trust": productFindWhyTrust,
+  "product-find-why-this-match": productFindWhyThisMatch,
+  "product-find-how-sure": productFindHowSure,
+  "product-find-reason-or-not": productFindReasonOrNot,
+  "product-pattern-ask-less": productPatternAskLess,
+  "product-pattern-browse-search-filter": productPatternBrowseSearchFilter,
+  "product-pattern-confirm-or-undo": productPatternConfirmOrUndo,
+  "product-pattern-filter-counts": productPatternFilterCounts,
+  "product-pattern-job-status": productPatternJobStatus,
+  "product-pattern-layout-compare": productPatternLayoutCompare,
+  "product-pattern-panel-or-page": productPatternPanelOrPage,
+  "product-pattern-panel-page": productPatternPanelPage,
+  "product-pattern-prefill": productPatternPrefill,
+  "product-pattern-scene": productPatternScene,
+  "product-pattern-undo": productPatternUndo,
+  "product-pattern-which-layout": productPatternWhichLayout,
+  "product-pattern-worth-a-ping": productPatternWorthAPing,
+  "product-feedback-group": productFeedbackGroup,
+  "product-feedback-leading-or-neutral": productFeedbackLeadingOrNeutral,
+  "product-feedback-scene": productFeedbackScene,
+  "product-feedback-seen-or-suggested": productFeedbackSeenOrSuggested,
+  "product-feedback-severity": productFeedbackSeverity,
+  "product-feedback-split": productFeedbackSplit,
+  "product-feedback-task-wording": productFeedbackTaskWording,
+  "product-find-next-move": productFindNextMove,
+  "product-find-next-step": productFindNextStep,
+  "product-find-no-dead-end": productFindNoDeadEnd,
+  "product-find-prepared-or-done": productFindPreparedOrDone,
+  "product-find-refresh-keeps": productFindRefreshKeeps,
+  "product-find-scene": productFindScene,
+  "product-find-what-refresh-keeps": productFindWhatRefreshKeeps,
   "story-or-usually": storyOrUsually,
   "my-part-team-part": myPartTeamPart,
   "samer-decision-weights": samerDecisionWeights,
@@ -2306,6 +2431,40 @@ export const canvasRegistry: Record<CanvasSlug, CanvasSpec> = {
   "se-m1-request-layers": seM1RequestLayers,
   "se-m1-task-shapes": seM1TaskShapes,
   "se-m1-stack-names": seM1StackNames,
+  "join-fan-out": joinFanOut,
+  "wrong-number-trace": wrongNumberTrace,
+  "batch-freshness": batchFreshness,
+  "null-average-trap": nullAverageTrap,
+  "cte-steps": cteSteps,
+  "row-number-dedupe": rowNumberDedupe,
+  "moving-average-frame": movingAverageFrame,
+  "index-or-scan": indexOrScan,
+  "oltp-or-star": oltpOrStar,
+  "choose-the-grain": chooseTheGrain,
+  "scd2-market-move": scd2MarketMove,
+  "row-vs-column-read": rowVsColumnRead,
+  "partition-file-size": partitionFileSize,
+  "lake-warehouse-lakehouse": lakeWarehouseLakehouse,
+  "elt-zones-flow": eltZonesFlow,
+  "rerun-append-vs-overwrite": rerunAppendVsOverwrite,
+  "cdc-watermark": cdcWatermark,
+  "dbt-build-order": dbtBuildOrder,
+  "what-tests-catch": whatTestsCatch,
+  "snapshot-sees-runs": snapshotSeesRuns,
+  "late-data-lookback": lateDataLookback,
+  "dedupe-key-choice": dedupeKeyChoice,
+  "schema-change-path": schemaChangePath,
+  "pipeline-dag-retry": pipelineDagRetry,
+  "retry-backoff-outage": retryBackoffOutage,
+  "partition-offsets": partitionOffsets,
+  "delivery-guarantees": deliveryGuarantees,
+  "one-machine-or-cluster": oneMachineOrCluster,
+  "volume-check-threshold": volumeCheckThreshold,
+  "hash-is-not-anonymous": hashIsNotAnonymous,
+  "ci-blocks-bad-change": ciBlocksBadChange,
+  "sql-round-steps": sqlRoundSteps,
+  "modelling-round-steps": modellingRoundSteps,
+  "design-round-choice": designRoundChoice,
 };
 
 /** The spec for a slug from MDX, or null for anything not registered. */

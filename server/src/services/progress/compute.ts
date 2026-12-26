@@ -21,12 +21,15 @@ import {
 } from "./rules.js";
 import { milestoneReflectionBlocked } from "./reflection.js";
 import { notifyCourseCompleted } from "../notifications/events.js";
+import { queueMilestoneKudos } from "../kudos/service.js";
+import { kudosForCourseFinished } from "../kudos/milestones.js";
 import { awardChapterCompletionXp, awardXp } from "../gamification/xp.js";
 import { xpKeys } from "../../shared/gamification/xp.js";
 import { gamificationFeatures } from "../gamification/flags.js";
 import { COURSE_COMPLETED_CREDITS, creditKeys, earnCredits } from "../gamification/credits.js";
 import { progressStatusReason, recordEnrollmentStatusChange } from "../enrollment/status-events.js";
 import { calculateQuizAssessment } from "./quiz-assessment.js";
+import { courseReviewBlocksCompletion } from "../courses/review-gate.js";
 import { markChapterProgressUpdated } from "./request-sync.js";
 
 // Recomputes denormalized rollups after a new Response is written — see
@@ -222,7 +225,18 @@ export async function recomputeEnrollmentRollup(
   const maxScore = chapterProgress.reduce((sum, p) => sum + p.maxScore, 0);
 
   const totalChapters = chapterIds ? chapterIds.length : await tx.chapter.count({ where: { courseId: enrollment.courseId, archivedAt: null } });
-  const allChaptersComplete = totalChapters > 0 && chaptersCompleted >= totalChapters;
+  const allLessonsDone = totalChapters > 0 && chaptersCompleted >= totalChapters;
+  // Finishing every chapter is not enough: the course completes once a valid review is on file.
+  // Until then it stays IN_PROGRESS at 99%, and lessons remain fully open (see courses/review-gate.ts).
+  const reviewPending =
+    allLessonsDone &&
+    (await courseReviewBlocksCompletion(tx, {
+      id: enrollmentId,
+      userId: enrollment.userId,
+      courseId: enrollment.courseId,
+      status: enrollment.status,
+    }));
+  const allChaptersComplete = allLessonsDone && !reviewPending;
   const roundedPercent = totalChapters > 0 ? Math.round((chaptersCompleted / totalChapters) * 100) : 0;
   const percentComplete = allChaptersComplete ? 100 : Math.min(99, roundedPercent);
   const nextStatus =
@@ -251,6 +265,8 @@ export async function recomputeEnrollmentRollup(
   // Written in this transaction so it commits with the completion; once per enrollment (dedupe).
   if (percentComplete >= 100 && enrollment.status !== "COMPLETED") {
     await notifyCourseCompleted(tx, enrollmentId);
+    // Kudos after this transaction commits (the delay), once per enrollment.
+    if (enrollment.userId) queueMilestoneKudos(() => kudosForCourseFinished(enrollmentId, { waitForCommitMs: 5000 }), 300);
     if (enrollment.userId) {
       await awardXp(tx, {
         userId: enrollment.userId,

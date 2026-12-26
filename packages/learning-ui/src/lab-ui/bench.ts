@@ -32,25 +32,54 @@ export const tint = (color: string, percent: number) => `color-mix(in srgb, ${co
 
 export const DOWN_COLOR = "var(--lab-down)";
 
-/** How busy a part is, in words as well as colour, so colour is never the only signal. */
+/** Over its limit: more arrives than the part can serve. The margin only absorbs rounding noise at exactly 100%. */
+export const isOverloaded = (u: number) => u > 1 + 1e-9;
+/** The load as a whole percent. A part over its limit never reads as 100%, so the number and the word agree. */
+export const loadPercent = (u: number) => (isOverloaded(u) ? Math.max(101, Math.round(u * 100)) : Math.round(u * 100));
+
+/**
+ * How busy a part is, in words as well as colour, so colour is never the only signal.
+ * The one place that decides it: cards, links, the settings cassette and the meters all read it.
+ */
 export interface LoadState {
-  key: "ok" | "warm" | "hot";
+  key: "ok" | "warm" | "hot" | "over";
   tag: string;
   hint: string;
   fill: string;
   ink: string;
+  /** Background of the tag, under white text. */
+  badge: string;
 }
 export function loadState(u: number): LoadState {
-  if (u < 0.7) return { key: "ok", tag: "", hint: "", fill: "var(--lab-ok)", ink: "var(--lab-ok-ink)" };
+  if (u < 0.7) return { key: "ok", tag: "", hint: "", fill: "var(--lab-ok)", ink: "var(--lab-ok-ink)", badge: "var(--lab-ok-ink)" };
   if (u < 0.9) {
-    return { key: "warm", tag: "GETTING BUSY", hint: "Getting busy: waiting time is starting to climb (past the utilisation knee, about 70%).", fill: "var(--lab-warm)", ink: "var(--lab-warm-ink)" };
+    return { key: "warm", tag: "GETTING BUSY", hint: "Getting busy: waiting time is starting to climb (past the utilisation knee, about 70%).", fill: "var(--lab-warm)", ink: "var(--lab-warm-ink)", badge: "var(--lab-warm-ink)" };
   }
-  return { key: "hot", tag: "NEARLY FULL", hint: "Nearly full (saturated): requests are queueing up and waiting.", fill: "var(--lab-hot)", ink: "var(--lab-hot-ink)" };
+  if (!isOverloaded(u)) {
+    return { key: "hot", tag: "NEARLY FULL", hint: "Nearly full: requests are queueing up and waiting.", fill: "var(--lab-hot)", ink: "var(--lab-hot-ink)", badge: "var(--lab-hot-ink)" };
+  }
+  return { key: "over", tag: "OVERLOADED", hint: "Overloaded: more requests arrive than it can serve. Add capacity, or take load off it.", fill: "var(--lab-down)", ink: "var(--lab-down-ink)", badge: "var(--lab-down)" };
 }
 export const okText = (ok: boolean) => (ok ? "text-[color:var(--lab-ok-ink)]" : "text-[color:var(--lab-down-ink)]");
 
+/**
+ * Instructions that fit the device, decided in CSS so the server's HTML is already right
+ * and nothing changes on hydration. Touch means a coarse pointer or a phone-width screen.
+ * `.lab-mouse-only` and `.lab-touch-only` hide the other device's words, also from screen
+ * readers; `.lab-touch-target` makes a control at least 44px on touch.
+ */
+export const TOUCH_CSS = `
+@media (pointer: coarse), (max-width: 639.98px) {
+  .lab-mouse-only { display: none; }
+  .lab-touch-target { min-width: 44px; min-height: 44px; }
+}
+@media (min-width: 640px) and (pointer: fine), (min-width: 640px) and (pointer: none) {
+  .lab-touch-only { display: none; }
+}
+`;
+
 /** Design tokens for `.lab-board`: light is drafting vellum, dark is anodised slate. */
-export const BOARD_CSS = `
+export const BOARD_CSS = `${TOUCH_CSS}
 .lab-board {
   --lab-canvas: #F4F1EA; --lab-module: #FCFBF8; --lab-recessed: #EAE5D9; --lab-inspector: #181F2C; --lab-inspector-2: #232C3D;
   --lab-ink: #14181F; --lab-ink2: #4B5563; --lab-grid: #C8C1B2; --lab-accent: #2563EB; --lab-on-accent: #FFFFFF; --lab-edge-shadow: rgba(20,24,31,0.12);

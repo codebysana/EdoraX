@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { usePathname } from "next/navigation";
 import { CheckCircle2, Flag, X } from "lucide-react";
 import { reportLessonIssue } from "@/server/actions/lesson-report";
@@ -18,17 +18,27 @@ const CATEGORIES = [
 
 type Category = (typeof CATEGORIES)[number]["value"];
 
+export type ReportIssueHandle = {
+  /** Opens the dialog with one line that says what the feedback is about. */
+  openAbout: (text: string) => void;
+};
+
 export function ReportIssueDialog({
   courseId,
   chapterId,
   chapterTitle,
   variant = "icon",
+  ref,
 }: {
   courseId: string;
   chapterId: string;
   chapterTitle: string;
-  /** "button" is the labelled Give feedback button in the lesson top bar; "icon" is the small flag by the title. */
-  variant?: "icon" | "button";
+  /**
+   * "button" is the labelled Give feedback button in the lesson top bar; "icon" is the small flag by the title;
+   * "video" has no button of its own and is opened through `ref`.
+   */
+  variant?: "icon" | "button" | "video";
+  ref?: Ref<ReportIssueHandle>;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pendingQuoteRef = useRef("");
@@ -41,6 +51,8 @@ export function ReportIssueDialog({
   const [error, setError] = useState<string | null>(null);
   const screenshots = useScreenshots();
   const pathname = usePathname();
+  const titleId = useId();
+  const isVideo = variant === "video";
 
   // The dialog is a native modal that outlives client-side navigation, so close it when the page changes.
   useEffect(() => {
@@ -57,6 +69,21 @@ export function ReportIssueDialog({
     };
   }, [open]);
 
+  useImperativeHandle(ref, () => ({
+    openAbout(text) {
+      setCategory("SUGGESTION");
+      show(text);
+    },
+  }));
+
+  function show(about: string) {
+    setQuote(about);
+    setSubmitted(false);
+    setError(null);
+    screenshots.clear();
+    setOpen(true);
+  }
+
   function captureSelection() {
     pendingQuoteRef.current = window.getSelection()?.toString().trim().slice(0, 500) ?? "";
   }
@@ -65,11 +92,7 @@ export function ReportIssueDialog({
     const selected =
       pendingQuoteRef.current || (window.getSelection()?.toString().trim().slice(0, 500) ?? "");
     pendingQuoteRef.current = "";
-    setQuote(selected);
-    setSubmitted(false);
-    setError(null);
-    screenshots.clear();
-    setOpen(true);
+    show(selected);
   }
 
   function close() {
@@ -113,7 +136,7 @@ export function ReportIssueDialog({
 
   return (
     <>
-      <button
+      {isVideo ? null : <button
         type="button"
         onMouseDown={captureSelection}
         onClick={start}
@@ -121,13 +144,13 @@ export function ReportIssueDialog({
         aria-label="Report an issue with this lesson"
         className={
           variant === "button"
-            ? "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border-2 border-primary bg-primary/5 px-2.5 text-[15px] font-semibold text-primary transition-colors outline-none hover:bg-primary/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow sm:px-4"
-            : "inline-flex size-8 items-center justify-center rounded-[8px] text-muted-foreground/70 transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+            ? "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border-2 border-primary bg-primary/5 px-2.5 text-[15px] font-semibold text-primary transition-colors outline-none hover:bg-primary/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:px-4"
+            : "inline-flex size-8 items-center justify-center rounded-[8px] text-muted-foreground/70 transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         }
       >
         <Flag className={variant === "button" ? "size-5 shrink-0" : "size-4 shrink-0"} aria-hidden />
         {variant === "button" ? <span className="hidden sm:inline">Give feedback</span> : null}
-      </button>
+      </button>}
 
       <dialog
         ref={dialogRef}
@@ -140,7 +163,7 @@ export function ReportIssueDialog({
           if (event.target === event.currentTarget) close();
         }}
         className="fixed inset-0 z-50 m-0 h-full max-h-none w-full max-w-none border-0 bg-transparent p-0 backdrop:bg-foreground/40 backdrop:backdrop-blur-[2px] open:flex open:items-end open:justify-center sm:open:items-center sm:open:p-4"
-        aria-labelledby="report-issue-title"
+        aria-labelledby={titleId}
       >
         <ScreenshotDropZone
           screenshots={screenshots}
@@ -148,8 +171,8 @@ export function ReportIssueDialog({
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 id="report-issue-title" className="text-base font-semibold">
-                Report an issue
+              <h2 id={titleId} className="text-base font-semibold">
+                {isVideo ? "Feedback on this video" : "Report an issue"}
               </h2>
               <p className="mt-0.5 text-xs text-muted-foreground">{chapterTitle}</p>
             </div>
@@ -181,7 +204,7 @@ export function ReportIssueDialog({
           ) : (
             <div className="mt-4 space-y-3">
               <label className="block text-sm">
-                <span className="mb-1 block text-xs font-medium text-foreground/85">What kind of issue?</span>
+                <span className="mb-1 block text-xs font-medium text-foreground/85">{isVideo ? "What kind of feedback?" : "What kind of issue?"}</span>
                 <select
                   value={category}
                   onChange={(event) => setCategory(event.target.value as Category)}
@@ -197,19 +220,27 @@ export function ReportIssueDialog({
 
               {quote && (
                 <div className="rounded-[8px] border border-border bg-secondary/60 px-3 py-2 text-sm">
-                  <p className="text-xs font-medium text-muted-foreground">Selected passage</p>
-                  <p className="mt-1 line-clamp-3 italic">&ldquo;{quote}&rdquo;</p>
+                  <p className="text-xs font-medium text-muted-foreground">{isVideo ? "About" : "Selected passage"}</p>
+                  {isVideo ? (
+                    <p className="mt-1 line-clamp-3">{quote}</p>
+                  ) : (
+                    <p className="mt-1 line-clamp-3 italic">&ldquo;{quote}&rdquo;</p>
+                  )}
                 </div>
               )}
 
               <label className="block text-sm">
-                <span className="mb-1 block text-xs font-medium text-foreground/85">What should be fixed? <span className="font-normal text-muted-foreground">(optional with a screenshot)</span></span>
+                <span className="mb-1 block text-xs font-medium text-foreground/85">{isVideo ? "What should we improve?" : "What should be fixed?"} <span className="font-normal text-muted-foreground">(optional with a screenshot)</span></span>
                 <textarea
                   value={body}
                   onChange={(event) => setBody(event.target.value)}
                   rows={3}
                   maxLength={4000}
-                  placeholder="Tell your instructor what is wrong or what would make this clearer."
+                  placeholder={
+                    isVideo
+                      ? "For example: the voice is too fast here, or the picture does not match the words."
+                      : "Tell your instructor what is wrong or what would make this clearer."
+                  }
                   className="w-full resize-y rounded-[8px] border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
                 />
               </label>
@@ -236,7 +267,7 @@ export function ReportIssueDialog({
                     (pending || screenshots.busy) && "opacity-60"
                   )}
                 >
-                  {pending ? "Sending…" : screenshots.busy ? "Uploading…" : "Send report"}
+                  {pending ? "Sending…" : screenshots.busy ? "Uploading…" : isVideo ? "Send feedback" : "Send report"}
                 </button>
               </div>
             </div>

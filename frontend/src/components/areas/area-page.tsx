@@ -136,7 +136,7 @@ export function InfoCard({
           href={href}
           className={cn(
             box,
-            "group outline-none transition-colors hover:border-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow",
+            "group outline-none transition-colors hover:border-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
           )}
         >
           {inner}
@@ -179,7 +179,7 @@ export function ComingSoonPanel({ title, children, action }: { title: string; ch
       {action ? (
         <Link
           href={action.href}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md border-2 border-primary px-5 text-base font-bold text-primary outline-none transition-colors hover:bg-secondary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md border-2 border-primary px-5 text-base font-bold text-primary outline-none transition-colors hover:bg-secondary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {action.label}
           <ArrowRight className="size-4" aria-hidden />

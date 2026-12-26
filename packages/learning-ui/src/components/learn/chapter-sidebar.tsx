@@ -206,6 +206,15 @@ export function ChapterSidebar({
     activeLinkRef.current?.scrollIntoView({ block: "nearest", behavior: "auto" });
   }, [activeSlug, collapsed]);
 
+  // On a phone the sheet covers the lesson: close it once a chapter is picked, so the new
+  // chapter opens readable instead of behind the outline.
+  const shownSlug = useRef(activeSlug);
+  useEffect(() => {
+    if (shownSlug.current === activeSlug) return;
+    shownSlug.current = activeSlug;
+    if (mobileSheet && !collapsed) onToggle();
+  }, [activeSlug, mobileSheet, collapsed, onToggle]);
+
   useEffect(() => {
     if (!mobileSheet || collapsed) return;
     const prev = document.body.style.overflow;
@@ -312,7 +321,7 @@ export function SidebarToggle({ collapsed, onClick }: { collapsed: boolean; onCl
     <button
       type="button"
       onClick={onClick}
-      className="grid size-11 place-items-center rounded-md text-foreground outline-none transition-colors hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-brand-yellow"
+      className="grid size-11 place-items-center rounded-md text-foreground outline-none transition-colors hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-[color:var(--focus,var(--brand-yellow))]"
       aria-label={collapsed ? "Show contents" : "Hide contents"}
     >
       {collapsed ? <Menu className="size-5" /> : <X className="size-5" />}

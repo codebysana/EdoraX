@@ -27,21 +27,29 @@ function LabFrame({
   title,
   purpose,
   limits,
+  pageTitle,
   children,
 }: {
   eyebrow: string;
   title: string;
   purpose: string;
   limits: string;
+  pageTitle: boolean;
   children: ReactNode;
 }) {
   return (
     <figure className="not-prose my-8">
       <figcaption className="mb-3">
         <div className="text-[11px] font-bold uppercase tracking-wider text-sky-400">{eyebrow}</div>
-        <div className="text-xl font-bold text-foreground mt-0.5">{title}</div>
+        {pageTitle ? (
+          <h1 className="mt-0.5 text-xl font-bold sm:text-2xl text-foreground">{title}</h1>
+        ) : (
+          <div className="text-xl font-bold text-foreground mt-0.5">{title}</div>
+        )}
         <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{purpose}</p>
       </figcaption>
+      {/* The boards use h3 and below, as they sit under a chapter's h2. On a page of its own this fills that level. */}
+      {pageTitle ? <h2 className="sr-only">Lab board</h2> : null}
       {children}
       <p className="mt-2 text-xs text-muted-foreground">{limits}</p>
     </figure>
@@ -80,6 +88,7 @@ export function Lab({
   version,
   presentation,
   courseMode = false,
+  pageTitle = false,
 }: {
   spec?: LabSpec | null;
   slug?: unknown;
@@ -87,6 +96,8 @@ export function Lab({
   presentation?: unknown;
   /** Course readers use a compact launcher; galleries and previews keep the full inline board. */
   courseMode?: boolean;
+  /** The lab is the whole page, so its title is the page's h1. Leave off inside a chapter, which has its own. */
+  pageTitle?: boolean;
 }) {
   const pres = presentationSchema.safeParse(presentation);
   const presOptions = pres.success ? pres.data : undefined;
@@ -151,7 +162,7 @@ export function Lab({
 
   return (
     <PortablePresentationFrame presentation={presOptions}>
-      <LabFrame eyebrow={eyebrow} title={resolvedSpec.title} purpose={resolvedSpec.purpose} limits={resolvedSpec.limits}>
+      <LabFrame eyebrow={eyebrow} title={resolvedSpec.title} purpose={resolvedSpec.purpose} limits={resolvedSpec.limits} pageTitle={pageTitle}>
         {resolvedSpec.family === "hld" ? (
           <HldBoard spec={resolvedSpec} />
         ) : resolvedSpec.family === "net" ? (

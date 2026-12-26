@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { ChapterEditorView } from "@/shared/api/teach";
 import { requireTeachSurface } from "@/server/auth/guards";
-import { serverApiFetchOrNotFound } from "@/lib/api-server";
+import { serverApiFetchCourse } from "@/lib/course-fetch";
 import { ChapterEditor } from "@/components/teach/chapter-editor";
 
 export default async function ChapterEditorPage({
@@ -12,7 +12,7 @@ export default async function ChapterEditorPage({
   const { courseSlug, chapterId } = await params;
   await requireTeachSurface();
 
-  const chapter = await serverApiFetchOrNotFound<ChapterEditorView>(
+  const chapter = await serverApiFetchCourse<ChapterEditorView>(
     `/api/v1/teach/chapters/${encodeURIComponent(chapterId)}/editor`
   );
   // The chapter id is global; make sure the URL names its own course.

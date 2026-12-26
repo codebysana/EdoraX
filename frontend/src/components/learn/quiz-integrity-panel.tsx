@@ -164,7 +164,7 @@ function IntegrityDialog({
                       aria-labelledby="quiz-camera-label"
                       onClick={() => setUseCamera((on) => !on)}
                       className={cn(
-                        "relative h-8 w-14 shrink-0 rounded-full border-2 outline-none transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow",
+                        "relative h-8 w-14 shrink-0 rounded-full border-2 outline-none transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
                         useCamera
                           ? "border-primary bg-primary"
                           : "border-muted-foreground bg-card",
@@ -207,7 +207,7 @@ function IntegrityDialog({
                     type="button"
                     onClick={integrity.closeInfo}
                     aria-label="Close"
-                    className="grid size-11 shrink-0 place-items-center rounded-md text-foreground outline-none hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+                    className="grid size-11 shrink-0 place-items-center rounded-md text-foreground outline-none hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     <X className="size-5" aria-hidden />
                   </button>

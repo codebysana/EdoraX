@@ -10,6 +10,7 @@ import { firePartyPopper } from "@/lib/party-popper";
 import { fireMiniConfetti } from "@buildment/learning-ui/components/learn/mini-confetti";
 import { apiFetch } from "@/lib/api-client";
 import { markChapterComplete } from "@/server/actions/progress";
+import { quizLaunchNote } from "@/lib/quiz-launch-note";
 import { cn } from "@/lib/utils";
 import { QuizSessionContext, type QuizBlockGrade } from "@buildment/learning-ui/components/learn/quiz-session-context";
 import { QuizIntegrityPanel } from "@/components/learn/quiz-integrity-panel";
@@ -415,7 +416,7 @@ export function QuizChapterSessionClient({
           </p>
         ) : (
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Work through one question at a time in a focused window. Automatic questions count for 80% and AI-graded written answers count for 20%.
+            {quizLaunchNote(assessment)}
           </p>
         )}
         <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -436,7 +437,7 @@ export function QuizChapterSessionClient({
             {buttonLabel}
           </Button>
           {!submissionComplete && (
-            <span className="text-sm text-muted-foreground">Pass at {assessment?.passingScore ?? 70}% · three graded attempts per written question</span>
+            <span className="text-sm text-muted-foreground">Pass at {assessment?.passingScore ?? 70}%</span>
           )}
         </div>
         {assessment ? (
@@ -500,9 +501,9 @@ export function QuizChapterSessionClient({
             <QuizGuardNotice text={guard.notice} />
             {individualActivityCount > 0 ? (
               <p className="mt-2 text-base text-muted-foreground">
-                Open questions and code exercises have their own Submit button.
-                AI-graded written answers contribute 20% of the assessment
-                score; mentor-reviewed writing is tracked separately.
+                Open questions and code exercises have their own Submit button.{" "}
+                {assessment?.ai ? `AI-graded written answers count for ${assessment.ai.weight}% of the score. ` : null}
+                Mentor-reviewed writing is tracked separately.
               </p>
             ) : null}
             {assessment ? (
@@ -614,7 +615,7 @@ export function QuizChapterSessionClient({
                       type="button"
                       onClick={() => setResultPopupOpen(false)}
                       aria-label="Close result"
-                      className="grid size-10 shrink-0 place-items-center rounded-md text-foreground outline-none hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+                      className="grid size-10 shrink-0 place-items-center rounded-md text-foreground outline-none hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       <X className="size-5" aria-hidden />
                     </button>

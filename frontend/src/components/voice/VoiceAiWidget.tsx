@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ApiError } from "@/lib/api-client";
+import { isVoiceLimitError } from "@/components/voice/voice-limit";
 import {
   abandonVoiceSession,
   fetchVoiceTtsAudio,
@@ -48,6 +49,8 @@ export type VoiceAiWidgetProps = {
   maxTurns?: number;
   initialBoard?: VoiceBoard | null;
   onComplete?: (session: VoiceSessionView) => void;
+  /** Where sign-up and sign-in bring a visitor back to. This page when not set. */
+  returnTo?: string;
   className?: string;
 };
 
@@ -82,6 +85,7 @@ function VoiceAiWidgetInner({
   initialBoard = null,
   onComplete,
   startStyle,
+  returnTo,
   className,
 }: VoiceAiWidgetProps) {
   const meta = VOICE_MODE_META[mode];
@@ -153,6 +157,13 @@ function VoiceAiWidgetInner({
       });
   }, []);
 
+  // The server says when a session's time or turns are used up. Show that, instead of a reconnect that cannot work.
+  const showLimitReached = useCallback(() => {
+    setSession((prev) => (prev ? { ...prev, limitReached: true } : prev));
+    setLiveDropped(false);
+    setError(null);
+  }, []);
+
   const live = useGeminiLive({
     rnnoiseAssets: RNNOISE_ASSETS,
     headphonesMode,
@@ -196,7 +207,11 @@ function VoiceAiWidgetInner({
               setError("Live voice connection dropped. Tap Reconnect live or continue by typing.");
             }
           })
-          .catch(() => {
+          .catch((caught: unknown) => {
+            if (isVoiceLimitError(caught)) {
+              showLimitReached();
+              return;
+            }
             setLiveDropped(true);
             setError("Live voice connection dropped. Tap Reconnect live or continue by typing.");
           });
@@ -396,14 +411,18 @@ function VoiceAiWidgetInner({
           setError("Could not reconnect live audio. Try again or type your response below.");
         }
       })
-      .catch(() => {
+      .catch((caught: unknown) => {
+        if (isVoiceLimitError(caught)) {
+          showLimitReached();
+          return;
+        }
         setLiveDropped(true);
         setError("Could not reconnect live audio. Try again or type your response below.");
       })
       .finally(() => {
         setLivePending(false);
       });
-  }, [live]);
+  }, [live, showLimitReached]);
 
   const handleSendTurn = useCallback(
     async (text: string, callbacks?: VoiceTurnCallbacks) => {
@@ -433,7 +452,9 @@ function VoiceAiWidgetInner({
         const aborted =
           controller.signal.aborted ||
           (caught instanceof Error && caught.name === "AbortError");
-        if (!aborted) {
+        if (isVoiceLimitError(caught)) {
+          showLimitReached();
+        } else if (!aborted) {
           setError(friendlyError(caught));
         }
       } finally {
@@ -444,7 +465,7 @@ function VoiceAiWidgetInner({
         setBusy(false);
       }
     },
-    [refreshStatus, session]
+    [refreshStatus, session, showLimitReached]
   );
 
   const handleCancelTurn = useCallback(() => {
@@ -593,18 +614,23 @@ function VoiceAiWidgetInner({
   ]);
 
   if (authRequired) {
+    // Only ever drawn in the browser, after the API said no.
+    const backTo = returnTo ?? `${window.location.pathname}${window.location.search}`;
     return (
       <div className={cn("border border-border bg-card p-5 text-card-foreground", className)}>
         <h3 className="font-heading text-base font-bold text-foreground">{resolvedTitle}</h3>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Sign in to start a live voice session and save your summary and takeaways.
+          You need a free account for a live voice session. You come back here afterwards, and your summary and takeaways are saved.
         </p>
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
           <Link
-            href="/login"
+            href={`/signup?redirectTo=${encodeURIComponent(backTo)}`}
             className="inline-flex min-h-11 items-center bg-primary px-5 text-sm font-bold text-primary-foreground hover:bg-primary/90"
           >
-            Sign in to start
+            Create a free account
+          </Link>
+          <Link href={`/login?redirectTo=${encodeURIComponent(backTo)}`} className="inline-flex min-h-11 items-center text-sm font-bold text-primary underline underline-offset-4">
+            I have an account
           </Link>
         </div>
       </div>

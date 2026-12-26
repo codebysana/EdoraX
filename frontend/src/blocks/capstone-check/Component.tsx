@@ -1,5 +1,6 @@
 import { fetchBlockState } from "@/blocks/block-state";
 import { PendingBlockCard } from "@buildment/learning-ui/components/learn/pending-block-card";
+import { LearnerOnly } from "@/components/learn/visitor-chapter";
 import { CapstoneCheckClient } from "./CapstoneCheckClient";
 
 /**
@@ -9,7 +10,7 @@ import { CapstoneCheckClient } from "./CapstoneCheckClient";
 export async function CapstoneCheckComponent({ id }: { id?: string }) {
   if (id) {
     const state = await fetchBlockState(id, "CAPSTONE_CHECK");
-    if (state) return <CapstoneCheckClient id={id} config={state.config} initialState={state.initialState} />;
+    if (state) return <LearnerOnly kind="Capstone check"><CapstoneCheckClient id={id} config={state.config} initialState={state.initialState} /></LearnerOnly>;
   }
   if (id) {
     return (

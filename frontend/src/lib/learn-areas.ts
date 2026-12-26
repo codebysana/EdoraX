@@ -51,10 +51,10 @@ export const LEARN_AREAS: readonly LearnArea[] = [
     name: "Labs",
     short: "Labs",
     href: "/labs",
-    status: "partly-live",
+    status: "live",
     tagline: "Build it, break it, and see the result.",
     summary:
-      "Hands-on practice in three kinds. Visual labs and guided labs are open today: move parts and watch every check pass or fail, or build a real project step by step and have it checked. Shell labs come next.",
+      "Hands-on practice in three kinds, all open today. Visual labs: move parts and watch every check pass or fail. Shell labs: a real Linux machine that starts in your browser. Guided labs: a real project, step by step, checked for you.",
     matches: ["/labs"],
   },
   {
@@ -94,6 +94,11 @@ export const LEARN_AREAS: readonly LearnArea[] = [
 
 export function areaById(id: LearnAreaId): LearnArea {
   return LEARN_AREAS.find((area) => area.id === id)!;
+}
+
+/** The Audiobooks area is only open once the shelf holds a book. */
+export function audiobooksStatus(bookCount: number): AreaStatus {
+  return bookCount > 0 ? "live" : "coming-soon";
 }
 
 /** The area a path belongs to, or null (dashboard, progress, settings). */
@@ -146,7 +151,7 @@ export const LAB_KINDS: readonly LabKind[] = [
     status: "live",
     tagline: "Real machines and a real terminal.",
     summary:
-      "46 hands-on labs on real Linux machines, containers and networks. Each lab gives you a task and checks the machine itself. Shell labs run in the free Edorax desktop app.",
+      "Hands-on labs on real Linux machines, containers and networks. Each lab gives you a task and checks the machine itself. They start in your browser, or in the free Edorax desktop app.",
   },
 ];
 

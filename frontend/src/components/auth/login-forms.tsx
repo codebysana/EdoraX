@@ -17,9 +17,12 @@ const initial: AuthFormState = { fieldErrors: {}, formError: null };
 export function PasswordLoginForm({
   redirectTo,
   defaultEmail,
+  onForgot,
 }: {
   redirectTo?: string | null;
   defaultEmail?: string;
+  /** Opens the email link form, which works without the password. */
+  onForgot?: () => void;
 }) {
   const [state, action, pending] = useActionState(
     signInWithPasswordAction,
@@ -99,6 +102,15 @@ export function PasswordLoginForm({
             {passwordError}
           </p>
         ) : null}
+        {onForgot ? (
+          <button
+            type="button"
+            onClick={onForgot}
+            className="inline-flex min-h-11 items-center text-[15px] font-bold text-primary underline underline-offset-4 outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            Forgot password?
+          </button>
+        ) : null}
       </div>
       {state.mfaRequired ? (
         <div className="space-y-1.5">
@@ -148,7 +160,7 @@ export function PasswordLoginForm({
   );
 }
 
-export function MagicLinkForm({ redirectTo }: { redirectTo?: string | null }) {
+export function MagicLinkForm({ redirectTo, focusEmail = false }: { redirectTo?: string | null; focusEmail?: boolean }) {
   const [state, action, pending] = useActionState(sendMagicLinkAction, initial);
   const { errorFor, formError, clearField, setLocalErrors } =
     useAuthFormErrors(state);
@@ -184,6 +196,7 @@ export function MagicLinkForm({ redirectTo }: { redirectTo?: string | null }) {
         </Label>
         <Input
           id="magic-email"
+          autoFocus={focusEmail}
           name="email"
           type="email"
           placeholder="you@example.com"

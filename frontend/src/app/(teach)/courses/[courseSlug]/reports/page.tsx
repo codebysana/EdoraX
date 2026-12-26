@@ -13,7 +13,7 @@ import { StarRating } from "@/components/learn/star-rating";
 import type { ChapterReportView, CourseReportView } from "@/shared/api/teach";
 import { nowMs } from "@/server/time";
 import { requireTeachSurface } from "@/server/auth/guards";
-import { serverApiFetchOrNotFound } from "@/lib/api-server";
+import { serverApiFetchCourse } from "@/lib/course-fetch";
 import { cn } from "@/lib/utils";
 import { formatStudyHours } from "@/lib/format-study-duration";
 import { AutoSubmitSelect } from "@/components/teach/auto-submit-select";
@@ -32,7 +32,7 @@ export default async function CourseReportsPage({
   await requireTeachSurface();
 
   const query = chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : "";
-  const report = await serverApiFetchOrNotFound<CourseReportView>(
+  const report = await serverApiFetchCourse<CourseReportView>(
     `/api/v1/teach/courses/${encodeURIComponent(courseSlug)}/reports${query}`
   );
   const { course, summary, enrollments, chapterReport, ratings } = report;

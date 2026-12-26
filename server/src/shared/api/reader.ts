@@ -31,6 +31,8 @@ export type ChapterReaderContent = {
   checkpointsTotal: number;
   nextLocked: boolean;
   reflectionPending: boolean;
+  /** How many checklist items and learning log answers are still missing; present when reflectionPending is true. */
+  reflectionGaps?: { checklistItems: number; learningLogAnswers: number };
   recap: { checks: string; open: string; next: string };
   streakMilestone: StreakMilestone | null;
   headingNotes: Record<string, string>;

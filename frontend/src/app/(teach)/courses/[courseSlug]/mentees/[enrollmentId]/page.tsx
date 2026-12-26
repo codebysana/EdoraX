@@ -1,13 +1,14 @@
 import type { AllMenteesView, MenteeEvaluation } from "@/shared/api/teach";
 import { requireTeachSurface } from "@/server/auth/guards";
-import { serverApiFetch, serverApiFetchOrNotFound } from "@/lib/api-server";
+import { serverApiFetch } from "@/lib/api-server";
+import { serverApiFetchCourse } from "@/lib/course-fetch";
 import { EvaluationHeader } from "@/components/teach/evaluation/evaluation-header";
 import { EvaluationWorkspace } from "@/components/teach/evaluation/evaluation-workspace";
 
 export default async function MenteeEvaluationPage({ params }: { params: Promise<{ courseSlug: string; enrollmentId: string }> }) {
   const { courseSlug, enrollmentId } = await params;
   await requireTeachSurface();
-  const evaluation = await serverApiFetchOrNotFound<MenteeEvaluation>(
+  const evaluation = await serverApiFetchCourse<MenteeEvaluation>(
     `/api/v1/teach/courses/${encodeURIComponent(courseSlug)}/mentees/${encodeURIComponent(enrollmentId)}`
   );
 

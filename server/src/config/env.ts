@@ -27,6 +27,14 @@ const optionalSemver = (name: string) =>
     `${name} must be a plain semver version such as 0.1.0 or 0.2.0-beta.1`
   );
 
+const isHttpUrl = (value: string) => {
+  try {
+    return ["http:", "https:"].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+};
+
 const schema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
@@ -131,7 +139,7 @@ const schema = z.object({
   LEARNER_QA_OPENROUTER_MODEL: optionalString,
   LEARNER_QA_GEMINI_MODEL: optionalString,
   /** Questions plus practice quizzes one learner may use per UTC day (they share one count). */
-  LEARNER_QA_DAILY_LIMIT: z.coerce.number().int().min(1).max(500).default(3),
+  LEARNER_QA_DAILY_LIMIT: z.coerce.number().int().min(1).max(500).default(40),
   /** Questions the whole platform may answer per UTC day, the cap on the Anthropic bill. */
   LEARNER_QA_GLOBAL_DAILY_LIMIT: z.coerce.number().int().min(1).max(100_000).default(500),
   /**
@@ -179,6 +187,14 @@ const schema = z.object({
    * Nothing reaches the learner until a mentor sends it. AI_REVIEW_AUTO_DRAFT=false turns it off.
    */
   AI_REVIEW_AUTO_DRAFT: z
+    .string()
+    .optional()
+    .transform((value) => value !== "false"),
+  /**
+   * Automatic kudos on real milestones (capstone passed, module or course finished, a streak).
+   * Each milestone gives kudos at most once per learner. KUDOS_AUTO=false turns them off.
+   */
+  KUDOS_AUTO: z
     .string()
     .optional()
     .transform((value) => value !== "false"),
@@ -266,6 +282,18 @@ const schema = z.object({
    * answers. Optional: without it the check falls back to word overlap.
    */
   SIMILARITY_SERVICE_URL: optionalString,
+
+  /**
+   * Hosted shell labs on Community Cloud's lab machines: a lab the browser cannot run (Docker, a VM,
+   * more machines, a firewall) opens on the lab page instead of only in the desktop app. Both must be
+   * set to turn it on: the Labs API's address, ending in /labs/v1, and the service key Community Cloud
+   * issued for this site. The key stays on this server; a browser only gets single-use terminal addresses.
+   */
+  CC_LABS_URL: optionalString.refine(
+    (value) => value === undefined || isHttpUrl(value),
+    "CC_LABS_URL must be the Labs API's address, such as https://meshlycloud.com/labs/v1"
+  ),
+  CC_LABS_KEY: optionalString,
 
   /**
    * Gamification switches (docs/14-gamification.mdx), each on unless set to "false". Levels and

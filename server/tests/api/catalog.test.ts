@@ -184,4 +184,13 @@ describe("catalog after a course is republished", () => {
     expect(detail.body.data.modules[0].chapters.map((c: { title: string }) => c.title)).toEqual(["Chapter A", "Chapter B"]);
     expect(detail.body.data.modules[0].chapters.map((c: { id: string }) => c.id)).not.toContain(rx.chapterA.id);
   });
+
+  it("shows the instructor the same count on the workspace and My courses cards", async () => {
+    const as = { Authorization: `Bearer ${(await createSession(rx.mentor.id)).sessionToken}` };
+    for (const path of ["/api/v1/teach/workspace", "/api/v1/teach/courses"]) {
+      const res = await request(app).get(path).set(as);
+      expect(res.status).toBe(200);
+      expect(res.body.data.courses.find((c: { slug: string }) => c.slug === rx.course.slug)).toMatchObject({ chapterCount: 2 });
+    }
+  });
 });

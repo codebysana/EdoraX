@@ -151,7 +151,7 @@ export function CourseRatingModal({
                   aria-pressed={soundOn}
                   title={soundOn ? "Sound effects on" : "Sound effects muted"}
                   className={cn(
-                    "grid size-8 place-items-center rounded-[8px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand-yellow",
+                    "grid size-8 place-items-center rounded-[8px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus",
                     soundOn && "text-primary",
                   )}
                 >
@@ -161,7 +161,7 @@ export function CourseRatingModal({
                   type="button"
                   onClick={handleClose}
                   aria-label="Close"
-                  className="grid size-8 place-items-center rounded-[8px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand-yellow"
+                  className="grid size-8 place-items-center rounded-[8px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
                 >
                   <X className="size-4" aria-hidden />
                 </button>

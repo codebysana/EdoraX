@@ -13,12 +13,14 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { helpUiCopy } from "@/shared/lib/help-ui-copy";
 import type { InstructorAccessView } from "@/shared/lib/instructor-access";
 import { LEARN_AREAS, areaForPath } from "@/lib/learn-areas";
+import { PHONE_LEARN_HREF } from "@/lib/learn-tabs";
+import { LearnTabs } from "@/components/learn/learn-tabs";
 import { AREA_ICON } from "@/components/areas/area-icon";
 import { useSidebarCollapsed } from "@/lib/sidebar-collapsed";
 
 /** The plain square icon button of the sidebar's top row: no border, a soft background on hover. */
 const railButton =
-  "grid size-10 place-items-center rounded-lg border-0 bg-transparent text-muted-foreground shadow-none outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow";
+  "grid size-10 place-items-center rounded-lg border-0 bg-transparent text-muted-foreground shadow-none outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 type LearnerNavItem = {
   label: string;
@@ -205,7 +207,7 @@ export function MenteeWorkspaceShell({
     { label: "Leaderboard", mobileLabel: "Ranks", href: "/leaderboard", icon: Trophy, active: pathname === "/leaderboard" },
     {
       label: helpUiCopy.learnerNav,
-      mobileLabel: "Questions",
+      mobileLabel: "Messages",
       href: "/my-questions",
       icon: CircleHelp,
       active: pathname.startsWith("/my-questions"),
@@ -217,10 +219,10 @@ export function MenteeWorkspaceShell({
     { label: "Learn", items: areaItems },
     { label: "You", items: [myLearning, ...(classCount > 0 ? [myClasses] : []), ...(organizationCount > 0 ? [organizations] : []), youItems[0]!, profile, certificates, ...youItems.slice(1)] },
   ];
-  // Five slots on a phone: the areas share one "Learn" tab that opens the hub, and the hub's tabs switch between them.
+  // Five slots on a phone: the areas share one "Learn" button. It opens the learner's own courses, and LearnTabs switches to the rest.
   const mobileItems: LearnerNavItem[] = [
     home,
-    { label: "Learn", href: "/learn", icon: Compass, active: pathname === "/learn" || area !== null, count: assignedCourses },
+    { label: "Learn", href: PHONE_LEARN_HREF, icon: Compass, active: pathname === "/learn" || area !== null, count: assignedCourses },
     ...youItems,
   ];
 
@@ -259,7 +261,7 @@ export function MenteeWorkspaceShell({
           </div>
         ) : (
           <div className="flex h-16 shrink-0 items-center justify-between pl-5 pr-2.5">
-            <Link href="/dashboard" aria-label="Edorax home" className="inline-flex text-foreground outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow">
+            <Link href="/dashboard" aria-label="Edorax home" className="inline-flex text-foreground outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
               <Logo size="sm" />
             </Link>
             <div className="flex items-center">
@@ -286,7 +288,7 @@ export function MenteeWorkspaceShell({
                         aria-label={collapsed ? `${item.label}${item.soon ? " (soon)" : ""}${item.count ? `, ${item.count}` : ""}` : undefined}
                         title={collapsed ? `${item.label}${item.soon ? " (soon)" : ""}` : undefined}
                         className={cn(
-                          "relative flex items-center gap-3 text-base outline-none transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow",
+                          "relative flex items-center gap-3 text-base outline-none transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
                           collapsed ? "mx-auto size-10 justify-center rounded-lg" : "min-h-11 rounded-md px-3.5",
                           item.active ? "bg-secondary font-bold text-primary" : "font-medium text-foreground hover:bg-muted"
                         )}
@@ -322,6 +324,7 @@ export function MenteeWorkspaceShell({
 
       <main className={cn("min-h-dvh pb-20 transition-[padding] duration-200 lg:pb-0", collapsed ? "lg:pl-[4.5rem]" : "lg:pl-60")}>
         {liveStats ? <LearnerStatStrip stats={liveStats} /> : null}
+        <LearnTabs pathname={pathname} />
         {children}
       </main>
 
@@ -334,7 +337,7 @@ export function MenteeWorkspaceShell({
               href={item.href}
               aria-current={item.active ? "page" : undefined}
               className={cn(
-                "relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] leading-3 outline-none focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-brand-yellow",
+                "relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] leading-3 outline-none focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-focus",
                 item.active ? "font-bold text-primary" : "font-medium text-muted-foreground"
               )}
             >

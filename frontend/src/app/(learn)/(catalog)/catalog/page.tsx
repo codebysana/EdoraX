@@ -9,6 +9,12 @@ import { COURSE_CATEGORY_INFO, categoryFromParam } from "@/lib/course-categories
 import { withoutGuidedTracks } from "@/lib/guided-labs";
 import { CatalogCourseCard } from "@/components/learn/catalog-course-card";
 import { CatalogCategoryTiles } from "@/components/learn/catalog-category-tiles";
+import { CatalogFilterForm } from "@/components/learn/catalog-filters";
+import { CATALOG_TOPICS, filterCourses, parseCatalogFilters, sortCatalog, topicsForCourse } from "@/lib/catalog-filters";
+import { courseAuthor, descriptionWithoutAuthor } from "@/lib/course-facts";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
 import { Dot } from "@/components/brand/dot";
 import { CatalogWelcome } from "@/components/learn/catalog-welcome";
 import { FIELD_OPTIONS, LEVEL_OPTIONS, OCCUPATION_OPTIONS, parseWelcome, recommendCourses, recommendationReason } from "@/lib/first-run";
@@ -24,7 +30,7 @@ function CourseGrid({ courses }: { courses: CatalogCourseSummary[] }) {
             <CatalogCourseCard
               slug={course.slug}
               title={course.title}
-              description={course.description}
+              description={course.description ? descriptionWithoutAuthor(course.description) : null}
               coverUrl={course.coverUrl}
               difficulty={course.difficulty}
               estimatedHours={course.estimatedHours}
@@ -32,8 +38,7 @@ function CourseGrid({ courses }: { courses: CatalogCourseSummary[] }) {
               priceCents={course.priceCents}
               currency={course.currency}
               subcategory={course.subcategory}
-              tags={course.tags}
-              instructorName={course.instructorName}
+              instructorName={courseAuthor(course)}
               enrolledLabel={enrolledLabel}
               ratingAverage={course.ratingAverage}
               ratingCount={course.ratingCount}
@@ -54,37 +59,36 @@ export const metadata: Metadata = {
 
 type CatalogSearch = {
   category?: string;
+  q?: string;
+  price?: string;
+  level?: string;
+  topic?: string;
+  sort?: string;
+  /** Older links used these two. They search for the same words. */
   subcategory?: string;
   tag?: string;
-  q?: string;
   /** Set by the first-visit questions: show the clean view ranked from the answers below. */
   welcome?: string;
   occupation?: string;
   field?: string;
-  level?: string;
 };
 
 export default async function CatalogPage({ searchParams }: { searchParams: Promise<CatalogSearch> }) {
   const user = await getSessionUser();
   const catalog = await serverApiFetch<{ courses: CatalogCourseSummary[] }>("/api/v1/catalog");
-  // The Dev Weekends tracks are listed under Guided labs, not here.
-  const courses = withoutGuidedTracks(catalog.courses);
+  // Every published course, the free Dev Weekends levels included. They also open from Guided labs.
+  const courses = catalog.courses;
   const params = await searchParams;
   const active = categoryFromParam(params.category);
-  const query = params.q?.trim() ?? "";
-  const subcategory = params.subcategory?.trim() ?? "";
-  const tag = params.tag?.trim().toLowerCase() ?? "";
-  const availableCourses = courses.filter((course) => active === null || course.category === active);
-  const subcategories = [...new Set(availableCourses.map((course) => course.subcategory).filter((value): value is string => Boolean(value)))].sort();
-  const tags = [...new Set(availableCourses.flatMap((course) => course.tags))].sort();
-  const filteredCourses = availableCourses.filter((course) => {
-    const text = [course.title, course.description ?? "", course.projectGoal ?? "", course.subcategory ?? "", ...course.tags].join(" ").toLowerCase();
-    return (!query || text.includes(query.toLowerCase())) && (!subcategory || course.subcategory === subcategory) && (!tag || course.tags.some((item) => item.toLowerCase() === tag));
-  });
+  const filters = parseCatalogFilters(params);
+  const matching = sortCatalog(filterCourses(courses, filters), filters.sort);
+  const shown = matching.filter((course) => active === null || course.category === active);
+  const filtering = Boolean(filters.query || filters.price || filters.level || filters.topic);
 
   if (params.welcome === "1" && user && courses.length > 0) {
     const answers = parseWelcome(params, active);
-    const { main, ranked, area } = recommendCourses(courses, answers);
+    // The levels are a path of their own, so the first recommendation is always a normal course.
+    const { main, ranked, area } = recommendCourses(withoutGuidedTracks(courses), answers);
     if (main) {
       const areaLabel = COURSE_CATEGORY_INFO.find((info) => info.value === area)?.label ?? null;
       const rest = ranked.filter((course) => course.id !== main.id).slice(0, 6);
@@ -109,29 +113,39 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
     }
   }
 
+  // The numbers on the category buttons are the courses behind them with the filters in use.
   const counts = Object.fromEntries(COURSE_CATEGORIES.map((category) => [category, 0])) as Record<CourseCategory, number>;
-  for (const course of courses) counts[course.category] += 1;
+  for (const course of matching) counts[course.category] += 1;
 
   // "All" shows every category as its own section; filters narrow each section.
   const sections = COURSE_CATEGORY_INFO.filter((category) => active === null || category.value === active)
-    .map((category) => ({ ...category, courses: filteredCourses.filter((course) => course.category === category.value) }))
-    .filter((section) => section.courses.length > 0 || active !== null);
+    .map((category) => ({ ...category, courses: shown.filter((course) => course.category === category.value) }))
+    .filter((section) => section.courses.length > 0);
+  const levels = ["Beginner", "Medium", "Advanced"].filter((level) => courses.some((course) => course.difficulty === level));
+  const topics = CATALOG_TOPICS.filter((topic) => courses.some((course) => topicsForCourse(course).includes(topic.id))).map(({ id, label }) => ({ id, label }));
+  const elsewhere = active !== null ? matching.length : 0;
+  // With nothing to show, three courses to look at instead: from the chosen category when there is one.
+  const suggestions = sortCatalog(courses.filter((course) => active === null || course.category === active), "recommended").slice(0, 3);
+  const { category: _category, welcome: _welcome, occupation: _occupation, field: _field, ...kept } = params;
+  const everywhereHref = `/catalog?${new URLSearchParams(Object.entries(kept).filter((entry): entry is [string, string] => Boolean(entry[1])))}`;
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
       <header>
         <h1 className="text-[32px] leading-tight tracking-[-0.035em] sm:text-[40px]">Explore courses</h1>
         <p className="mt-2 max-w-2xl text-lg text-muted-foreground">
-          {user ? "Explore the catalog and find the next course for your learning goals." : "Look inside any course. You only need an account to enroll."}
+          {user ? "Explore the catalog and find the next course for your learning goals." : "Read the first chapter of any course free, with no account."}
         </p>
-        {courses.length > 0 ? <CatalogCategoryTiles counts={counts} total={courses.length} active={active} /> : null}
-        {courses.length > 0 ? <form action="/catalog" method="get" className="mt-5 grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Filter courses">
-          <input type="hidden" name="category" value={params.category ?? ""} />
-          <label className="space-y-1 text-xs font-medium text-muted-foreground">Search topics or courses<input name="q" defaultValue={query} placeholder="AI, AWS, React…" className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground" /></label>
-          <label className="space-y-1 text-xs font-medium text-muted-foreground">Subcategory<select name="subcategory" defaultValue={subcategory} className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground"><option value="">All subcategories</option>{subcategories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
-          <label className="space-y-1 text-xs font-medium text-muted-foreground">Topic tag<select name="tag" defaultValue={tag} className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground"><option value="">All topics</option>{tags.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
-          <div className="flex items-end gap-2"><button type="submit" className="h-10 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">Find courses</button><a href={params.category ? `/catalog?category=${encodeURIComponent(params.category)}` : "/catalog"} className="inline-flex h-10 items-center px-3 text-sm font-medium text-muted-foreground">Clear</a></div>
-        </form> : null}
+        {courses.length > 0 ? (
+          <CatalogFilterForm key={JSON.stringify([params.category, filters])} category={params.category} filters={filters} topics={topics} levels={levels} clearHref={active && params.category ? `/catalog?category=${encodeURIComponent(params.category)}` : "/catalog"} />
+        ) : null}
+        {courses.length > 0 ? <CatalogCategoryTiles counts={counts} total={matching.length} active={active} query={kept} /> : null}
+        {filtering ? (
+          <p role="status" className="mt-5 text-base font-bold">
+            {shown.length === 1 ? "1 course matches" : `${shown.length} courses match`}
+            {filters.query ? ` “${filters.query}”` : " your filters"}
+          </p>
+        ) : null}
       </header>
 
       {courses.length === 0 ? (
@@ -140,6 +154,36 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
           <h2 className="mt-4 text-xl tracking-[-0.02em]">No courses yet</h2>
           <p className="mt-2 max-w-sm text-base text-muted-foreground">New courses show up here when they are published.</p>
         </div>
+      ) : shown.length === 0 ? (
+        <>
+          <div className="mt-5 flex flex-col items-center border border-border bg-card px-6 py-10 text-center" data-testid="catalog-no-match">
+            <Dot mood="think" size={96} />
+            <h2 className="mt-4 text-xl tracking-[-0.02em]">{filtering ? "No courses match" : "No courses in this category yet"}</h2>
+            <p className="mt-2 max-w-md text-base text-muted-foreground">
+              {elsewhere > 0
+                ? `${elsewhere} ${elsewhere === 1 ? "course matches" : "courses match"} in the other categories.`
+                : "Check the spelling, try a wider word such as AI or cloud, or use fewer filters."}
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              {elsewhere > 0 ? (
+                <Link href={everywhereHref} className={buttonVariants()}>
+                  Search all categories
+                </Link>
+              ) : null}
+              <Link href="/catalog" className={cn(buttonVariants({ variant: elsewhere > 0 ? "outline" : "default" }))}>
+                Clear and show all courses
+              </Link>
+            </div>
+          </div>
+          {suggestions.length > 0 ? (
+            <section aria-labelledby="catalog-suggestions" className="mt-10">
+              <h2 id="catalog-suggestions" className="text-2xl tracking-[-0.02em]">
+                You could start with one of these
+              </h2>
+              <CourseGrid courses={suggestions} />
+            </section>
+          ) : null}
+        </>
       ) : (
         sections.map((section) => (
           <section key={section.value} aria-labelledby={`catalog-${section.param}`} className="mt-10">
@@ -147,11 +191,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
               {section.label}
             </h2>
             <p className="mt-1 text-base text-muted-foreground">{section.description}</p>
-            {section.courses.length > 0 ? (
-              <CourseGrid courses={section.courses} />
-            ) : (
-              <p className="mt-5 text-base text-muted-foreground">{query || subcategory || tag ? "No courses match these filters." : "No courses in this category yet."}</p>
-            )}
+            <CourseGrid courses={section.courses} />
           </section>
         ))
       )}

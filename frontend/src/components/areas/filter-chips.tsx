@@ -47,7 +47,7 @@ export function FilterChips({
                 scroll={false}
                 aria-current={active ? "true" : undefined}
                 className={cn(
-                  "inline-flex min-h-10 items-center gap-2 rounded-full border-2 px-4 text-[15px] font-bold outline-none transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow",
+                  "inline-flex min-h-10 items-center gap-2 rounded-full border-2 px-4 text-[15px] font-bold outline-none transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
                   active ? "border-foreground bg-foreground text-background" : "border-input bg-card text-foreground hover:border-foreground",
                 )}
               >

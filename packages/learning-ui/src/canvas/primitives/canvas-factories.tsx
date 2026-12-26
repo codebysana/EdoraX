@@ -22,6 +22,7 @@ import {
   type SpecimenSkimConfig,
   type SpecimenSpotConfig,
 } from "./specimen-beats";
+import { SpecimenDecide, type SpecimenDecideConfig } from "./specimen-decide";
 
 // Factories that turn a course's data into a registry component, so its
 // data.ts holds only data. This file has no "use client": the registry runs
@@ -131,4 +132,12 @@ export function makeSpecimenSkimCanvas(config: SpecimenSkimConfig): ComponentTyp
   }
   SpecimenSkimCanvas.displayName = "SpecimenSkimCanvas";
   return SpecimenSkimCanvas;
+}
+
+export function makeSpecimenDecideCanvas(config: SpecimenDecideConfig): ComponentType<CanvasProps> {
+  function SpecimenDecideCanvas({ title, limits }: CanvasProps) {
+    return <SpecimenDecide title={title} limits={limits} {...config} />;
+  }
+  SpecimenDecideCanvas.displayName = "SpecimenDecideCanvas";
+  return SpecimenDecideCanvas;
 }

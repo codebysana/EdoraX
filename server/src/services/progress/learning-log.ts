@@ -12,19 +12,23 @@ import { unlockedChapterForLearner } from "./chapter-completion.js";
 
 async function saveLearningLog(enrollmentId: string, chapterId: string, build: (current: LearningLogData) => LearningLogData) {
   const key = { enrollmentId_chapterId: { enrollmentId, chapterId } };
-  const existing = await prisma.chapterProgress.findUnique({ where: key, select: { learningLog: true, status: true } });
-  const learningLog = LearningLogDataSchema.parse(build(parseLearningLog(existing?.learningLog))) as Prisma.InputJsonValue;
-
   await prisma.$transaction(async (tx) => {
-    await tx.chapterProgress.upsert({
-      where: key,
-      create: { enrollmentId, chapterId, status: "IN_PROGRESS", startedAt: new Date(), learningLog },
-      update: {
-        learningLog,
-        ...(existing?.status === "NOT_STARTED" ? { status: "IN_PROGRESS" as const, startedAt: new Date() } : {}),
-      },
-    });
     await ensureChapterStarted(tx, enrollmentId, chapterId);
+
+    await tx.$queryRaw`
+      SELECT "id" FROM "ChapterProgress"
+      WHERE "enrollmentId" = ${enrollmentId} AND "chapterId" = ${chapterId}
+      FOR UPDATE
+    `;
+    const existing = await tx.chapterProgress.findUniqueOrThrow({
+      where: key,
+      select: { learningLog: true },
+    });
+    const learningLog = LearningLogDataSchema.parse(
+      build(parseLearningLog(existing.learningLog))
+    ) as Prisma.InputJsonValue;
+
+    await tx.chapterProgress.update({ where: key, data: { learningLog } });
     await recomputeChapterProgress(tx, enrollmentId, chapterId);
   });
 }

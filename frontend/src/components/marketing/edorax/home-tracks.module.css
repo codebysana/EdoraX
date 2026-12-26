@@ -379,7 +379,7 @@
 .step:focus-visible,
 .stepOn:focus-visible,
 .startBtn:focus-visible {
-  outline: 3px solid #ffc933;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 

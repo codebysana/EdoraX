@@ -528,9 +528,15 @@ describe("VoiceAiSession chat screen", () => {
   });
 
   it("replaces the message box with a notice when the turn limit is reached", () => {
-    const html = renderSession({ session: makeSession({ limitReached: true }) });
+    const html = renderSession({ session: makeSession({ limitReached: true, turnCount: 8 }) });
     expect(html).toContain("You reached the turn limit.");
     expect(html).not.toContain('aria-label="Send message"');
+  });
+
+  it("names the time limit when the time ran out before the turns did", () => {
+    const html = renderSession({ session: makeSession({ limitReached: true, turnCount: 3 }) });
+    expect(html).toContain("You reached the time limit.");
+    expect(html).not.toContain("turn limit");
   });
 
   it("uses a smaller chat in the drawer and names the partner for the mode", () => {

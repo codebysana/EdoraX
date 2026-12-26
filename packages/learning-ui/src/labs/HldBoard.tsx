@@ -4,8 +4,10 @@
 //
 // Layout: the component palette on the left, the canvas in the middle, and the
 // brief, live numbers and checks underneath. Component settings are not on the
-// page: hover or focus a component and a small settings icon appears on it;
-// clicking it opens one dark drawer on the right (a bottom sheet on a phone).
+// page: hover, focus or select a component and a small settings key appears on it
+// (always there on touch); it opens one dark drawer on the right (a bottom sheet on
+// a phone). A selected part or link also gets a Remove button on the canvas, next to
+// the Delete key, so removing works by tap too.
 //
 // Drag components from the palette onto the canvas, link them by dragging from a
 // dot on one to a dot on another (only links the catalog allows), then press Run.
@@ -16,6 +18,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent, KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
+import { Trash2 } from "lucide-react";
 import {
   Background,
   BackgroundVariant,
@@ -54,7 +57,7 @@ import { compareDesigns, type CompareResult } from "./solution";
 import { BOARD_CSS, FAMILY_LABEL, RED, ROLE_LABEL, colorOf, familyColor, familyOf, paletteFor, tint } from "./board-style";
 import { NamesProvider, useNames } from "./names-context";
 import { KindGlyph } from "./Glyph";
-import { NodeCard, WireTag } from "../lab-ui";
+import { NodeCard, WireTag, loadState } from "../lab-ui";
 import type { GhostState } from "./solution";
 
 const DRAG_TYPE = "application/x-lab-kind";
@@ -139,7 +142,9 @@ function TierNode({ id, data }: NodeProps<Node<TierData>>) {
 }
 const nodeTypes = { tier: TierNode };
 
-type FlowData = { color: string; state: "live" | "hot" | "dead"; flow: number; dim: boolean; parts: EdgePart[] };
+/** A link's state follows the part it goes to: nearly full is "hot", past its limit is "over". */
+type LinkState = "live" | "hot" | "over" | "dead";
+type FlowData = { color: string; state: LinkState; flow: number; dim: boolean; parts: EdgePart[] };
 
 /** How many signal packets ride a link: one for a trickle, up to four for a flood. */
 function dotsFor(flow: number): number {
@@ -150,28 +155,30 @@ function dotsFor(flow: number): number {
 /**
  * A link drawn as a cable: a wide casing, a core trace in the colour of the part it
  * leaves, small rectangular signal packets riding it (more for more traffic), and
- * one wire tag at the middle. A busy link is drawn with a double-dash pattern and a
- * dead one with sparse dots, so the state never depends on colour alone.
+ * one wire tag at the middle. A link to a nearly full part has a double-dash pattern,
+ * one to an overloaded part is thicker with long dashes, and a dead one has sparse
+ * dots, so the state never depends on colour alone.
  */
 function FlowEdge({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, selected, data }: EdgeProps<Edge<FlowData>>) {
   const [path, labelX, labelY] = getSmoothStepPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition, borderRadius: 8 });
   const state = data?.state ?? "live";
-  const color = state === "live" ? data?.color ?? "var(--lab-compute)" : RED;
+  const color = data?.color ?? "var(--lab-compute)";
+  const strained = state === "hot" || state === "over";
   const fade = (data?.dim ? 0.2 : 1) * (state === "dead" ? 0.7 : 1);
   const dots = state === "dead" ? 0 : dotsFor(data?.flow ?? 0);
-  const duration = state === "hot" ? 0.9 : 1.8;
-  const dash = state === "dead" ? "2 5" : state === "hot" ? "10 3 2 3" : "8 5";
+  const duration = strained ? 0.9 : 1.8;
+  const dash = state === "dead" ? "2 5" : state === "over" ? "10 3" : state === "hot" ? "10 3 2 3" : "8 5";
   return (
     <>
       <path d={path} fill="none" stroke="var(--lab-grid)" strokeWidth={selected ? 8 : 6} strokeLinecap="square" opacity={0.35 * fade} aria-hidden />
       <BaseEdge
         path={path}
         markerEnd={markerEnd}
-        interactionWidth={22}
+        interactionWidth={36}
         className={state === "dead" ? undefined : "lab-edge-live"}
         style={{
           stroke: color,
-          strokeWidth: selected ? 3 : state === "hot" ? 3 : 2,
+          strokeWidth: state === "over" ? 4 : selected || strained ? 3 : 2,
           strokeDasharray: dash,
           opacity: fade,
           transition: "opacity 0.2s ease, stroke 0.3s ease",
@@ -196,6 +203,17 @@ function FlowEdge({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPo
   );
 }
 const edgeTypes = { flow: FlowEdge };
+/** What a screen reader says about each part and link: the button first, as a phone has no Delete key. */
+const CANVAS_WORDS = {
+  "node.a11yDescription.default": "Select this part to get a Remove button. With a keyboard: Enter selects it, the arrow keys move it, Delete removes it.",
+  "node.a11yDescription.keyboardDisabled": "Select this part to get a Remove button.",
+  "edge.a11yDescription.default": "Select this link to get a Remove button. With a keyboard: Enter selects it, Delete removes it.",
+};
+const READ_ONLY_WORDS = {
+  "node.a11yDescription.default": "Part of the reference solution. Its Why button says why it is there.",
+  "node.a11yDescription.keyboardDisabled": "Part of the reference solution. Its Why button says why it is there.",
+  "edge.a11yDescription.default": "Link in the reference solution.",
+};
 
 function defaultsFor(kind: ComponentKind): NodeConfig {
   const cfg: NodeConfig = {};
@@ -287,6 +305,7 @@ function Editor({ spec, onReset, solutionMode = false, onRun, onRunDone, onSnaps
   const names = useNames();
   const seq = useRef(0);
   const rootRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
 
   const [initialNodes] = useState<Node<TierData>[]>(() => {
     const at = startPositions(start.nodes);
@@ -297,7 +316,13 @@ function Editor({ spec, onReset, solutionMode = false, onRun, onRunDone, onSnaps
     start.edges.map((e) => ({ id: `${e.from}-${e.to}`, source: e.from, target: e.to, sourceHandle: e.via?.[0] ?? "b", targetHandle: e.via?.[1] ?? "t" })),
   );
   const [controls, setControls] = useState<BoardControls>(() => initialControls(start, spec.levels[0]?.load ?? 1000));
-  const [selected, setSelected] = useState<string | null>(null);
+  // React Flow holds the selection (click, tap, Enter on a focused part), so the highlight,
+  // the Remove button and the Delete key always mean the same part or link.
+  const selected = nodes.find((n) => n.selected)?.id ?? null;
+  const selectNode = useCallback((id: string) => {
+    setNodes((ns) => ns.map((n) => (Boolean(n.selected) === (n.id === id) ? n : { ...n, selected: n.id === id })));
+    setEdges((es) => es.map((e) => (e.selected ? { ...e, selected: false } : e)));
+  }, [setNodes, setEdges]);
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const [paletteCollapsed, setPaletteCollapsed] = useState(false);
   // true: the tests panel is shown. false: closed to its tab. null: not chosen yet (a wide board shows it, a narrower one shows the tab).
@@ -461,7 +486,7 @@ function Editor({ spec, onReset, solutionMode = false, onRun, onRunDone, onSnaps
   }, [hover, edges]);
 
   const openSettings = useCallback((id: string) => {
-    setSelected(id);
+    selectNode(id);
     const opening = drawerId !== id;
     setDrawerId(opening ? id : null);
     // On a phone the cassette is a deck along the bottom: lift the part into the view above it.
@@ -470,7 +495,7 @@ function Editor({ spec, onReset, solutionMode = false, onRun, onRunDone, onSnaps
       const zoom = getZoom();
       setCenter(node.position.x + NODE_W / 2, node.position.y + NODE_H / 2 + 110 / zoom, { zoom, duration: 250 });
     }
-  }, [drawerId, nodes, getZoom, setCenter]);
+  }, [drawerId, nodes, getZoom, setCenter, selectNode]);
   function closeDrawer() {
     const id = drawerId;
     setDrawerId(null);
@@ -488,9 +513,10 @@ function Editor({ spec, onReset, solutionMode = false, onRun, onRunDone, onSnaps
   const shownEdges: Edge<FlowData>[] = edges.map((e) => {
     const live = reachable.has(e.source) && reachable.has(e.target);
     const target = shownResult.tiers.find((t) => t.id === e.target);
-    const state: FlowData["state"] = !live ? "dead" : target && target.utilisation >= 0.9 ? "hot" : "live";
+    const load = target ? loadState(target.utilisation).key : "ok";
+    const state: LinkState = !live ? "dead" : load === "over" || load === "hot" ? load : "live";
     const sourceKind = nodes.find((n) => n.id === e.source)?.data.kind ?? "app-server";
-    const color = state === "live" ? colorOf(sourceKind) : RED;
+    const color = state === "live" ? colorOf(sourceKind) : state === "hot" ? "var(--lab-hot)" : RED;
     const related = !hover || hover.edge === e.id || hover.node === e.source || hover.node === e.target;
     return {
       ...e,
@@ -515,15 +541,22 @@ function Editor({ spec, onReset, solutionMode = false, onRun, onRunDone, onSnaps
     const id = `${kind}-added-${n}`;
     const at = position ?? { x: 300 + Math.floor((n - 1) / 4) * 190, y: 20 + ((n - 1) % 4) * 130 };
     setNodes((ns) => [...ns, { id, type: "tier", position: at, width: NODE_W, height: NODE_H, data: { kind } }]);
+    selectNode(id);
     setControls((c) => ({ ...c, perNode: { ...c.perNode, [id]: defaultsFor(kind) } }));
-    setSelected(id);
   }
-  function removeNode(id: string) {
-    setNodes((ns) => ns.filter((n) => n.id !== id));
-    setEdges((es) => es.filter((e) => e.source !== id && e.target !== id));
-    setSelected(null);
-    setDrawerId(null);
-    setArmed((a) => { if (!a.has(id)) return a; const next = new Set(a); next.delete(id); return next; });
+  /** What else has to go when parts leave the board, whichever way they were removed. */
+  function forgetNodes(ids: string[]) {
+    if (drawerId && ids.includes(drawerId)) setDrawerId(null);
+    setArmed((a) => (ids.some((id) => a.has(id)) ? new Set([...a].filter((id) => !ids.includes(id))) : a));
+  }
+  /** Removes parts with their links, and single links. The buttons use it; the Delete key goes through React Flow. */
+  function remove(nodeIds: string[], edgeIds: string[], label: string) {
+    setNodes((ns) => ns.filter((n) => !nodeIds.includes(n.id)));
+    setEdges((es) => es.filter((e) => !edgeIds.includes(e.id) && !nodeIds.includes(e.source) && !nodeIds.includes(e.target)));
+    forgetNodes(nodeIds);
+    setRemoved(`${label} removed.`);
+    // The button that was pressed is gone now, so keep the keyboard on the board.
+    canvasRef.current?.focus({ preventScroll: true });
   }
   const setProp = (id: string, key: string, value: number | string) =>
     setControls((c) => ({ ...c, perNode: { ...c.perNode, [id]: { ...c.perNode[id], [key]: value } } }));
@@ -571,6 +604,21 @@ function Editor({ spec, onReset, solutionMode = false, onRun, onRunDone, onSnaps
     const o = orient(c.source, c.target);
     return o != null && !alreadyLinked(o.source, o.target) && !reaches(o.target, o.source);
   };
+  // What the Remove button would take away: the selected parts and links. A client only
+  // where the components list has one to put back.
+  const pickedNodes = nodes.filter((n) => n.selected && (n.data.kind !== "client" || spec.allowedComponents.includes("client")));
+  const pickedEdges = edges.filter((e) => e.selected);
+  const pickedCount = pickedNodes.length + pickedEdges.length;
+  const partName = (id: string) => { const kind = kindOf(id); return kind ? names.nameOf(kind) : id; };
+  const pickedLabel = pickedCount > 1
+    ? `${pickedCount} selected items`
+    : pickedNodes[0]
+      ? partName(pickedNodes[0].id)
+      : pickedEdges[0]
+        ? `Link: ${partName(pickedEdges[0].source)} to ${partName(pickedEdges[0].target)}`
+        : "";
+  /** Read out after a removal, for screen readers. */
+  const [removed, setRemoved] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flash = (message: string) => {
@@ -676,7 +724,7 @@ function Editor({ spec, onReset, solutionMode = false, onRun, onRunDone, onSnaps
   const anchor = drawerNode
     ? anchorStyle(
         `min(${Math.round((drawerNode.position.x + NODE_W) * viewport.zoom + viewport.x + 14)}px, calc(100% - 284px))`,
-        `max(8px, min(${Math.round(drawerNode.position.y * viewport.zoom + viewport.y)}px, calc(100% - 430px)))`,
+        `max(8px, min(${Math.round(drawerNode.position.y * viewport.zoom + viewport.y)}px, calc(100% - 480px)))`,
       )
     : undefined;
   const checkLabels = useMemo(() => Object.fromEntries(report.checks.map((c) => [c.id, c.label])), [report]);
@@ -834,7 +882,7 @@ function Editor({ spec, onReset, solutionMode = false, onRun, onRunDone, onSnaps
               <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-border bg-[color:var(--lab-module)] px-4 py-3">
                 <div>
                   <div className="lab-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[color:var(--lab-accent)]">Components</div>
-                  <p className="mt-1 text-[12px] text-muted-foreground">Add a part to the canvas. You can drag it or click once.</p>
+                  <p className="mt-1 text-[12px] text-muted-foreground"><span className="lab-mouse-only">Add a part to the canvas. You can drag it or click once.</span><span className="lab-touch-only">Tap a part to add it to the canvas.</span></p>
                 </div>
                 <button type="button" onClick={() => setComponentsOpen(false)} className="grid size-8 shrink-0 place-items-center rounded-[6px] border border-border text-lg text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Close components">×</button>
               </div>
@@ -892,7 +940,7 @@ function Editor({ spec, onReset, solutionMode = false, onRun, onRunDone, onSnaps
                 <section>
                   <h3 className="lab-mono text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">How to work</h3>
                   <ol className="mt-2 space-y-2">
-                    {["Open Components and add anything your design needs.", "Select a component to change its size, count, or zones. Drag between the dots to connect parts.", "Press Run tests. Fix the failed checks, then run again."].map((step, index) => (
+                    {["Open Components and add anything your design needs.", "Select a component to change its size, count, or zones. Drag between the dots to connect parts. To take a part or a link away, select it and press Remove.", "Press Run tests. Fix the failed checks, then run again."].map((step, index) => (
                       <li key={step} className="flex gap-3 rounded-[8px] border border-border bg-card p-3 text-[12px] leading-5 text-foreground">
                         <span className="lab-mono grid size-5 shrink-0 place-items-center rounded-full bg-[color:var(--lab-accent)] text-[9px] font-bold text-[color:var(--lab-on-accent)]">{index + 1}</span>
                         {step}
@@ -942,7 +990,7 @@ function Editor({ spec, onReset, solutionMode = false, onRun, onRunDone, onSnaps
                 <svg className="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="m15 18-6-6 6-6" /></svg>
               </button>
             </div>
-            <div className="mb-2 text-[10px] text-muted-foreground">Drag onto the board, or tap to add.</div>
+            <div className="mb-2 text-[10px] text-muted-foreground"><span className="lab-mouse-only">Drag onto the board, or click to add.</span><span className="lab-touch-only">Tap a part to add it.</span></div>
             <div className={`diagram-scroll-container custom-scrollbar flex gap-3 overflow-x-auto pb-1.5 @2xl:block @2xl:overflow-x-hidden @2xl:overflow-y-auto @2xl:pb-1 @2xl:pr-1.5 @6xl:min-h-0 @6xl:flex-1 @6xl:max-h-none ${isFullscreen ? "@2xl:max-h-[58vh]" : "@2xl:max-h-[540px]"}`}>
               {palette.map((grp) => (
                 <div key={grp.group} className="flex shrink-0 items-start gap-1.5 @2xl:mb-2.5 @2xl:block">
@@ -975,7 +1023,11 @@ function Editor({ spec, onReset, solutionMode = false, onRun, onRunDone, onSnaps
           {/* Canvas, with the settings drawer laid over its right edge (or bottom, on a phone). */}
           <div className={`flex min-w-0 flex-col overflow-hidden ${isFullscreen ? "h-full" : "@6xl:h-full"}`}>
             <div
-              className={`relative overflow-hidden bg-[color:var(--lab-canvas)] transition-all @6xl:h-auto @6xl:min-h-0 @6xl:flex-1 ${isFullscreen ? "h-full min-h-0" : "h-[520px] @2xl:h-[580px]"}`}
+              ref={canvasRef}
+              tabIndex={-1}
+              role="group"
+              aria-label="Board"
+              className={`relative overflow-hidden bg-[color:var(--lab-canvas)] outline-none transition-all @6xl:h-auto @6xl:min-h-0 @6xl:flex-1 ${isFullscreen ? "h-full min-h-0" : "h-[520px] @2xl:h-[580px]"}`}
               onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
               onDrop={onDrop}
             >
@@ -994,15 +1046,12 @@ function Editor({ spec, onReset, solutionMode = false, onRun, onRunDone, onSnaps
                 connectionRadius={40}
                 nodesDraggable={!locked}
                 nodesConnectable={!locked}
-                onNodeClick={(_, n) => setSelected(n.id)}
                 onNodeDoubleClick={(_, n) => { if (!locked) toggleDown(n.id); }}
                 onEdgeDoubleClick={(_, e) => { if (!locked) setEdges((es) => es.filter((x) => x.id !== e.id)); }}
-                onNodesDelete={(deleted) => {
-                  if (deleted.some((n) => n.id === selected)) setSelected(null);
-                  if (deleted.some((n) => n.id === drawerId)) setDrawerId(null);
-                }}
-                onPaneClick={() => { setSelected(null); setDrawerId(null); }}
+                onNodesDelete={(deleted) => forgetNodes(deleted.map((n) => n.id))}
+                onPaneClick={() => setDrawerId(null)}
                 edgeTypes={edgeTypes}
+                ariaLabelConfig={readOnly ? READ_ONLY_WORDS : CANVAS_WORDS}
                 onNodeMouseEnter={(_, n) => setHover({ node: n.id })}
                 onNodeMouseLeave={() => setHover(null)}
                 onEdgeMouseEnter={(_, e) => setHover({ edge: e.id })}
@@ -1015,6 +1064,21 @@ function Editor({ spec, onReset, solutionMode = false, onRun, onRunDone, onSnaps
                 <Background variant={BackgroundVariant.Cross} gap={18} size={6} color="var(--lab-grid)" className="!bg-transparent" />
                 <Controls showInteractive={false} position="bottom-left" />
               </ReactFlow>
+              <p className="sr-only" role="status">{removed}</p>
+              {!locked && pickedCount > 0 ? (
+                <div className="absolute left-2 top-2 z-10 flex max-w-[calc(100%-64px)] items-center gap-2 rounded-[8px] border-[1.5px] border-border bg-card py-1 pl-3 pr-1 shadow-[0_2px_0_0_var(--lab-edge-shadow)]" role="group" aria-label="Selected" data-testid="selection-bar">
+                  <span className="min-w-0 truncate text-[12px] font-medium" title={pickedLabel}>{pickedLabel}</span>
+                  <button
+                    type="button"
+                    onClick={() => remove(pickedNodes.map((n) => n.id), pickedEdges.map((e) => e.id), pickedLabel)}
+                    aria-label={`Remove ${pickedLabel}`}
+                    data-testid="remove-selected"
+                    className="lab-touch-target flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-[6px] border border-[color:var(--lab-down)] px-3 text-[12px] font-bold text-[color:var(--lab-down-ink)] hover:bg-[color:var(--lab-down)]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--lab-accent)]"
+                  >
+                    <Trash2 className="size-4" aria-hidden /> Remove
+                  </button>
+                </div>
+              ) : null}
               {running && view ? (
                 <div className="pointer-events-none absolute inset-0 z-20" aria-live="polite" data-testid="run-animation">
                   <div className="lab-scan absolute inset-0" aria-hidden />
@@ -1057,7 +1121,7 @@ function Editor({ spec, onReset, solutionMode = false, onRun, onRunDone, onSnaps
                   onChange={(key, value) => setProp(drawerNode.id, key, value)}
                   onToggleDown={() => toggleDown(drawerNode.id)}
                   armed={armed.has(drawerNode.id)}
-                  onRemove={() => removeNode(drawerNode.id)}
+                  onRemove={() => remove([drawerNode.id], [], names.nameOf(drawerNode.data.kind))}
                   onClose={closeDrawer}
                 />
               ) : null}
@@ -1065,12 +1129,12 @@ function Editor({ spec, onReset, solutionMode = false, onRun, onRunDone, onSnaps
             {!isFullscreen ? <div className="flex flex-wrap gap-x-4 gap-y-0.5 border-t border-border px-3 py-1.5 text-[11px] text-muted-foreground">
               {notice ? <span className="font-medium text-red-600 dark:text-red-400">{notice}</span> : null}
               {readOnly ? (
-                <span><span className="font-medium text-foreground">Read only</span> hover or tap a part, then its icon, to see why it is there</span>
+                <span><span className="font-medium text-foreground">Read only</span> <span className="lab-mouse-only">hover over a part, then click Why, to see why it is there</span><span className="lab-touch-only">tap Why on a part to see why it is there</span></span>
               ) : (
                 <>
-                  <span><span className="font-medium text-foreground">Settings</span> hover or tap a component, then its icon</span>
-                  <span><span className="font-medium text-foreground">Link</span> drag from any dot to another component</span>
-                  <span><span className="font-medium text-foreground">Remove</span> select it, press Delete</span>
+                  <span><span className="font-medium text-foreground">Settings</span> <span className="lab-mouse-only">hover over a part, then click Tune</span><span className="lab-touch-only">tap Tune on a part</span></span>
+                  <span><span className="font-medium text-foreground">Link</span> drag from a dot on one part to another part</span>
+                  <span><span className="font-medium text-foreground">Remove</span> <span className="lab-mouse-only">click a part or link, then press Delete or the Remove button</span><span className="lab-touch-only">tap a part or link, then tap Remove</span></span>
                   <span><span className="font-medium text-foreground">Break</span> Break it in a part's settings arms it; it fails when you press Run tests</span>
                 </>
               )}
@@ -1088,6 +1152,10 @@ function Editor({ spec, onReset, solutionMode = false, onRun, onRunDone, onSnaps
                   {FAMILY_LABEL[f]}
                 </span>
               ))}
+              <span className="inline-flex items-center gap-1">
+                <span aria-hidden className="inline-block h-[3px] w-4" style={{ backgroundColor: "var(--lab-hot)" }} />
+                nearly full
+              </span>
               <span className="inline-flex items-center gap-1">
                 <span aria-hidden className="inline-block h-[3px] w-4" style={{ backgroundColor: RED }} />
                 down, unlinked or overloaded
@@ -1208,7 +1276,7 @@ export function HldBoard({
     >
       {isFullscreen ? (
         <div className="sticky top-0 z-[60] -mx-2 -mt-2 mb-2 flex items-center justify-between gap-3 border-b border-white/10 bg-slate-950/95 px-3 py-2 backdrop-blur sm:-mx-4 sm:-mt-4 sm:mb-3 sm:px-4 md:-mx-5 md:-mt-5 md:px-5" data-testid="fullscreen-bar">
-          <p className="lab-mono m-0 flex min-w-0 items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-300" data-testid="esc-hint">
+          <p className="lab-mouse-only lab-mono m-0 flex min-w-0 items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-300" data-testid="esc-hint">
             <kbd className="rounded-[4px] border border-slate-500 border-b-2 bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-100">Esc</kbd>
             <span className="truncate">to exit full screen</span>
           </p>
@@ -1217,7 +1285,7 @@ export function HldBoard({
             onClick={exitFullscreen}
             data-testid="exit-fullscreen"
             title="Exit full screen (Esc)"
-            className="lab-mono flex min-h-9 shrink-0 items-center gap-2 rounded-[6px] border border-slate-400 bg-white/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
+            className="lab-touch-target lab-mono ml-auto flex min-h-9 shrink-0 items-center gap-2 rounded-[6px] border border-slate-400 bg-white/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
           >
             <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />

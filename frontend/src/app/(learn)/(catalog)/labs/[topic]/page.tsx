@@ -8,6 +8,7 @@ import { labTopicStyle } from "@/lib/lab-topics";
 import { visualLabGroups } from "@/lib/visual-labs";
 import { loadShellLabProgress, loadShellLabs } from "@/lib/shell-labs-server";
 import { shellLevelLabel, type PublicShellLab } from "@/lib/shell-labs";
+import { getSessionUser } from "@/server/auth/guards";
 import { AreaPage, StepList } from "@/components/areas/area-page";
 import { FilterChips, pickFilter } from "@/components/areas/filter-chips";
 import { LabCard, LabGrid, LabSection, LabTag, TopicBadge } from "@/components/areas/lab-card";
@@ -59,6 +60,7 @@ export default async function LabCollectionPage({ params, searchParams }: { para
   const { collection, group, shellLabs } = found;
   const topic = labTopicStyle(collection.id);
   const query = await searchParams;
+  const user = await getSessionUser();
 
   const progress = collection.kind === "shell" ? await loadShellLabProgress() : {};
   const inBrowser = shellLabs.filter((lab) => lab.browser).length;
@@ -73,7 +75,7 @@ export default async function LabCollectionPage({ params, searchParams }: { para
 
   return (
     <AreaPage>
-      <Link href="/labs" className="inline-flex min-h-11 items-center gap-1.5 text-base font-bold text-primary outline-none hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow">
+      <Link href="/labs" className="inline-flex min-h-11 items-center gap-1.5 text-base font-bold text-primary outline-none hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
         <ArrowLeft className="size-4" aria-hidden />
         All labs
       </Link>
@@ -98,6 +100,12 @@ export default async function LabCollectionPage({ params, searchParams }: { para
                 <span>Runs in your browser</span>
               </>
             ) : null}
+            {user ? null : (
+              <>
+                <span aria-hidden className="text-muted-foreground">·</span>
+                <span>{collection.kind === "shell" ? "Free account needed" : "No account needed"}</span>
+              </>
+            )}
             {finished > 0 ? (
               <>
                 <span aria-hidden className="text-muted-foreground">·</span>
@@ -138,7 +146,15 @@ export default async function LabCollectionPage({ params, searchParams }: { para
                         body={lab.summary}
                         href={`/labs/shell/${lab.slug}`}
                         topic={topic}
-                        tag={lab.browser ? <LabTag tone="good">In your browser</LabTag> : <LabTag>Desktop app</LabTag>}
+                        tag={
+                          lab.browser ? (
+                            <LabTag tone="good">In your browser</LabTag>
+                          ) : lab.hosted ? (
+                            <LabTag tone="good">Nothing to install</LabTag>
+                          ) : (
+                            <LabTag>Desktop app</LabTag>
+                          )
+                        }
                         facts={[...(lab.minutes > 0 ? [`${lab.minutes} min`] : []), ...(lab.steps.length > 0 ? [`${lab.steps.length} steps`] : [])]}
                         progress={{ done: stepsDone(lab, progress[lab.slug]), total: lab.steps.length }}
                       />
@@ -169,7 +185,7 @@ export default async function LabCollectionPage({ params, searchParams }: { para
 
       {group ? (
         <details className="group mt-12 border-t border-border pt-4">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center text-lg font-bold outline-none focus-visible:outline-3 focus-visible:outline-brand-yellow [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center text-lg font-bold outline-none focus-visible:outline-3 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
             How a visual lab works
           </summary>
           <div className="mt-4">

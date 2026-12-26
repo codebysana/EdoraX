@@ -53,7 +53,7 @@ export function CourseScoreCard({ courseSlug, initial }: { courseSlug: string; i
             setCurrent(initial);
             setEditing(true);
           }}
-          className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-brand-yellow sm:min-h-8"
+          className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-focus sm:min-h-8"
         >
           <Pencil className="size-4" aria-hidden /> Change
         </button>

@@ -346,7 +346,10 @@ model User {
   helpThreadsAsked      HelpThread[]   @relation("HelpThreadsAsked")
   courseScores          CourseScore[]
   chapterScores         ChapterScore[]
+  chapterScoreSnoozes   ChapterScoreSnooze[]
   helpMessagesAuthored  HelpMessage[]  @relation("HelpMessagesAuthored")
+  kudosReceived         Kudos[]        @relation("KudosReceived")
+  kudosSent             Kudos[]        @relation("KudosSent")
   headingNotes          HeadingNote[]
   highlights            ChapterHighlight[]
   moduleVersionFeedback ModuleVersionFeedback[]
@@ -386,6 +389,8 @@ model User {
   organizationsCreated          Organization[]        @relation("OrganizationCreator")
   organizationInvitesSent       OrganizationInvite[]  @relation("OrganizationInviteSender")
   instructorWithdrawals         InstructorWithdrawal[]
+  reviewDigestPreference        ReviewDigestPreference?
+  reviewDigestItems             ReviewDigestItemState[]
 }
 
 /// A learner's own AI provider key for AI interviews. Only the AES-256-GCM
@@ -566,10 +571,12 @@ model Course {
   couponUsages   CouponUsage[]
   instructorCoupons InstructorCoupon[]
   invites        Invite[]
+  kudos          Kudos[]
   helpThreads    HelpThread[]
   ratings        CourseRating[]
   scores         CourseScore[]
   chapterScores  ChapterScore[]
+  chapterScoreSnoozes ChapterScoreSnooze[]
   /// Cached aggregate of CourseRating, maintained on every write so catalog cards stay one query.
   ratingAverage  Float?
   ratingCount    Int          @default(0)
@@ -662,6 +669,24 @@ model ChapterScore {
   @@index([courseId, chapterId])
   @@index([chapterId])
   @@index([firstChapterId])
+}
+
+/// A learner pressed "Not now" on the quick score for a pair of chapters. The pair is not asked about
+/// again, and the next card comes two chapters later. A cap on snoozes in a row keeps scores coming.
+model ChapterScoreSnooze {
+  id        String   @id @default(cuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The second chapter of the pair, as for ChapterScore.
+  chapterId String
+  chapter   Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, chapterId])
+  @@index([userId, courseId, createdAt])
+  @@index([chapterId])
 }
 
 model CreditEntry {
@@ -805,6 +830,7 @@ model Chapter {
   releaseDraft CourseChapterDraft?
   scoresAnchored    ChapterScore[]    @relation("ChapterScoreAnchor")
   scoresAsFirst     ChapterScore[]    @relation("ChapterScoreFirst")
+  scoreSnoozes      ChapterScoreSnooze[]
 
   @@unique([courseId, slug])
   @@unique([courseId, contentKey])
@@ -917,6 +943,8 @@ model Enrollment {
   /// Set when the learner dismisses the post-completion rating prompt. Keeps
   /// the one-time ask from reappearing; the course page keeps a small link.
   ratingDismissedAt DateTime?
+  /// Set when the learner archives the course from My learning; preserves access, progress, XP, and certificates.
+  archivedAt        DateTime?
   variantSlug       String? // learner's variant in the course family; null = not picked yet
   variantChosenAt   DateTime?
   variantLockedAt   DateTime? // first chapter start fixes the learner's variant
@@ -1581,6 +1609,49 @@ model NotificationPreference {
   updatedAt   DateTime @updatedAt
 }
 
+enum ReviewDigestFrequency {
+  OFF
+  WEEKLY
+  THREE_PER_WEEK
+  DAILY
+}
+
+/// Learner preferences and cadence bookkeeping for note review emails.
+model ReviewDigestPreference {
+  userId           String                @id
+  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  frequency        ReviewDigestFrequency @default(WEEKLY)
+  itemsPerEmail    Int                   @default(5)
+  sendHourLocal    Int                   @default(8)
+  includeCode      Boolean               @default(false)
+  /// Local calendar day ("YYYY-MM-DD") most recently claimed or sent; prevents duplicate daily sends.
+  lastSentLocalDay String?               @db.VarChar(10)
+  lastSentAt       DateTime?
+  /// Set when automatically paused due to sustained inactivity so learners can explicitly resume.
+  pausedAt         DateTime?
+  updatedAt        DateTime              @updatedAt
+
+  @@index([frequency, pausedAt])
+}
+
+/// Per-item spaced-repetition scheduling and feedback state for Review Digest emails.
+model ReviewDigestItemState {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Stable item identity (e.g. "highlight:<id>", "note:<id>", "log:<chapterId>:<promptHash>", "open:<blockId>", "code:<blockId>").
+  itemKey     String    @db.VarChar(160)
+  reviewCount Int       @default(0)
+  lastSentAt  DateTime?
+  nextDueAt   DateTime?
+  discardedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userId, itemKey])
+  @@index([userId, discardedAt, nextDueAt])
+}
+
 enum EmailOutboxStatus {
   PENDING
   SENDING
@@ -1725,6 +1796,9 @@ enum HelpThreadKind {
   LESSON_REPORT
   /// The written comment of a learner's 1 to 10 course score (see CourseScore).
   COURSE_RATING
+  /// A conversation the instructor starts with a learner (a message, a reminder or kudos).
+  /// One per course and learner; later messages reuse it.
+  MESSAGE
 }
 
 // A mentor flags a thread as feedback for the team: a problem with the course or the platform.
@@ -1791,6 +1865,10 @@ model HelpMessage {
   // online (grey double tick), seen = they opened the conversation (blue double tick).
   deliveredAt DateTime?
   seenAt      DateTime?
+  /// Sent as kudos (a manual one or a milestone one); the chat shows it as kudos.
+  kudos       Boolean    @default(false)
+  /// Written by Edorax on the instructor's behalf (milestone kudos), not typed by them.
+  automated   Boolean    @default(false)
   attachments HelpAttachment[]
   createdAt DateTime   @default(now())
 
@@ -2498,4 +2576,40 @@ model VoiceSession {
   @@index([userId, mode, status])
   @@index([userId, chapterId])
   @@index([userId, blockId])
+}
+
+enum KudosSource {
+  AUTO
+  MANUAL
+}
+
+/// Praise for a learner: from their instructor (one click, optional note) or automatic on a real
+/// milestone (capstone passed, module or course finished, a streak). Automatic kudos carry a
+/// dedupeKey so each milestone gives kudos at most once per learner. Kudos for a course are also a
+/// message in the learner's conversation with the instructor, so the learner can reply.
+model Kudos {
+  id           String      @id @default(cuid())
+  recipientId  String
+  recipient    User        @relation("KudosReceived", fields: [recipientId], references: [id], onDelete: Cascade)
+  /// The instructor who gave it; null for automatic kudos with no course (a streak).
+  senderId     String?
+  sender       User?       @relation("KudosSent", fields: [senderId], references: [id], onDelete: SetNull)
+  courseId     String?
+  course       Course?     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  enrollmentId String?
+  source       KudosSource
+  /// capstone_passed, module_finished, course_finished, streak or manual.
+  milestone    String      @db.VarChar(40)
+  title        String
+  body         String      @db.Text
+  dedupeKey    String?     @unique
+  threadId     String?
+  messageId    String?
+  /// When the learner saw it on their dashboard (plays the celebration once).
+  seenAt       DateTime?
+  createdAt    DateTime    @default(now())
+
+  @@index([recipientId, createdAt])
+  @@index([courseId, createdAt])
+  @@index([enrollmentId])
 }

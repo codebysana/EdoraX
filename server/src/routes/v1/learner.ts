@@ -14,12 +14,15 @@ import {
   leaderboardQuery,
   profileBody,
   publicProfileBody,
+  reviewDigestUpdateBody,
   rewardsActiveBody,
   streakMilestoneParams,
   weeklyGoalBody,
   firstRunBody,
 } from "../../validations/learner.js";
 import { highlightIdParams, highlightUpdateBody } from "../../validations/chapters.js";
+import { ok } from "../../utils/responses.js";
+import { loadLearnerKudos, markLearnerKudosSeen } from "../../services/kudos/service.js";
 
 // Everything the signed-in learner sees about themselves.
 const router = Router();
@@ -28,6 +31,7 @@ router.use(authenticate, requireVerified);
 
 router.get("/workspace", learner.workspace);
 router.get("/dashboard", learner.dashboard);
+router.get("/org-training", learner.orgTraining);
 router.get("/habit", learner.habit);
 router.get("/progress", learner.progress);
 router.put("/weekly-goal", validateBody(weeklyGoalBody), learner.putWeeklyGoal);
@@ -35,6 +39,13 @@ router.put("/first-run", validateBody(firstRunBody), learner.putFirstRun);
 router.delete("/weekly-goal", learner.deleteWeeklyGoal);
 router.post("/streak-milestones/:milestone/acknowledge", validateParams(streakMilestoneParams), learner.acknowledgeStreakMilestone);
 router.get("/streak-popup", learner.streakPopup);
+// Kudos from instructors and for milestones, newest first, with how many are new.
+router.get("/kudos", async (req, res) => {
+  ok(res, await loadLearnerKudos(req.user!.id));
+});
+router.post("/kudos/seen", async (req, res) => {
+  ok(res, await markLearnerKudosSeen(req.user!.id));
+});
 router.post("/streak-popup/dismiss", learner.dismissStreakPopupHandler);
 router.get("/gamification", learner.gamification);
 router.patch("/gamification", validateBody(gamificationPreferencesBody), learner.patchGamification);
@@ -50,6 +61,18 @@ router.patch("/rewards/active", validateBody(rewardsActiveBody), learner.rewards
 router.get("/profile", learner.profile);
 router.get("/highlights", learner.highlights);
 router.get("/notebook", learner.notebook);
+router.get("/review-digest", learner.reviewDigestGet);
+router.put("/review-digest", validateBody(reviewDigestUpdateBody), learner.reviewDigestPut);
+router.post(
+  "/review-digest/send-now",
+  userRateLimit({
+    scope: "review-digest-send-now",
+    max: 3,
+    windowMs: 15 * 60_000,
+    message: "You just requested a review email preview. Try again in a few minutes.",
+  }),
+  learner.reviewDigestSendNow,
+);
 router.patch("/highlights/:highlightId", validate({ params: highlightIdParams, body: highlightUpdateBody }), chapters.patchHighlight);
 router.delete("/highlights/:highlightId", validateParams(highlightIdParams), chapters.deleteHighlight);
 router.get("/public-profile", learner.publicProfileGet);

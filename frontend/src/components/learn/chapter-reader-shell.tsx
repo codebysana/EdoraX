@@ -17,6 +17,7 @@ import { UserMenuDropdown } from "@/components/user-menu-dropdown";
 import { ReaderShellFade, ReaderShellSkeleton } from "@/components/learn/reader-shell-skeleton";
 import { FocusModeToggle, ReaderFocusDock } from "@/components/learn/reader-focus-dock";
 import { cn } from "@/lib/utils";
+import { READER_ARTICLE } from "@/components/learn/reader-article";
 import { useReaderLayout } from "@/lib/use-reader-layout";
 import type { Heading } from "@/shared/lib/mdx-headings";
 import type { ReaderHighlight } from "@/shared/api/reader";
@@ -24,6 +25,7 @@ import type { SyllabusModule } from "@/components/learn/course-syllabus";
 import type { ModuleVersionsItem } from "@/shared/api/module-versions";
 import { AskHelpDialog } from "@/components/help/ask-help-dialog";
 import { ReportIssueDialog } from "@/components/help/report-issue-dialog";
+import { VideoFeedbackProvider } from "@/components/help/video-feedback";
 import { EarlierAnswersButton, EarlierAnswersProvider } from "@/components/learn/earlier-answers";
 import { StudyClock } from "@/components/learn/study-time-chip";
 import { useStudySession } from "@/lib/use-study-session";
@@ -33,6 +35,7 @@ import type { HelpThreadView } from "@/shared/api/help";
 import { HeadingNotesProvider } from "@/components/learn/heading-note";
 import { ChapterAudio } from "@/components/learn/chapter-audio";
 import { CourseRatingPrompt } from "@/components/learn/course-rating-modal";
+import { CourseReviewAutoPrompt } from "@/components/learn/course-review-auto-prompt";
 import { ReaderRatingButton } from "@/components/learn/course-rating-link";
 import { AskChapterPanel } from "@/components/learn/ask-chapter-panel";
 import { AskChapterProvider } from "@/components/learn/ask-chapter-context";
@@ -86,6 +89,7 @@ export function ChapterReaderShell({
   isGateChapter = false,
   nextLocked,
   reflectionPending = false,
+  reflectionGaps,
   projectGoal = null,
   variant = null,
   recap,
@@ -122,6 +126,7 @@ export function ChapterReaderShell({
   isGateChapter?: boolean;
   nextLocked: boolean;
   reflectionPending?: boolean;
+  reflectionGaps?: { checklistItems: number; learningLogAnswers: number };
   projectGoal?: string | null;
   /** The learner's variant in a course family; the shell is already themed by it. */
   variant?: { productName: string; label: string } | null;
@@ -191,11 +196,18 @@ export function ChapterReaderShell({
       }, 0);
     };
     const unsubscribe = subscribeChapterProgressChanged(scheduleRefresh);
+    // A learner who ticks the last box, switches tabs and comes back should not be left looking at
+    // an old "complete your reflection" state, so reload the progress when the tab is shown again.
+    const onVisible = () => {
+      if (reflectionPending && document.visibilityState === "visible") scheduleRefresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       unsubscribe();
+      document.removeEventListener("visibilitychange", onVisible);
       if (pendingTimer !== null) window.clearTimeout(pendingTimer);
     };
-  }, [router]);
+  }, [router, reflectionPending]);
 
   const exitFocusMode = useCallback(async () => {
     skipFocusRestore.current = false;
@@ -359,7 +371,7 @@ export function ChapterReaderShell({
               <Link
                 href={`/courses/${courseSlug}`}
                 aria-label={`Back to ${courseTitle}`}
-                className="grid size-11 place-items-center rounded-md text-foreground outline-none transition-colors hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-brand-yellow"
+                className="grid size-11 place-items-center rounded-md text-foreground outline-none transition-colors hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-focus"
               >
                 <ArrowLeft className="size-5" aria-hidden />
               </Link>
@@ -467,6 +479,7 @@ export function ChapterReaderShell({
             >
               {/* ~70 characters per line at 18px: long chapters stay comfortable to read. */}
               <EarlierAnswersProvider chapterId={chapterId}>
+              <VideoFeedbackProvider courseId={courseId} chapterId={chapterId} chapterTitle={chapterTitle}>
               <div className="mx-auto max-w-[40rem]">
                 <header className={cn(heroVideo && readerMode !== "QUIZ" ? "mb-6" : "mb-10", readerMode === "QUIZ" && "sr-only")}>
                   <div className="flex items-center justify-between gap-3">
@@ -542,24 +555,7 @@ export function ChapterReaderShell({
                     <ChecklistProvider chapterId={chapterId} initialChecks={checklistState}>
                       <article
                         ref={articleRef}
-                        className={cn(
-                          "prose prose-neutral max-w-none",
-                          "prose-headings:scroll-mt-20 prose-headings:font-semibold prose-headings:tracking-tight prose-headings:text-foreground prose-headings:text-balance",
-                          "prose-h2:mt-14 prose-h2:mb-5 prose-h2:border-b prose-h2:border-border prose-h2:pb-2.5 prose-h2:text-[1.5rem] prose-h2:leading-snug prose-h2:first:mt-0",
-                          "prose-h3:mt-10 prose-h3:mb-3 prose-h3:text-[1.25rem] prose-h3:leading-snug",
-                          "prose-p:my-5 prose-p:text-[1.0625rem] prose-p:leading-[1.8] sm:prose-p:text-[1.125rem] sm:prose-p:leading-[1.75]",
-                          "prose-li:my-1.5 prose-li:text-[1.0625rem] prose-li:leading-[1.75] sm:prose-li:text-[1.125rem]",
-                          "prose-a:font-medium prose-a:underline-offset-4 prose-a:decoration-foreground/30 hover:prose-a:decoration-foreground",
-                          "prose-strong:font-semibold prose-strong:text-foreground",
-                          "prose-code:rounded prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:text-[0.85em] prose-code:font-normal prose-code:before:content-none prose-code:after:content-none",
-                          "prose-pre:max-w-none prose-pre:p-0 prose-pre:bg-transparent prose-pre:border-0",
-                          "prose-figure:my-6",
-                          "prose-blockquote:rounded-lg prose-blockquote:border-0 prose-blockquote:bg-secondary prose-blockquote:px-4 prose-blockquote:py-3 prose-blockquote:not-italic",
-                          "prose-hr:border-border",
-                          "prose-img:rounded-xl prose-img:border prose-img:border-border",
-                          "prose-figure:my-8 prose-figcaption:text-center prose-figcaption:text-sm prose-figcaption:text-muted-foreground",
-                          "prose-table:block prose-table:max-w-full prose-table:overflow-x-auto prose-th:whitespace-nowrap prose-td:align-top prose-td:text-sm"
-                        )}
+                        className={READER_ARTICLE}
                       >
                         <HeadingNotesProvider chapterId={chapterId} notes={headingNotes}>
                           <PredictRevealProvider gate={predictGate} revealed={predictRevealed}>
@@ -591,6 +587,7 @@ export function ChapterReaderShell({
                     nextHref={next ? `/courses/${courseSlug}/${next.slug}` : undefined}
                     nextTitle={next?.title}
                     reflectionPending={reflectionPending}
+                    reflectionGaps={reflectionGaps}
                     courseCompleted={modules.reduce((total, module) => total + module.completedCount, 0)}
                     courseTotal={modules.reduce((total, module) => total + module.chapters.length, 0)}
                     recap={recap}
@@ -627,6 +624,7 @@ export function ChapterReaderShell({
                   </div>
                 </div>
               </div>
+              </VideoFeedbackProvider>
               </EarlierAnswersProvider>
             </main>
 
@@ -641,10 +639,25 @@ export function ChapterReaderShell({
 
         {focusMode && <ReaderFocusDock onExitFocus={() => void exitFocusMode()} />}
         <AskAiFloating focusMode={focusMode} />
+        {/* Every lesson done: the review that completes the course opens at once. The optional
+            halfway rating pop-up steps aside so only one dialog shows. */}
+        <CourseReviewAutoPrompt
+          courseSlug={courseSlug}
+          courseTitle={courseTitle}
+          courseCompleted={modules.reduce((total, module) => total + module.completedCount, 0)}
+          courseTotal={modules.reduce((total, module) => total + module.chapters.length, 0)}
+        />
         <CourseRatingPrompt
           courseSlug={courseSlug}
           courseTitle={courseTitle}
-          shouldPrompt={promptCourseRating}
+          shouldPrompt={
+            promptCourseRating &&
+            !(
+              modules.reduce((total, module) => total + module.chapters.length, 0) > 0 &&
+              modules.reduce((total, module) => total + module.completedCount, 0) >=
+                modules.reduce((total, module) => total + module.chapters.length, 0)
+            )
+          }
         />
       </ReaderShellFade>
     </div>

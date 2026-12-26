@@ -4,14 +4,16 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, MonitorDown, SquareTerminal } from "lucide-react";
 import { SITE_SHARE_IMAGE } from "@/lib/site";
 import { AreaHero, AreaPage, AreaSection, StepList } from "@/components/areas/area-page";
-import { DesktopDownloadButtons, DesktopDownloadMenu } from "@/components/areas/desktop-download";
+import { DesktopDownloadButtons, DesktopDownloadMenu, DesktopRequirements } from "@/components/areas/desktop-download";
 import { Rich } from "@/components/shell-labs/rich";
 import { BrowserShellLab } from "@/components/shell-labs/browser-shell-lab";
-import { loadBrowserShellLab, loadDesktopDownloads, loadShellLab } from "@/lib/shell-labs-server";
+import { loadBrowserShellLab, loadCodespaceShellLab, loadDesktopDownloads, loadHostedShellLab, loadShellLab } from "@/lib/shell-labs-server";
+import { CodespaceShellLab } from "@/components/shell-labs/codespace-shell-lab";
 import { getSessionUser } from "@/server/auth/guards";
-import { shellLabMeta, shellTopicLabel } from "@/lib/shell-labs";
+import { CODESPACE_LAB_SLUGS, shellLabMeta, shellTopicLabel } from "@/lib/shell-labs";
 
 type Params = Promise<{ slug: string }>;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const lab = await loadShellLab((await params).slug);
@@ -25,25 +27,34 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export default async function ShellLabPage({ params }: { params: Params }) {
+export default async function ShellLabPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const lab = await loadShellLab((await params).slug);
   if (!lab) notFound();
   const [downloads, user] = await Promise.all([loadDesktopDownloads(), getSessionUser()]);
   const version = downloads.find((item) => item.version)?.version;
   // A lab that runs in the browser opens right here for a signed-in learner. Everyone else sees how to get in.
   const inBrowser = lab.browser && user ? await loadBrowserShellLab(lab.slug) : null;
+  // A lab the browser cannot run may run on the lab machines instead (Community Cloud), right here too.
+  const hosted = !lab.browser && lab.hosted && user ? await loadHostedShellLab(lab.slug) : null;
+  const opensHere = lab.browser || lab.hosted;
+  // A few labs can also run in the learner's own GitHub Codespace, chosen with ?runner=codespaces.
+  // Every signed-in learner sees the switch on a lab that can run in a Codespace. The lab machines stay the
+  // default; the Codespace is the choice for someone who would rather use their own GitHub account.
+  const codespaceCapable = Boolean(user) && CODESPACE_LAB_SLUGS.includes(lab.slug);
+  const wantsCodespace = codespaceCapable && (await searchParams).runner === "codespaces";
+  const inCodespace = wantsCodespace ? await loadCodespaceShellLab(lab.slug) : null;
 
   return (
     <AreaPage>
       <Link
         href={`/labs/${lab.topic}`}
-        className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-base font-bold text-primary outline-none hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+        className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-base font-bold text-primary outline-none hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <ArrowLeft className="size-4" aria-hidden />
         {shellTopicLabel(lab.topic)} labs
       </Link>
 
-      {lab.browser ? (
+      {opensHere ? (
         // A short header, so the steps and the terminal start high on the screen. The desktop app
         // is the second choice here, so it is one button with a menu, not a section of its own.
         <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
@@ -60,7 +71,55 @@ export default async function ShellLabPage({ params }: { params: Params }) {
         <AreaHero eyebrow={shellLabMeta(lab)} title={lab.title} mood="determined" intro={<Rich text={lab.scenario ?? lab.summary} />} />
       )}
 
-      {inBrowser && <BrowserShellLab lab={inBrowser.lab} initialDone={inBrowser.done} />}
+      {codespaceCapable && (
+        <nav aria-label="Where to run this lab" className="mt-4 flex flex-wrap items-center gap-2 text-base">
+          <span className="font-bold">Run it on:</span>
+          <Link
+            href={`/labs/shell/${lab.slug}`}
+            aria-current={inCodespace ? undefined : "page"}
+            className={`rounded-full border-2 px-4 py-1.5 font-bold ${inCodespace ? "border-border" : "border-primary bg-secondary text-primary"}`}
+          >
+            Edorax lab machines
+          </Link>
+          <Link
+            href={`/labs/shell/${lab.slug}?runner=codespaces`}
+            aria-current={inCodespace ? "page" : undefined}
+            className={`rounded-full border-2 px-4 py-1.5 font-bold ${inCodespace ? "border-primary bg-secondary text-primary" : "border-border"}`}
+          >
+            Your GitHub Codespace
+          </Link>
+        </nav>
+      )}
+
+      {inCodespace ? (
+        <CodespaceShellLab lab={inCodespace.lab} template={inCodespace.template} initialDone={inCodespace.done} />
+      ) : (
+        <>
+          {inBrowser && <BrowserShellLab lab={inBrowser.lab} initialDone={inBrowser.done} />}
+          {hosted && <BrowserShellLab lab={hosted.lab} initialDone={hosted.done} hosted />}
+        </>
+      )}
+
+      {!lab.browser && lab.hosted && !hosted && (
+        <section aria-labelledby="shell-lab-hosted" className="mt-8 border-2 border-primary bg-card p-6">
+          <div className="flex items-start gap-4">
+            <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-md bg-secondary text-primary">
+              <SquareTerminal className="size-6" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 id="shell-lab-hosted" className="text-xl tracking-[-0.02em]">
+                This lab runs on Edorax&apos;s lab machines
+              </h2>
+              <p className="mt-1 max-w-2xl text-base text-muted-foreground">
+                {user
+                  ? "Confirm your email address to start. You get real Linux machines and a terminal right here, with nothing to install."
+                  : "You need a free account to start. You get real Linux machines and a terminal right here, with nothing to install."}
+              </p>
+              <StartLab slug={lab.slug} signedIn={Boolean(user)} />
+            </div>
+          </div>
+        </section>
+      )}
 
       {lab.browser && !inBrowser && (
         <section aria-labelledby="shell-lab-browser" className="mt-8 border-2 border-primary bg-card p-6">
@@ -75,20 +134,15 @@ export default async function ShellLabPage({ params }: { params: Params }) {
               <p className="mt-1 max-w-2xl text-base text-muted-foreground">
                 {user
                   ? "Confirm your email address to start. The lab runs on a real Linux machine inside this tab, with nothing to install."
-                  : "Sign in to start. The lab runs on a real Linux machine inside this tab, with nothing to install."}
+                  : "You need a free account to start. The lab runs on a real Linux machine inside this tab, with nothing to install."}
               </p>
-              <Link
-                href={user ? "/verify-email" : `/login?redirectTo=${encodeURIComponent(`/labs/shell/${lab.slug}`)}`}
-                className="mt-4 inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-base font-bold text-primary-foreground outline-none hover:bg-primary/90 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
-              >
-                {user ? "Confirm your email" : "Sign in to start"}
-              </Link>
+              <StartLab slug={lab.slug} signedIn={Boolean(user)} />
             </div>
           </div>
         </section>
       )}
 
-      {!lab.browser && (
+      {!opensHere && (
       <section aria-labelledby="shell-lab-app" className="mt-8 border-2 border-primary bg-card p-6">
         <div className="flex items-start gap-4">
           <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-md bg-secondary text-primary">
@@ -103,9 +157,10 @@ export default async function ShellLabPage({ params }: { params: Params }) {
               Download the free Edorax desktop app, sign in with this account, and open <strong className="text-foreground">{lab.title}</strong> in the Labs
               tab. Your progress is saved on your account.
             </p>
+            <DesktopRequirements className="mt-4" />
             <DesktopDownloadButtons className="mt-4" options={downloads} />
             <p className="mt-3 text-sm text-muted-foreground">
-              {version ? `Version ${version}. ` : ""}You need Docker Desktop running. The installers are not signed yet, so Windows or macOS may show a warning the first time.{" "}
+              {version ? `Version ${version}. ` : ""}
               <Link href="/labs/shell#desktop" className="font-bold text-primary underline-offset-4 hover:underline">
                 How the app works
               </Link>
@@ -115,7 +170,7 @@ export default async function ShellLabPage({ params }: { params: Params }) {
       </section>
       )}
 
-      {!inBrowser && (
+      {!inBrowser && !hosted && (
       <AreaSection id="about" title="What you will do" intro={lab.summary}>
         {lab.steps.length > 0 ? (
           <StepList steps={lab.steps.map((step) => ({ title: step.goal, body: "A task with hints and a Check button." }))} />
@@ -125,5 +180,25 @@ export default async function ShellLabPage({ params }: { params: Params }) {
       </AreaSection>
       )}
     </AreaPage>
+  );
+}
+
+/** The way into a lab for a visitor: a new account first, and sign-in for people who have one. Both come back here. */
+function StartLab({ slug, signedIn }: { slug: string; signedIn: boolean }) {
+  const back = `?redirectTo=${encodeURIComponent(`/labs/shell/${slug}`)}`;
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+      <Link
+        href={signedIn ? "/verify-email" : `/signup${back}`}
+        className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-base font-bold text-primary-foreground outline-none hover:bg-primary/90 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      >
+        {signedIn ? "Confirm your email" : "Create a free account"}
+      </Link>
+      {signedIn ? null : (
+        <Link href={`/login${back}`} className="inline-flex min-h-11 items-center text-base font-bold text-primary underline underline-offset-4 outline-none focus-visible:outline-3 focus-visible:outline-focus">
+          I have an account
+        </Link>
+      )}
+    </div>
   );
 }

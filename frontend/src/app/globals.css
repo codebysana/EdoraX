@@ -15,6 +15,7 @@
   --font-heading: var(--font-unbounded);
   --color-brand-cobalt: var(--brand-cobalt);
   --color-brand-yellow: var(--brand-yellow);
+  --color-focus: var(--focus);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -59,6 +60,8 @@
   /* Edorax identity: Cobalt on Paper, Ink for text, Marker yellow as a rare accent. */
   --brand-cobalt: #2434e0;
   --brand-yellow: #ffc933;
+  /* The keyboard focus outline: at least 3 to 1 against the page in both themes. */
+  --focus: #0a0f2c;
   --background: #f6f7fb;
   --foreground: #0a0f2c;
   --card: #ffffff;
@@ -112,6 +115,7 @@
 .dark {
   /* Ink ground, Paper text, light cobalt for actions. Flat: no glow, no gradient. */
   --brand-cobalt: #7a8bff;
+  --focus: #ffc933;
   --background: #0a0f2c;
   --foreground: #f6f7fb;
   --card: #111836;
@@ -1134,6 +1138,13 @@ body:has([data-audiobook-bar]) {
     --tw-prose-th-borders: var(--border);
     --tw-prose-td-borders: var(--border);
   }
+  /* Inline code can hold a long command, path or address. Let it wrap so a phone page does not scroll sideways and quiz cards do not cut it off. Table cells keep it whole, because tables scroll on their own. */
+  .prose :not(pre) > code {
+    overflow-wrap: anywhere;
+  }
+  .prose :is(td, th) code {
+    overflow-wrap: normal;
+  }
   .dark .prose,
   .dark .prose.prose-neutral {
     @apply prose-invert;
@@ -1178,4 +1189,101 @@ body:has([data-audiobook-bar]) {
   font-family: var(--font-dm-sans), system-ui, sans-serif;
   font-size: 0.95rem;
   line-height: 1.4;
+}
+
+/* An ayah or hadith quoted in Arabic inside a lesson (mdx/arabic-quote.ts): a soft card,
+   centred, large enough for the harakat, with a font that supports them. When the
+   "Meaning:" line follows straight after, the card continues around it. */
+.prose blockquote.arabic-quote {
+  margin: 2rem 0 1.5rem;
+  padding: 1.5rem 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--brand-cobalt) 28%, transparent);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--brand-cobalt) 4%, var(--card));
+  color: var(--foreground);
+  text-align: center;
+  font-family: "Noto Naskh Arabic", "Amiri", "Scheherazade New", "Traditional Arabic", "Geeza Pro", "Segoe UI", serif;
+  font-size: 1.625rem;
+  line-height: 2.3;
+  font-style: normal;
+  font-weight: 400;
+  quotes: none;
+}
+@media (min-width: 640px) {
+  .prose blockquote.arabic-quote {
+    padding: 1.75rem 2rem;
+    font-size: 2rem;
+  }
+}
+.dark .prose.prose-neutral blockquote.arabic-quote:not(.not-prose) {
+  color: var(--foreground);
+  border-color: color-mix(in srgb, var(--brand-cobalt) 40%, transparent);
+  background: color-mix(in srgb, var(--brand-cobalt) 8%, var(--card));
+}
+.prose blockquote.arabic-quote p {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+.prose blockquote.arabic-quote p::before,
+.prose blockquote.arabic-quote p::after {
+  content: none;
+}
+.prose blockquote.arabic-quote:has(+ p.arabic-meaning) {
+  margin-bottom: 0;
+  padding-bottom: 0.75rem;
+  border-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.prose blockquote.arabic-quote + p.arabic-meaning {
+  margin-top: 0;
+  margin-bottom: 2rem;
+  padding: 0 1.25rem 1.5rem;
+  border: 1px solid color-mix(in srgb, var(--brand-cobalt) 28%, transparent);
+  border-top: 0;
+  border-radius: 0 0 1rem 1rem;
+  background: color-mix(in srgb, var(--brand-cobalt) 4%, var(--card));
+  text-align: center;
+}
+.dark .prose blockquote.arabic-quote + p.arabic-meaning {
+  border-color: color-mix(in srgb, var(--brand-cobalt) 40%, transparent);
+  background: color-mix(in srgb, var(--brand-cobalt) 8%, var(--card));
+}
+@media (min-width: 640px) {
+  .prose blockquote.arabic-quote + p.arabic-meaning {
+    padding: 0 2rem 1.75rem;
+  }
+}
+
+/* A short "Context:" note after the meaning line stays inside the same card,
+   smaller and quieter, so the ayah or hadith, its meaning and its context read
+   as one highlighted unit. */
+.prose blockquote.arabic-quote + p.arabic-meaning:has(+ p.arabic-context) {
+  margin-bottom: 0;
+  padding-bottom: 0.75rem;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.prose blockquote.arabic-quote + p.arabic-meaning + p.arabic-context {
+  margin-top: 0;
+  margin-bottom: 2rem;
+  padding: 0.75rem 1.25rem 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--brand-cobalt) 28%, transparent);
+  border-top: 1px dashed color-mix(in srgb, var(--brand-cobalt) 22%, transparent);
+  border-radius: 0 0 1rem 1rem;
+  background: color-mix(in srgb, var(--brand-cobalt) 4%, var(--card));
+  color: var(--muted-foreground);
+  font-size: 0.95rem;
+  line-height: 1.7;
+  text-align: start;
+}
+.dark .prose blockquote.arabic-quote + p.arabic-meaning + p.arabic-context {
+  border-color: color-mix(in srgb, var(--brand-cobalt) 40%, transparent);
+  background: color-mix(in srgb, var(--brand-cobalt) 8%, var(--card));
+}
+@media (min-width: 640px) {
+  .prose blockquote.arabic-quote + p.arabic-meaning + p.arabic-context {
+    padding: 0.875rem 2rem 1.5rem;
+  }
 }

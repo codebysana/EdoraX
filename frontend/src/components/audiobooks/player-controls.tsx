@@ -4,7 +4,7 @@ import { Pause, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PlayerStatus } from "./audiobook-player";
 
-export const focusRing = "outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow";
+export const focusRing = "outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** The round arrow with the number of seconds inside, as on the skip buttons of audio apps. */
 export function SkipIcon({ seconds, direction, className }: { seconds: number; direction: "back" | "forward"; className?: string }) {

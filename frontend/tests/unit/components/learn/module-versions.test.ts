@@ -78,7 +78,7 @@ describe("ModuleVersionSwitch", () => {
       'aria-label="Version of Make the computer hold your list: Rewritten: shorter and plainer. Change version"'
     );
     expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain("focus-visible:outline-brand-yellow");
+    expect(html).toContain("focus-visible:outline-[color:var(--focus,var(--brand-yellow))]");
   });
 });
 

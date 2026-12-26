@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
+  // No saved refund policy: the built-in fees apply.
+  appSetting: { findUnique: vi.fn() },
   user: { findUnique: vi.fn(), findMany: vi.fn(), count: vi.fn(), update: vi.fn() },
   course: { findUnique: vi.fn(), update: vi.fn() },
   enrollment: { findUnique: vi.fn(), delete: vi.fn(), update: vi.fn(), create: vi.fn() },
@@ -369,5 +371,19 @@ describe("confirmed-enrollment filtering in user list and detail", () => {
     expect(refund.manual).toBeNull();
     expect(refund.free).toBeNull();
     expect(refund.tiny).toBeNull();
+  });
+
+  it("shows the full price on the refund button when the saved policy keeps no fees", async () => {
+    db.appSetting.findUnique.mockResolvedValueOnce({ value: JSON.stringify({ fixedFeeCents: 0, internationalFeeBps: 0, polarFeeBps: 0, edoraxFeeBps: 0 }) });
+    const payment = { provider: "polar", providerRef: "ord_1", status: "SUCCEEDED", amountCents: 1000, currency: "USD" };
+    db.user.findUnique.mockResolvedValue({
+      id: "user-1",
+      role: "MENTEE",
+      createdAt: new Date("2026-11-01T00:00:00Z"),
+      _count: { enrollments: 1, coursesOwned: 0, sessions: 0 },
+      enrollments: [{ id: "polar", courseId: "course-1", lifecycle: "ACTIVE", percentComplete: 0, lastActiveAt: null, course: { title: "Course", slug: "course" }, payment }],
+      coursesOwned: [],
+    });
+    expect((await getUserDetail("user-1")).enrollments[0]!.refund).toMatchObject({ paidCents: 1000, refundCents: 1000 });
   });
 });

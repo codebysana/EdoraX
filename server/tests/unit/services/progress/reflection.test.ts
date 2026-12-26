@@ -16,24 +16,85 @@ describe("extractReflectionRequirements", () => {
 `;
     const requirements = extractReflectionRequirements(source);
     expect(requirements.checklistIds).toHaveLength(2);
+expect(requirements.checklistDefaults).toEqual({
+  "explain-the-request-path-0": false,
+  "name-the-collection-1": false,
+});
     expect(requirements.questionIds).toHaveLength(1);
   });
 
   it("reads authored checklist and learning-log props", () => {
     const source = `
-<Checklist items={[{"id":"box-1","label":"Done"}]} />
+<Checklist isGate={true} items={[{"id":"box-1","label":"Done"}]} />
 
 <LearningLog questions={[{"id":"q-1","title":"Why?"}]} />
 `;
     expect(extractReflectionRequirements(source)).toEqual({
       checklistIds: ["box-1"],
+      checklistDefaults: { "box-1": false },
       questionIds: ["q-1"],
     });
+  });
+
+  it("keeps authored checked checklist defaults", () => {
+    expect(extractReflectionRequirements(`
+## Gate checklist
+
+- [x] Already done
+`)).toEqual({
+      checklistIds: ["already-done-0"],
+      checklistDefaults: { "already-done-0": true },
+      questionIds: [],
+    });
+  });
+
+  it("does not gate on task lists outside a gate heading", () => {
+    const requirements = extractReflectionRequirements(`
+## A gentle checklist
+
+- [ ] Required reflection item
+
+## What your mentor looks for
+
+- [ ] Ordinary lesson activity
+`);
+    expect(requirements.checklistIds).toEqual(["required-reflection-item-0"]);
+  });
+
+  it("does not treat an unmarked authored checklist as a gate", () => {
+    expect(extractReflectionRequirements(`
+<Checklist items={[{"id":"practice","label":"Practice item"}]} />
+<LearningLog questions={[{"id":"q-1","title":"Why?"}]} />
+`)).toEqual({
+      checklistIds: [],
+      checklistDefaults: {},
+      questionIds: ["q-1"],
+    });
+  });
+
+  it("generates matching checklist ids when escaped inline components are restored", () => {
+    const source = `
+## Gate checklist
+
+- [ ] I can explain &lt;GlossaryTerm term="tawakkul" definition="Trust." /> as trusting Allah with my heart
+`;
+    const withoutTerm = `
+## Gate checklist
+
+- [ ] I can explain as trusting Allah with my heart
+`;
+    expect(extractReflectionRequirements(source).checklistIds).toEqual(
+      extractReflectionRequirements(withoutTerm).checklistIds
+    );
   });
 });
 
 describe("reflectionSatisfied", () => {
-  const requirements = { checklistIds: ["box-1"], questionIds: ["q-1"] };
+  const requirements = {
+    checklistIds: ["box-1"],
+    checklistDefaults: { "box-1": false },
+    questionIds: ["q-1"],
+  };
 
   it("requires every checklist item and a non-empty answer", () => {
     const empty = parseLearningLog(null);
@@ -43,6 +104,21 @@ describe("reflectionSatisfied", () => {
       answers: { "q-1": { text: "Because the route is locked.", updatedAt: "2026-01-01T00:00:00.000Z" } },
       checklist: { "box-1": { checked: true, updatedAt: "2026-01-01T00:00:00.000Z" } },
     }))).toBe(true);
+  });
+
+  it("uses the authored checked state unless the learner explicitly unchecks it", () => {
+    const authoredChecked = {
+      checklistIds: ["box-1"],
+      checklistDefaults: { "box-1": true },
+      questionIds: ["q-1"],
+    };
+    const answers = { "q-1": { text: "Done.", updatedAt: "2026-01-01T00:00:00.000Z" } };
+    expect(reflectionSatisfied(authoredChecked, parseLearningLog({ version: 1, answers }))).toBe(true);
+    expect(reflectionSatisfied(authoredChecked, parseLearningLog({
+      version: 1,
+      answers,
+      checklist: { "box-1": { checked: false, updatedAt: "2026-01-01T00:00:00.000Z" } },
+    }))).toBe(false);
   });
 });
 

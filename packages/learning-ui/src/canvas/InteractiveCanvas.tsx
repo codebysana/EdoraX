@@ -4,6 +4,7 @@ import { FactorCanvas } from "./renderers/factor/FactorCanvas";
 import { SequenceCanvas } from "./renderers/sequence/SequenceCanvas";
 import { PortableSliderCanvas, SliderCanvas } from "./renderers/slider/SliderCanvas";
 import { StateMachineCanvas } from "./renderers/state-machine/StateMachineCanvas";
+import { TableStepsCanvas } from "./renderers/table-steps/TableStepsCanvas";
 import { SceneCanvas } from "./renderers/scene/SceneCanvas";
 import { Diagram } from "../diagram/Diagram";
 import { NetStepCanvas } from "./net-step/NetStepCanvas";
@@ -35,6 +36,10 @@ import { SelfCheckCards } from "./primitives/self-check-cards";
 import { checkSelfCheckCards, selfCheckCardsDataSchema } from "./models/self-check-cards";
 import { Architecture } from "./primitives/architecture";
 import { checkArchitecture, architectureDataSchema } from "./models/architecture";
+import { Plot } from "./primitives/plot";
+import { checkPlot, plotDataSchema } from "./models/plot";
+import { Grid } from "./primitives/grid";
+import { checkGrid, gridDataSchema } from "./models/grid";
 import {
   MAX_PORTABLE_VERSION,
   addrDataSchema,
@@ -317,6 +322,20 @@ function PortableCanvas({ renderer, data }: { renderer: unknown; data: unknown }
       if (problems.length) return reject(problems);
       return <Architecture {...parsed.value} />;
     }
+    case "plot": {
+      const parsed = parsePortable(plotDataSchema, data);
+      if (!parsed.ok) return reject(parsed.problems);
+      const problems = checkPlot(parsed.value);
+      if (problems.length) return reject(problems);
+      return <Plot {...parsed.value} />;
+    }
+    case "grid": {
+      const parsed = parsePortable(gridDataSchema, data);
+      if (!parsed.ok) return reject(parsed.problems);
+      const problems = checkGrid(parsed.value);
+      if (problems.length) return reject(problems);
+      return <Grid {...parsed.value} />;
+    }
     default:
       return reject([`unknown renderer "${String(renderer)}"`]);
   }
@@ -330,6 +349,8 @@ export function CanvasForSpec({ spec }: { spec: CanvasSpec }) {
       return <StateMachineCanvas spec={spec} />;
     case "factor":
       return <FactorCanvas spec={spec} />;
+    case "table-steps":
+      return <TableStepsCanvas spec={spec} />;
     case "scene":
       return <SceneCanvas spec={spec} />;
     case "diagram":

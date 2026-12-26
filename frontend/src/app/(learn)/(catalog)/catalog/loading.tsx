@@ -1,5 +1,5 @@
-import { PageSkeleton } from "@/components/workspace/page-skeleton";
+import { CatalogPlaceholder } from "@/components/site/page-placeholders";
 
 export default function Loading() {
-  return <PageSkeleton variant="cards" label="Loading catalog" />;
+  return <CatalogPlaceholder />;
 }

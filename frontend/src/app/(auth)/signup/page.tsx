@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { NOINDEX } from "@/lib/seo";
 import Link from "next/link";
 import { AuthCard, AuthPageShell } from "@/components/auth/auth-page-shell";
+import { AuthCourse } from "@/components/auth/auth-course";
 import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { loadAuthProviders } from "@/lib/auth-providers-server";
 import { SignupForm } from "@/components/auth/signup-form";
@@ -22,13 +23,14 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   }
   const providers = await loadAuthProviders();
   return (
-    <AuthPageShell>
+    <AuthPageShell visitor="new">
       <AuthCard
         title="Create your account"
         description="We email you a link to confirm. Then you can start."
         mood="happy"
         line="Glad you are here."
       >
+        <AuthCourse redirectTo={redirectTo} action="signup" />
         {providers.google ? <GoogleSignIn redirectTo={redirectTo} /> : null}
         <SignupForm redirectTo={redirectTo} />
         <p className="mt-6 text-center text-base text-muted-foreground">

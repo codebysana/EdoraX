@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { Lab } from "@buildment/learning-ui/labs/Lab";
 import { SITE_SHARE_IMAGE } from "@/lib/site";
 import { fitDescription } from "@/lib/seo";
 import { isLabSlug } from "@/shared/lab/slugs";
 import { visualLabSummary } from "@/lib/visual-labs";
+import { LabPageFrame } from "./lab-page-frame";
 
 type Params = Promise<{ slug: string }>;
 
@@ -30,18 +29,11 @@ export default async function VisualLabPage({ params }: { params: Params }) {
   const { slug } = await params;
   if (!isLabSlug(slug)) notFound();
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
-      <Link
-        href="/labs/visual"
-        className="inline-flex min-h-11 items-center gap-2 text-base font-bold text-primary outline-none underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        All visual labs
-      </Link>
+    <LabPageFrame>
       {/* data-nosnippet: the board's labels and readouts; the meta description says what the lab is. */}
       <div data-nosnippet="">
-        <Lab key={slug} slug={slug} />
+        <Lab key={slug} slug={slug} pageTitle />
       </div>
-    </div>
+    </LabPageFrame>
   );
 }

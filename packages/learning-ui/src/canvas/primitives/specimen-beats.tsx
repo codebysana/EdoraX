@@ -218,7 +218,7 @@ export function SpecimenSpot({ title, limits, screen, targets, fine, hint, start
   const controls = (
     <>
       {done && after ? (
-        <BeatChoice label="Which version" options={[{ id: "before", label: "Problems" }, { id: "after", label: after.label }] as const} value={showAfter ? "after" : "before"} onChange={(v) => setShowAfter(v === "after")} />
+        <BeatChoice label="Which version" options={[{ id: "before", label: "Problems" }, { id: "after", label: after.label }] as const} value={showAfter ? "after" : "before"} onChange={(v) => { setShowAfter(v === "after"); setMessage(hint); }} />
       ) : null}
       <BeatActionButton
         onClick={() => {
@@ -257,7 +257,8 @@ export function SpecimenSpot({ title, limits, screen, targets, fine, hint, start
                     }
                   }}
                 >
-                  <rect x={sx + r.x - 3} y={BANNER_SPACE + r.y - 3} width={r.w + 6} height={r.h + 6} rx={8} fill="transparent" className={isFound ? TONES.bad.stroke : "stroke-transparent"} strokeWidth={2} />
+                  {/* At least 28 units tall, so a short line of text is still easy to tap. */}
+                  <rect x={sx + r.x - 3} y={BANNER_SPACE + r.y - Math.max(3, (28 - r.h) / 2)} width={r.w + 6} height={Math.max(r.h + 6, 28)} rx={8} fill="transparent" className={isFound ? TONES.bad.stroke : "stroke-transparent"} strokeWidth={2} />
                   {isFound ? (
                     <g>
                       <circle cx={sx + r.x + r.w} cy={BANNER_SPACE + r.y} r={10} className={TONES.bad.solidFill} />

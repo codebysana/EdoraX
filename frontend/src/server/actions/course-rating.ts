@@ -11,6 +11,8 @@ export type CourseRatingView = {
   /** Tapped reasons, keys from COURSE_REVIEW_TAGS. */
   tags?: string[];
   updatedAt: string;
+  /** True when this save was the last thing missing and the course is now completed. */
+  courseCompleted?: boolean;
 };
 
 export async function saveCourseRatingAction(raw: {

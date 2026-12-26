@@ -39,7 +39,7 @@ export function CareerTracks({ tracks }: { tracks: TrackView[] }) {
       <div className={s.wrap}>
         <span className={s.eyebrow}>
           <Star size={14} aria-hidden="true" />
-          Career tracks
+          Career paths
         </span>
         <h2 className={s.title}>
           What do you want to <span className={s.mark}>become?</span>
@@ -95,13 +95,13 @@ export function CareerTracks({ tracks }: { tracks: TrackView[] }) {
                   <div className={s.stat}>
                     <Wallet size={16} className={s.statIcon} aria-hidden="true" />
                     <span className={s.statValue}>{track.totalLabel}</span>
-                    <span className={s.statLabel}>Total Cost</span>
+                    <span className={s.statLabel}>Total</span>
                   </div>
                 ) : null}
               </div>
             </div>
 
-            <h4 className={s.roadTitle}>Your Learning Roadmap</h4>
+            <h4 className={s.roadTitle}>Your learning path</h4>
 
             <ol className={s.road}>
               {track.courses.map((c, i) => (
@@ -139,7 +139,9 @@ export function CareerTracks({ tracks }: { tracks: TrackView[] }) {
             <div className={s.cta}>
               <span className={s.ctaText}>
                 <strong>Ready to start your journey?</strong>
-                <span>Begin with {first.title}.</span>
+                <span>
+                  Begin with {first.title}.
+                </span>
               </span>
               <Link href={`/catalog/${first.slug}`} className={s.startBtn}>
                 Start Learning <ArrowRight size={16} aria-hidden="true" />

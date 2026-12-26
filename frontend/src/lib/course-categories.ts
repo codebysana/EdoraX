@@ -14,16 +14,16 @@ export const COURSE_CATEGORY_INFO: Array<{
     description: "Build and ship real software projects.",
   },
   {
-    value: "SOFT_SKILLS",
-    param: "soft-skills",
-    label: "Soft skills",
-    description: "Decide, communicate and work well with people.",
-  },
-  {
     value: "CLOUD_DEVOPS",
     param: "cloud-devops",
     label: "Cloud and DevOps",
     description: "Containers, cloud services and the systems that keep software running.",
+  },
+  {
+    value: "SOFT_SKILLS",
+    param: "soft-skills",
+    label: "Soft skills",
+    description: "Decide, communicate and work well with people.",
   },
 ];
 

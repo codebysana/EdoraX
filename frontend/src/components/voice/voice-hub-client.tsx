@@ -433,7 +433,7 @@ function TopicCarousel({
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           className={cn(
-            "grid touch-pan-y overflow-hidden py-1 outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow",
+            "grid touch-pan-y overflow-hidden py-1 outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
             dragging ? "cursor-grabbing select-none" : "cursor-grab"
           )}
         >
@@ -561,7 +561,7 @@ function TopicListDialog({
               onChange={(event) => onCustomTopicChange(event.target.value)}
               placeholder={CUSTOM_PLACEHOLDER[mode]}
               maxLength={140}
-              className="min-h-10 w-full flex-1 border border-border bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-brand-yellow"
+              className="min-h-10 w-full flex-1 border border-border bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-focus"
             />
             <button
               type="submit"
@@ -582,7 +582,7 @@ function TopicListDialog({
                     onClick={() => onPick(position)}
                     aria-pressed={selected}
                     className={cn(
-                      "flex w-full overflow-hidden border text-left transition-colors outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow",
+                      "flex w-full overflow-hidden border text-left transition-colors outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
                       selected ? "border-primary ring-1 ring-primary" : "border-border hover:border-foreground"
                     )}
                   >
@@ -654,7 +654,7 @@ export function VoiceHubClient({
                 <button
                   type="button"
                   onClick={() => chooseMode(m)}
-                  className="group flex w-full items-center gap-4 p-4 text-left outline-none transition-colors hover:bg-muted focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-brand-yellow"
+                  className="group flex w-full items-center gap-4 p-4 text-left outline-none transition-colors hover:bg-muted focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-focus"
                 >
                   <span className={cn("flex size-12 shrink-0 items-center justify-center", tile.bg, tile.fg)}>
                     <Icon className="size-6" aria-hidden />
@@ -718,7 +718,7 @@ export function VoiceHubClient({
           onChange={(e) => setCustomTopic(e.target.value)}
           placeholder={CUSTOM_PLACEHOLDER[mode]}
           maxLength={140}
-          className="min-h-11 w-full border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-brand-yellow"
+          className="min-h-11 w-full border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-focus"
         />
         <p className="text-xs text-muted-foreground">Type anything. It is used for this call.</p>
       </div>
@@ -765,6 +765,7 @@ export function VoiceHubClient({
             mode={mode}
             variant="split"
             startStyle="button"
+            returnTo={`/voice?mode=${mode}${onCustomSlide ? "" : `&topic=${encodeURIComponent(presets[topicIndex]?.id ?? "")}`}`}
             title={effectiveTitle}
             topic={effectiveTopic}
             opening={effectiveOpening}

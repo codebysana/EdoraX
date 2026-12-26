@@ -90,18 +90,20 @@ function Sheet({ mode }: { mode: NameMode }) {
           ))}
         </Specimen>
 
-        <Specimen title="A part in every state" note="Left to right, top to bottom: at rest, selected (the Tune key shows), getting busy, nearly full, down, one machine down and the others cover, not connected, grows by itself." wide>
+        <Specimen title="A part in every state" note="Left to right, top to bottom: at rest, selected (the Tune key shows), getting busy, nearly full, overloaded, down, one machine down and the others cover, one machine down and the others overloaded, not connected, grows by itself." wide>
           <Node kind="app-server" mode={mode} />
           <Node kind="app-server" mode={mode} selected />
           <Node kind="app-server" mode={mode} load={0.78} />
           <Node kind="app-server" mode={mode} load={0.96} />
+          <Node kind="app-server" mode={mode} load={1.88} />
           <Node kind="app-server" mode={mode} down />
           <Node kind="app-server" mode={mode} units={2} load={0.63} lost />
+          <Node kind="app-server" mode={mode} units={2} load={1.25} lost />
           <Node kind="app-server" mode={mode} linked={false} load={null} />
           <Node kind="queue" mode={mode} managed />
         </Specimen>
 
-        <Specimen title="Tune key and Why key" note="On the board the key appears when you hover or focus a part. Here it is held open. The Why key is the same key in the reference solution." wide>
+        <Specimen title="Tune key and Why key" note="On the board the key appears when you hover, focus or select a part, and is always there on touch. Here it is held open. The Why key is the same key in the reference solution." wide>
           <Node kind="cache" mode={mode} selected onTune={noop} tuneFor="x" open subtitle={mode === "aws" ? "cache.r6g.large x1" : "memory-small x1"} load={0.1} units={1} />
           <Node kind="cache" mode={mode} selected onTune={noop} tuneFor="y" readOnly subtitle={mode === "aws" ? "cache.r6g.large x1" : "memory-small x1"} load={0.1} units={1} />
         </Specimen>
@@ -125,6 +127,7 @@ function Sheet({ mode }: { mode: NameMode }) {
             { label: "1 machine, 30%", units: 1, load: 0.3 },
             { label: "1 machine, 75%", units: 1, load: 0.75 },
             { label: "1 machine, 96%", units: 1, load: 0.96 },
+            { label: "1 machine, 125%", units: 1, load: 1.25 },
             { label: "3 machines, 42%", units: 3, load: 0.42 },
             { label: "3 machines, 90%", units: 3, load: 0.9 },
             { label: "2 machines + 1 down", units: 2, load: 0.63, lost: true },
@@ -143,15 +146,16 @@ function Sheet({ mode }: { mode: NameMode }) {
           <WireTag color={familyColor("compute")} flow={6} parts={[{ label: "click writes, 500 per trip", rate: 6 }]} />
         </Specimen>
 
-        <Specimen title="A link, drawn as a cable" note="A wide casing, a core trace in the colour of the part it leaves, and small packets. A busy link uses a double-dash pattern and a dead link uses dots, so the state never depends on colour alone." wide>
+        <Specimen title="A link, drawn as a cable" note="A wide casing, a core trace in the colour of the part it leaves, and small packets. A link to a nearly full part uses a double-dash pattern, one to an overloaded part is thicker, and a dead link uses dots, so the state never depends on colour alone." wide>
           {([
             { label: "Healthy", dash: "8 5", color: familyColor("compute") },
-            { label: "Busy", dash: "10 3 2 3", color: "var(--lab-hot)" },
+            { label: "Nearly full", dash: "10 3 2 3", color: "var(--lab-hot)" },
+            { label: "Overloaded", dash: "10 3", color: "var(--lab-down)" },
             { label: "Dead", dash: "2 5", color: "var(--lab-down)" },
           ]).map((l) => (
             <svg key={l.label} width="220" height="44" viewBox="0 0 220 44" role="img" aria-label={`${l.label} link`}>
               <path d="M8 22 H212" stroke="var(--lab-grid)" strokeWidth="6" opacity="0.35" strokeLinecap="square" />
-              <path d="M8 22 H212" stroke={l.color} strokeWidth="2" strokeDasharray={l.dash} fill="none" />
+              <path d="M8 22 H212" stroke={l.color} strokeWidth={l.label === "Overloaded" ? 4 : l.label === "Nearly full" ? 3 : 2} strokeDasharray={l.dash} fill="none" />
               {l.label !== "Dead" ? [50, 110, 170].map((x) => <rect key={x} x={x} y="20.75" width="6" height="2.5" rx="1" fill={l.color} />) : null}
               <text x="8" y="12" fontSize="10" fill="var(--lab-ink2)">{l.label}</text>
             </svg>

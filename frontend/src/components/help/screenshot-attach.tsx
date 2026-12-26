@@ -239,7 +239,7 @@ export function ScreenshotThumbs({ screenshots, className }: { screenshots: Scre
                 type="button"
                 onClick={() => screenshots.remove(shot.key)}
                 aria-label={`Remove screenshot ${index + 1}`}
-                className="absolute right-0.5 top-0.5 grid size-6 place-items-center rounded-full bg-foreground/75 text-background outline-none hover:bg-foreground focus-visible:outline-2 focus-visible:outline-brand-yellow"
+                className="absolute right-0.5 top-0.5 grid size-6 place-items-center rounded-full bg-foreground/75 text-background outline-none hover:bg-foreground focus-visible:outline-2 focus-visible:outline-focus"
               >
                 <X className="size-3.5" aria-hidden />
               </button>
@@ -274,7 +274,7 @@ export function ScreenshotTray({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={full}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 text-sm font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow disabled:opacity-50"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 text-sm font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
         >
           <ImagePlus className="size-4" aria-hidden />
           Add screenshot
@@ -325,7 +325,7 @@ export function ScreenshotTray({
                 type="button"
                 onClick={() => screenshots.remove(shot.key)}
                 aria-label={`Remove screenshot ${index + 1}`}
-                className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-foreground/75 text-background outline-none hover:bg-foreground focus-visible:outline-2 focus-visible:outline-brand-yellow"
+                className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-foreground/75 text-background outline-none hover:bg-foreground focus-visible:outline-2 focus-visible:outline-focus"
               >
                 <X className="size-4" aria-hidden />
               </button>

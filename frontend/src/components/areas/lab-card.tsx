@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 // card is small: the topic's icon, a title, two lines of text and a few facts. Titles use the
 // body font, not the display font, so a screen full of cards stays easy to scan.
 
-const focusRing = "outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow";
+const focusRing = "outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** A small label on a card: where the lab runs, or that it is not open yet. */
 export function LabTag({ tone = "plain", children }: { tone?: "plain" | "good" | "brand"; children: ReactNode }) {
@@ -171,7 +171,8 @@ export function FeaturedLab({
             href={href}
             className={cn(
               "mt-5 inline-flex min-h-12 items-center gap-2 rounded-lg bg-primary-foreground px-5 text-base font-bold text-primary transition-transform hover:translate-x-0.5",
-              focusRing,
+              // Yellow, because this button sits on a cobalt panel.
+              "outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow",
             )}
           >
             {cta}

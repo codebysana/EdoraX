@@ -227,6 +227,10 @@ are issued automatically once per enrollment; a mentor or admin can revoke one.
 organization and issuer, the issue date, a unique id, and AI-passed capstone evidence. Course
 certificate settings can still provide a title, code, skills, or issuer override.
 
+**Courses finished earlier:** a learner who finished before certificates were switched on for the course
+gets theirs on the Certificates page (`/certificates`). The page asks the API once for each finished
+course without one, and that request issues it. A completion older than a day gets no email.
+
 **Templates:** a course picks a design with `certificate.template` in `course.yaml` (`edorax`, the default,
 `classic` or `minimal`). The choice is saved on each certificate when it is issued, so changing it later does
 not restyle old certificates. Designs are components in `frontend/src/app/verify/[code]/templates/`; add one by

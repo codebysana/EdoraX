@@ -30,17 +30,34 @@ export function narrationBase(
   return vercelEnv === "production" ? PRODUCTION_BASE : LOCAL_BASE;
 }
 
-/** The chapter's entry from a parsed manifest, or null when it has no valid audio. */
-export function pickNarration(manifest: unknown, base: string, courseSlug: string, chapterSlug: string): ChapterNarration | null {
-  if (!manifest || typeof manifest !== "object") return null;
-  const chapters = (manifest as { chapters?: unknown }).chapters;
+/** One chapter's entry from a list of entries, or null when it has no valid audio. */
+function readEntry(chapters: unknown, courseUrl: string, chapterSlug: string): ChapterNarration | null {
   if (!chapters || typeof chapters !== "object") return null;
   const entry = (chapters as Record<string, unknown>)[chapterSlug];
   if (!entry || typeof entry !== "object") return null;
   const { file, minutes, bytes } = entry as Record<string, unknown>;
   if (typeof file !== "string" || !AUDIO_FILE.test(file)) return null;
   if (typeof minutes !== "number" || !(minutes > 0) || typeof bytes !== "number" || !(bytes > 0)) return null;
-  return { src: `${base}/${courseSlug}/${file}`, minutes, bytes };
+  return { src: `${courseUrl}/${file}`, minutes, bytes };
+}
+
+/**
+ * The chapter's audio from a parsed manifest, or null when it has none. In a course with several
+ * tracks, the same chapter address can hold different words for each track. A track's own recordings
+ * are under `variants.<track>`; a chapter without one plays the shared recording from `chapters`.
+ */
+export function pickNarration(
+  manifest: unknown,
+  base: string,
+  courseSlug: string,
+  chapterSlug: string,
+  variantSlug?: string | null,
+): ChapterNarration | null {
+  if (!manifest || typeof manifest !== "object") return null;
+  const { chapters, variants } = manifest as { chapters?: unknown; variants?: Record<string, unknown> | null };
+  const courseUrl = `${base}/${courseSlug}`;
+  const own = variantSlug ? readEntry(variants?.[variantSlug], courseUrl, chapterSlug) : null;
+  return own ?? readEntry(chapters, courseUrl, chapterSlug);
 }
 
 async function readManifest(base: string, courseSlug: string): Promise<unknown> {
@@ -53,11 +70,15 @@ async function readManifest(base: string, courseSlug: string): Promise<unknown> 
 }
 
 /** Never throws: reading a chapter must work whether or not audio exists or the storage is reachable. */
-export async function loadChapterNarration(courseSlug: string, chapterSlug: string): Promise<ChapterNarration | null> {
+export async function loadChapterNarration(
+  courseSlug: string,
+  chapterSlug: string,
+  variantSlug?: string | null,
+): Promise<ChapterNarration | null> {
   if (!SLUG.test(courseSlug) || !CHAPTER_SLUG.test(chapterSlug)) return null;
   try {
     const base = narrationBase();
-    return pickNarration(await readManifest(base, courseSlug), base, courseSlug, chapterSlug);
+    return pickNarration(await readManifest(base, courseSlug), base, courseSlug, chapterSlug, variantSlug);
   } catch {
     return null;
   }

@@ -31,6 +31,38 @@ describe("pickNarration", () => {
   });
 });
 
+describe("pickNarration for a course with several tracks", () => {
+  // Every shop of the marketplace course reads 2.1 on the same address, with its own words.
+  const shared = { file: "02.01-set-the-scene.mp3", minutes: 4, bytes: 900_000 };
+  const books = { file: "books-02.01-set-the-scene.a1b2c3.mp3", minutes: 5, bytes: 1_100_000 };
+  const tracks = {
+    version: 1,
+    chapters: { "2-1-set-the-scene": shared, "2-5-shared-by-all": shared },
+    variants: { books: { "2-1-set-the-scene": books } },
+  };
+  const own = "/narration/marketplace/books-02.01-set-the-scene.a1b2c3.mp3";
+  const everyone = "/narration/marketplace/02.01-set-the-scene.mp3";
+  const pick = (chapterSlug: string, variantSlug?: string | null, manifest: unknown = tracks) =>
+    pickNarration(manifest, "/narration", "marketplace", chapterSlug, variantSlug)?.src;
+
+  it("plays the learner's own track when it has a recording", () => {
+    expect(pick("2-1-set-the-scene", "books")).toBe(own);
+  });
+
+  it("plays the shared recording for a track or a chapter without its own", () => {
+    expect(pick("2-1-set-the-scene", "handmade")).toBe(everyone);
+    expect(pick("2-5-shared-by-all", "books")).toBe(everyone);
+    expect(pick("2-1-set-the-scene", null)).toBe(everyone);
+    expect(pick("2-1-set-the-scene")).toBe(everyone);
+  });
+
+  it("falls back to the shared recording when the track's entry is broken", () => {
+    const broken = { ...tracks, variants: { books: { "2-1-set-the-scene": { ...books, file: "../../etc/passwd" } } } };
+    expect(pick("2-1-set-the-scene", "books", broken)).toBe(everyone);
+    expect(pick("2-1-set-the-scene", "books", { ...tracks, variants: "books" })).toBe(everyone);
+  });
+});
+
 describe("narrationBase", () => {
   it("serves from the web app by default", () => {
     expect(narrationBase(undefined, undefined)).toBe("/narration");

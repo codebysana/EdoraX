@@ -130,7 +130,7 @@ export default async function ChapterReaderPage({
   // Only unlocked, non-quiz chapters get audio; a missing or unreadable manifest just means no player.
   // Modules with alternative versions get a switch and a vote card in the sidebar.
   const [narration, moduleVersions] = await Promise.all([
-    chapter.readerMode === "QUIZ" ? null : loadChapterNarration(course.slug, chapter.slug),
+    chapter.readerMode === "QUIZ" ? null : loadChapterNarration(course.slug, chapter.slug, variant?.slug),
     loadModuleVersions(course.slug),
   ]);
 

@@ -4,8 +4,7 @@ import { Award, Download, ExternalLink } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { requireLearnSurface } from "@/server/auth/guards";
-import { serverApiFetch } from "@/lib/api-server";
-import type { CertificateView } from "@/shared/lib/certificates";
+import { loadMyCertificates } from "@/lib/my-certificates";
 
 export const metadata: Metadata = { title: "Certificates" };
 
@@ -15,7 +14,7 @@ function issuedOn(iso: string) {
 
 export default async function CertificatesPage() {
   await requireLearnSurface();
-  const { certificates } = await serverApiFetch<{ certificates: CertificateView[] }>("/api/v1/certificates/mine");
+  const certificates = await loadMyCertificates();
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8">

@@ -155,7 +155,7 @@ export const SHELL_LAB_EXTRA_CAPABILITIES: readonly string[] = [
   'NET_ADMIN',
 ];
 
-export type ShellTopic = 'linux' | 'docker' | 'ansible' | 'kubernetes';
+export type ShellTopic = 'linux' | 'docker' | 'ansible' | 'kubernetes' | 'terraform';
 
 /** The kinds of machine a shell lab can be about, in the order the app shows them. A topic with no labs yet shows as coming soon. */
 export const SHELL_TOPICS: readonly { id: ShellTopic; title: string; description: string; machine: string }[] = [
@@ -163,6 +163,7 @@ export const SHELL_TOPICS: readonly { id: ShellTopic; title: string; description
   { id: 'docker', title: 'Docker', description: 'Build images, run containers and fix a broken Compose stack.', machine: 'A real Docker host' },
   { id: 'ansible', title: 'Ansible', description: 'Configure a fleet of servers from one control node.', machine: 'A control node and servers' },
   { id: 'kubernetes', title: 'Kubernetes', description: 'Deploy, scale and debug workloads on a real cluster.', machine: 'A real cluster' },
+  { id: 'terraform', title: 'Terraform', description: 'Read plans, fix state and refactor modules without destroying anything.', machine: 'A machine with Terraform' },
 ];
 export type ShellLevel = 'beginner' | 'intermediate';
 

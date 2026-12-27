@@ -68,6 +68,8 @@ const schema = z.object({
    */
   GOOGLE_CLIENT_ID: optionalString,
   GOOGLE_CLIENT_SECRET: optionalString,
+  /** 32 random bytes, base64, used to encrypt organizations' SSO client secrets (openssl rand -base64 32). */
+  SSO_ENCRYPTION_KEY: optionalString,
   EMAIL_FROM: z.string().default("buildment <onboarding@resend.dev>"),
   ADMIN_NOTIFY_EMAIL: commaList,
 
@@ -120,6 +122,18 @@ const schema = z.object({
    * 32 random bytes, base64, used to encrypt learners' own AI keys (AES-256-GCM).
    * Without it the AI interview feature reports that it is not set up.
    */
+  /**
+   * AI course builder (instructor panel). The course engine is a separate service: the platform
+   * signs the instructor in, then calls it with this shared token and the org id. Leave ENGINE_URL
+   * unset to switch the builder off.
+   */
+  ENGINE_URL: optionalString.refine(
+    (value) => value === undefined || /^https?:\/\//.test(value),
+    "ENGINE_URL must start with http:// or https://"
+  ),
+  ENGINE_API_TOKEN: optionalString,
+  /** The most one engine run may be given as a budget from the builder, in USD. */
+  AI_BUILDER_MAX_BUDGET_USD: z.coerce.number().positive().max(5000).default(30),
   AI_KEY_ENCRYPTION_KEY: optionalString.refine(
     (value) =>
       value === undefined ||
@@ -142,6 +156,21 @@ const schema = z.object({
   LEARNER_QA_DAILY_LIMIT: z.coerce.number().int().min(1).max(500).default(40),
   /** Questions the whole platform may answer per UTC day, the cap on the Anthropic bill. */
   LEARNER_QA_GLOBAL_DAILY_LIMIT: z.coerce.number().int().min(1).max(100_000).default(500),
+  /**
+   * Days the text of a chapter question and its answer (and any learner feedback comment) is kept for
+   * administrators to review answer quality. After that the daily retention job removes the text and
+   * keeps only usage counts and non-content labels. See docs/18-ai-answer-quality.mdx.
+   */
+  LEARNER_QA_RETENTION_DAYS: z.coerce.number().int().min(7).max(730).default(90),
+  /**
+   * Independent model that scores stored answers when an administrator asks for an AI evaluation. Uses
+   * ANTHROPIC_API_KEY first, then OPENROUTER_API_KEY / GEMINI_API_KEY (with that provider's QA model).
+   * It never runs on its own, and its scores are kept apart from human-verified accuracy.
+   */
+  AI_QA_EVAL_MODEL: z.string().trim().min(1).default("claude-sonnet-5-5"),
+  /** AI evaluations one administrator may run per UTC day, and the whole platform. */
+  AI_QA_EVAL_DAILY_LIMIT: z.coerce.number().int().min(1).max(2_000).default(100),
+  AI_QA_EVAL_GLOBAL_DAILY_LIMIT: z.coerce.number().int().min(1).max(20_000).default(300),
   /**
    * Open questions written from a learner's earlier answers (`personalize: true`) use the
    * learner's own AI key. This caps how many prompts one learner can have written per UTC

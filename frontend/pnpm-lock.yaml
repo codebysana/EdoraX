@@ -184,6 +184,9 @@ importers:
       '@buildment/learning-ui':
         specifier: file:../packages/learning-ui
         version: file:../packages/learning-ui(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(supports-color@8.1.1)
+      '@iconify/react':
+        specifier: ^6.0.5
+        version: 6.0.5(react@19.2.4)
       '@mdxeditor/editor':
         specifier: ^4.2.0
         version: 4.3.3(@codemirror/language@6.13.1)(@lezer/highlight@1.2.5)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(supports-color@8.1.1)(typescript@5.9.3)(yjs@13.6.33)
@@ -1208,6 +1211,11 @@ packages:
   '@humanwhocodes/retry@0.4.3':
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
+
+  '@iconify/react@6.0.5':
+    resolution: {integrity: sha512-0NVoAnrV5d+yx0uDZysI7cJp8/7WItJOz0TUZknKosgNNVsGF+WLChhWrosxyCKWa8LfWrq7eXJZSUT95LKKMA==}
+    peerDependencies:
+      react: '>=18.0.0'
 
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
@@ -7879,6 +7887,7 @@ snapshots:
       '@codemirror/language': 6.13.1
       '@codemirror/state': 6.7.6
       '@codemirror/view': 6.43.14
+      '@iconify/react': 6.0.5(react@19.2.4)
       '@lezer/highlight': 1.2.5
       '@types/d3-scale': 4.0.9
       '@types/react': 19.3.0
@@ -8440,6 +8449,11 @@ snapshots:
   '@humanwhocodes/module-importer@1.0.1': {}
 
   '@humanwhocodes/retry@0.4.3': {}
+
+  '@iconify/react@6.0.5(react@19.2.4)':
+    dependencies:
+      '@iconify/types': 2.0.0
+      react: 19.2.4
 
   '@iconify/types@2.0.0': {}
 

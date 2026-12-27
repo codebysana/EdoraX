@@ -147,7 +147,13 @@ export function BuildCanvas(p: Props) {
   const labels = cableLabels(state);
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card">
+    <div
+      className="overflow-x-auto rounded-[8px] border border-border bg-[color:var(--lab-canvas)]"
+      style={{
+        backgroundImage: "radial-gradient(circle, color-mix(in oklab, currentColor 14%, transparent) 1px, transparent 1px)",
+        backgroundSize: "18px 18px",
+      }}
+    >
       <div
         ref={p.canvasRef}
         role="group"
@@ -167,12 +173,10 @@ export function BuildCanvas(p: Props) {
           } else p.onCancel();
         }}
         onKeyDown={canvasKey}
-        className={`relative mx-auto select-none outline-none focus-visible:ring-2 focus-visible:ring-violet-500/60 ${armed ? "cursor-copy" : ""}`}
+        className={`relative mx-auto select-none outline-none focus-visible:ring-2 focus-visible:ring-[#2434E0]/60 dark:focus-visible:ring-[#7A8BFF]/60 ${armed ? "cursor-copy" : ""}`}
         style={{
           width: CANVAS_W,
           height: CANVAS_H,
-          backgroundImage: "radial-gradient(circle, color-mix(in oklab, currentColor 14%, transparent) 1px, transparent 1px)",
-          backgroundSize: "20px 20px",
         }}
       >
         {state.devices.length === 0 && (
@@ -215,7 +219,7 @@ export function BuildCanvas(p: Props) {
                     y2={b.y}
                     strokeWidth={isSel ? 5 : 3}
                     strokeLinecap="round"
-                    className={`pointer-events-none group-focus-visible:stroke-violet-500 ${isSel ? "stroke-violet-500" : "stroke-slate-400 dark:stroke-slate-500"}`}
+                    className={`pointer-events-none group-focus-visible:stroke-[#2434E0] dark:group-focus-visible:stroke-[#7A8BFF] ${isSel ? "stroke-[#2434E0] dark:stroke-[#7A8BFF]" : "stroke-slate-400 dark:stroke-slate-500"}`}
                   />
                 </g>
               </g>
@@ -237,7 +241,7 @@ export function BuildCanvas(p: Props) {
           {wire &&
             (() => {
               const from = deviceById(state, wire.from);
-              return from ? <line x1={from.x} y1={from.y} x2={wire.x} y2={wire.y} strokeWidth={3} strokeDasharray="6 6" className="stroke-violet-500" /> : null;
+              return from ? <line x1={from.x} y1={from.y} x2={wire.x} y2={wire.y} strokeWidth={3} strokeDasharray="6 6" className="stroke-[#2434E0] dark:stroke-[#7A8BFF]" /> : null;
             })()}
         </svg>
         {state.devices.map((d) => {
@@ -265,9 +269,9 @@ export function BuildCanvas(p: Props) {
               onPointerUp={nodeUp}
               onPointerCancel={() => (drag.current = null)}
               onKeyDown={(e) => nodeKey(e, d)}
-              className={`absolute z-10 grid select-none place-items-center rounded-xl border-2 px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${tone.box} ${
-                isSel || isFocus ? "ring-2 ring-violet-500" : ""
-              } ${isPending ? "ring-2 ring-amber-500" : ""} ${isOver ? "ring-4 ring-violet-500/60" : ""} ${readOnly ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"}`}
+              className={`absolute z-10 grid select-none place-items-center rounded-[10px] border px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#2434E0] dark:focus-visible:ring-[#7A8BFF] ${tone.box} ${
+                isSel || isFocus ? "ring-2 ring-[#2434E0] dark:ring-[#7A8BFF]" : ""
+              } ${isPending ? "ring-2 ring-amber-500" : ""} ${isOver ? "ring-4 ring-[#2434E0]/50 dark:ring-[#7A8BFF]/50" : ""} ${readOnly ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"}`}
               style={{ left: d.x - NODE_W / 2, top: d.y - NODE_H / 2, width: NODE_W, height: NODE_H, touchAction: "none" }}
             >
               <span className="pointer-events-none leading-tight">
@@ -292,7 +296,7 @@ export function BuildCanvas(p: Props) {
                     else p.onStartCable(d.id);
                   }}
                   style={{ touchAction: "none" }}
-                  className={`absolute -right-3.5 top-1/2 grid size-7 -translate-y-1/2 cursor-crosshair place-items-center rounded-full border-2 bg-background outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+                  className={`absolute -right-3.5 top-1/2 grid size-7 -translate-y-1/2 cursor-crosshair place-items-center rounded-full border-2 bg-background outline-none focus-visible:ring-2 focus-visible:ring-[#2434E0] dark:focus-visible:ring-[#7A8BFF] ${
                     isPending ? "border-amber-500" : "border-slate-400 dark:border-slate-500"
                   }`}
                 >

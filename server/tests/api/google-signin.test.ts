@@ -6,7 +6,25 @@ const prisma = vi.hoisted(() => ({
   user: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
 }));
 vi.mock("../../src/db/prisma.js", () => ({ prisma }));
-vi.mock("../../src/config/env.js", () => ({ env: { APP_URL: "https://edorax.test", GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "secret" } }));
+const isSsoRequired = vi.hoisted(() => vi.fn());
+vi.mock("../../src/services/auth/sso-policy.js", () => ({ isSsoRequired }));
+vi.mock("../../src/config/env.js", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../src/config/env.js")>();
+
+  return {
+    ...actual,
+    isTest: true,
+    isProduction: false,
+    env: {
+      ...actual.env,
+      APP_URL: "https://edorax.test",
+      GOOGLE_CLIENT_ID: "id",
+      GOOGLE_CLIENT_SECRET: "secret",
+      LOG_LEVEL: "silent",
+    },
+  };
+});
 vi.mock("../../src/services/auth/login.js", () => ({
   startSession: vi.fn(async (user: { id: string; role: string }) => ({ user, session: { sessionToken: `session-${user.id}`, expires: new Date(2030, 0, 1) } })),
 }));
@@ -30,6 +48,7 @@ const baseUser = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  isSsoRequired.mockResolvedValue(false);
   prisma.account.findUnique.mockResolvedValue(null);
   prisma.user.findUnique.mockResolvedValue(null);
   prisma.user.create.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({ ...baseUser, ...data, id: "new-user", passwordHash: null }));
@@ -89,6 +108,12 @@ describe("signInWithGoogle", () => {
   it("does not sign in a linked account that later turned two-step sign-in on", async () => {
     prisma.account.findUnique.mockResolvedValue({ user: { ...baseUser, totpEnabledAt: new Date() } });
     expect(await signInWithGoogle(profile)).toEqual({ ok: false, reason: "mfa" });
+  });
+
+  it("refuses an account whose organization requires SSO", async () => {
+    prisma.account.findUnique.mockResolvedValue({ user: baseUser });
+    isSsoRequired.mockResolvedValue(true);
+    expect(await signInWithGoogle(profile)).toEqual({ ok: false, reason: "sso-required" });
   });
 
   it("refuses a suspended account", async () => {

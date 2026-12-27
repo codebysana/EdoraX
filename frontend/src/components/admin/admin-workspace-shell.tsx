@@ -16,6 +16,7 @@ import {
   Receipt,
   MonitorDown,
   SlidersHorizontal,
+  Sparkles,
   ThumbsUp,
   Trophy,
   Users,
@@ -23,6 +24,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { WorkspaceAccountMenu } from "@/components/workspace/workspace-account-menu";
+import { RoleSwitcher, WorkspaceSwitcher } from "@/components/workspace/workspace-switcher";
 import { Logo } from "@/components/brand/logo";
 import {
   DropdownMenu,
@@ -35,6 +37,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import type { MyOrganization } from "@/shared/api/organizations";
 
 type AdminNavItem = {
   label: string;
@@ -49,12 +52,14 @@ export function AdminWorkspaceShell({
   user,
   pendingRequests,
   organizationCount,
+  organizations = [],
   signOutAction,
 }: {
   children: ReactNode;
   user: { name?: string | null; email?: string | null; image?: string | null };
   pendingRequests: number;
   organizationCount: number;
+  organizations?: MyOrganization[];
   signOutAction: () => Promise<void>;
 }) {
   const pathname = usePathname();
@@ -66,6 +71,7 @@ export function AdminWorkspaceShell({
       items: [
         { label: "Dashboard", href: "/admin", icon: LayoutDashboard, active: pathname === "/admin" },
         { label: "Trends", href: "/admin/trends", icon: LineChart, active: pathname === "/admin/trends" },
+        { label: "AI answer quality", href: "/admin/ai-quality", icon: Sparkles, active: pathname.startsWith("/admin/ai-quality") },
       ],
     },
     {
@@ -147,6 +153,8 @@ export function AdminWorkspaceShell({
           </Link>
           <div className="flex items-center gap-1">
             <NotificationBell />
+            <WorkspaceSwitcher organizations={organizations} compact />
+            <RoleSwitcher current="admin" userRole="ADMIN" compact />
             <WorkspaceAccountMenu current="admin" user={{ ...user, role: "ADMIN" }} signOutAction={signOutAction} compact />
             {/* The same menu pattern as the instructor workspace: one button, every section, rows tall enough to tap. */}
             <DropdownMenu>
@@ -217,6 +225,10 @@ export function AdminWorkspaceShell({
           <NotificationBell />
         </div>
 
+        <div className="shrink-0 border-b p-3">
+          <WorkspaceSwitcher organizations={organizations} />
+        </div>
+
         <nav aria-label="Platform admin" className="flex-1 space-y-5 overflow-y-auto p-3">
           {navSections.map((section) => (
             <div key={section.title} className="space-y-0.5">
@@ -256,7 +268,8 @@ export function AdminWorkspaceShell({
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-border/70 p-2">
+        <div className="shrink-0 space-y-1 border-t border-border/70 p-2">
+          <RoleSwitcher current="admin" userRole="ADMIN" />
           <WorkspaceAccountMenu current="admin" user={{ ...user, role: "ADMIN" }} signOutAction={signOutAction} />
         </div>
       </aside>

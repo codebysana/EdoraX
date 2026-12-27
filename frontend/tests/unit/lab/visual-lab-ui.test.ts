@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { NodeCard, TOUCH_CSS, loadPercent, loadState } from "@buildment/learning-ui/lab-ui";
+import { CheckSlot, Glyph, KIND_BRAND_ICON, NodeCard, TOUCH_CSS, UiIcon, loadPercent, loadState } from "@buildment/learning-ui/lab-ui";
 import { Lab } from "@buildment/learning-ui/labs/Lab";
 import { SettingsDrawer } from "@buildment/learning-ui/labs/SettingsDrawer";
 import { labRegistry } from "@buildment/learning-ui/labs/registry";
@@ -104,5 +104,50 @@ describe("the placeholder of a visual lab page", () => {
     const columns = "@6xl:grid-cols-[224px_minmax(420px,1fr)_370px]";
     expect(html).toContain(columns);
     expect(page("hld-m4-three-tiers")).toContain(columns);
+  });
+});
+
+describe("offline Iconify icons and actionable Fix diagnostics", () => {
+  it("renders offline SVG icons for generic roles and AWS emblems without external icon CDN URLs", () => {
+    const iconHtml = renderToStaticMarkup(
+      createElement(
+        "div",
+        null,
+        createElement(Glyph, { role: "database", size: 22 }),
+        createElement(Glyph, { role: "database", size: 22, brand: KIND_BRAND_ICON.database }),
+        createElement(UiIcon, { name: "run", size: 16 }),
+        createElement(UiIcon, { name: "compare", size: 16 }),
+      ),
+    );
+    expect(iconHtml).toContain("<svg");
+    expect(iconHtml).not.toContain("api.iconify.design");
+    expect(iconHtml).not.toContain("cdn.jsdelivr");
+  });
+
+  it("renders Fix guidance and Show on board button for failed checks", () => {
+    const checkHtml = renderToStaticMarkup(
+      createElement(CheckSlot, {
+        revealed: true,
+        onShow: noop,
+        check: {
+          id: "p99",
+          label: "Tail latency under 200 ms",
+          pass: false,
+          measured: "340 ms",
+          target: "p99 < 200 ms",
+          reason: "Add a cache ahead of the database to absorb read bursts.",
+        },
+      }),
+    );
+    expect(checkHtml).toContain("Fix:");
+    expect(checkHtml).toContain("Show on board");
+    expect(checkHtml).toContain("Tail latency under 200 ms");
+  });
+
+  it("tucks the board guide and link legend inside an info button by default", () => {
+    const html = page("hld-m4-three-tiers");
+    expect(html).toContain('aria-label="Board guide and link colours"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain("≤ $4.50");
   });
 });

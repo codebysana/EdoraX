@@ -1,9 +1,9 @@
 "use client";
 
-// The fault-injection timeline and the verification grid. Presentational: they take
-// plain data (steps, checks) and a function to put names into sentences.
+// The scenario timeline and verification check cards. Compact scannable rows
+// when pending/passing, and expanded Comparison + "Fix:" cards on failure.
 
-import { Zap } from "lucide-react";
+import { UiIcon } from "./Glyph";
 import { okText } from "./bench";
 
 /** How long a run stays on each scenario, in milliseconds. */
@@ -25,42 +25,52 @@ export interface CheckView {
 
 const same = (s: string) => s;
 
-/** One connected segment per scenario, with a bar that fills while it plays. */
+/** Scenario step switcher: one segment per scenario, with a clean Cobalt progress indicator while running. */
 export function PhaseTimeline({
-  steps, playing, activeId, onPick, text = same,
+  steps,
+  playing,
+  activeId,
+  onPick,
+  text = same,
 }: {
   steps: TimelineStep[];
-  /** Index of the step the run is playing now, or null. */
   playing: number | null;
-  /** The step shown on the board when no run is playing. */
   activeId?: string | null;
   onPick?: (id: string) => void;
   text?: (s: string) => string;
 }) {
   const shownId = playing !== null ? steps[playing]?.id : activeId;
   return (
-    <ol className="flex overflow-hidden rounded-[6px] border-[1.5px] border-border bg-card" data-testid="phase-timeline">
+    <ol className="flex overflow-hidden rounded-[8px] border border-border bg-card" data-testid="phase-timeline">
       {steps.map((p, i) => {
         const active = shownId === p.id;
         const now = playing === i;
         const past = playing !== null && i < playing;
         return (
-          <li key={p.id} className="min-w-0 flex-1 border-l-[1.5px] border-border first:border-l-0">
+          <li key={p.id} className="min-w-0 flex-1 border-l border-border first:border-l-0">
             <button
               type="button"
               disabled={playing !== null || !onPick}
               onClick={() => onPick?.(p.id)}
               aria-current={active ? "step" : undefined}
-              className={`relative flex w-full flex-col items-start gap-0.5 px-2 pb-2 pt-1.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--lab-accent)] disabled:cursor-default ${active ? "bg-[color:var(--lab-accent)]/15" : "hover:bg-muted"}`}
+              className={`relative flex w-full flex-col items-start gap-0.5 px-2.5 pb-2.5 pt-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--lab-accent)] disabled:cursor-default ${
+                active ? "bg-[color:var(--lab-accent-soft)]/70" : "hover:bg-muted/70"
+              }`}
             >
-              <span className="lab-mono flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground">
-                {String(i + 1).padStart(2, "0")}
-                {i > 0 ? <Zap className="h-2.5 w-2.5 text-[color:var(--lab-warm-ink)]" aria-label="fault" /> : null}
+              <span className="flex items-center gap-1 text-[10.5px] font-medium text-muted-foreground">
+                <span className="lab-mono">{String(i + 1).padStart(2, "0")}</span>
+                {i > 0 ? (
+                  <UiIcon name="fault" size={11} className="text-[color:var(--lab-warm-ink)]" label="Fault check" />
+                ) : null}
               </span>
-              <span className="lab-display w-full truncate text-[11.5px] font-semibold">{text(p.title)}</span>
-              <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-[color:var(--lab-recessed)]">
+              <span className="w-full truncate text-[12px] font-semibold text-foreground">{text(p.title)}</span>
+              <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-border/60">
                 {now ? (
-                  <span key={`fill-${i}`} className="lab-fill block h-full bg-[color:var(--lab-accent)]" style={{ ["--lab-phase-ms" as string]: `${PHASE_MS}ms` }} />
+                  <span
+                    key={`fill-${i}`}
+                    className="lab-fill block h-full bg-[color:var(--lab-accent)]"
+                    style={{ ["--lab-phase-ms" as string]: `${PHASE_MS}ms` }}
+                  />
                 ) : past || (playing === null && active) ? (
                   <span className="block h-full bg-[color:var(--lab-accent)]" />
                 ) : null}
@@ -73,64 +83,148 @@ export function PhaseTimeline({
   );
 }
 
-/** One check: a stamp (wait, pass or fail), its name, what was measured against what was needed, and why it failed. */
-export function CheckSlot({ check, revealed, onShow, text = same }: {
+/**
+ * Verification check row:
+ * - Pending: compact single block with target inline so checks are visible immediately.
+ * - Passing: single-line row with green measured value and replay action.
+ * - Failing: prominent bordered card with Need vs Yours table, "Fix:" advice, and Show on board CTA.
+ */
+export function CheckSlot({
+  check,
+  revealed,
+  onShow,
+  text = same,
+}: {
   check: CheckView;
   revealed: boolean;
-  /** Replays the scene this check was measured in. */
+  /** Replays or highlights the scene this check was measured in. */
   onShow?: () => void;
   text?: (s: string) => string;
 }) {
   const status = !revealed ? "Not run yet" : check.pass ? "Pass" : "Fail";
-  const accent = !revealed
-    ? "border-l-border"
-    : check.pass
-      ? "border-l-[color:var(--lab-ok)]"
-      : "border-l-[color:var(--lab-down)]";
+
+  if (!revealed) {
+    return (
+      <li
+        className="rounded-[8px] border border-border bg-card px-2.5 py-2"
+        data-check={check.id}
+        data-status="pending"
+      >
+        <div className="flex items-start gap-2">
+          <span
+            aria-hidden
+            className="mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
+          >
+            <UiIcon name="clock" size={12} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-[12.5px] font-medium leading-snug text-foreground">
+              {text(check.label)}
+              <span className="sr-only">: {status}</span>
+            </div>
+            <div className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+              Need: {text(check.target)}
+            </div>
+          </div>
+        </div>
+      </li>
+    );
+  }
+
+  if (check.pass) {
+    return (
+      <li
+        className="rounded-[8px] border border-border bg-card px-2.5 py-2"
+        data-check={check.id}
+        data-status="pass"
+        title={`Need: ${text(check.target)}`}
+      >
+        <div className="flex items-start gap-2">
+          <span
+            aria-hidden
+            className="mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full bg-[color:var(--lab-ok-fill)] text-[color:var(--lab-ok-ink)]"
+          >
+            <UiIcon name="checkCircle" size={12} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 text-[12.5px] font-medium leading-snug text-foreground">
+                {text(check.label)}
+                <span className="sr-only">: {status}</span>
+              </div>
+              {onShow ? (
+                <button
+                  type="button"
+                  onClick={onShow}
+                  className="inline-flex h-6 shrink-0 items-center gap-1 rounded-[5px] border border-border bg-card px-1.5 text-[10.5px] font-semibold text-muted-foreground hover:border-[color:var(--lab-accent)] hover:text-[color:var(--lab-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--lab-accent)]"
+                  title="Replay scenario on board"
+                >
+                  <UiIcon name="focus" size={11} />
+                  <span>Replay</span>
+                </button>
+              ) : null}
+            </div>
+            <div className="lab-mono mt-0.5 break-words text-[11px] font-medium leading-snug text-[color:var(--lab-ok-ink)]">
+              {text(check.measured)}
+            </div>
+          </div>
+        </div>
+      </li>
+    );
+  }
+
   return (
     <li
-      className={`rounded-[8px] border border-border border-l-[3px] bg-card p-2.5 ${accent}`}
+      className="rounded-[8px] border border-[color:var(--lab-down)]/45 bg-card p-2.5 transition-colors"
       data-check={check.id}
-      data-status={revealed ? (check.pass ? "pass" : "fail") : "pending"}
+      data-status="fail"
     >
       <div className="flex items-start gap-2">
         <span
-          key={revealed ? "on" : "off"}
           aria-hidden
-          className={`lab-mono flex h-[21px] w-[42px] shrink-0 items-center justify-center rounded-full border text-[8.5px] font-bold uppercase tracking-wider ${revealed ? "lab-stamp" : ""} ${
-            !revealed ? "border-dashed border-border bg-muted text-muted-foreground" : check.pass ? "border-[color:var(--lab-ok)]/50 bg-[color:var(--lab-ok)]/10 text-[color:var(--lab-ok-ink)]" : "border-[color:var(--lab-down)]/50 bg-[color:var(--lab-down-fill)]/60 text-[color:var(--lab-down-ink)]"
-          }`}
+          className="mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full bg-[color:var(--lab-down-fill)] text-[color:var(--lab-down-ink)]"
         >
-          {!revealed ? "wait" : check.pass ? "pass" : "fail"}
+          <UiIcon name="failCircle" size={12} />
         </span>
+
         <div className="min-w-0 flex-1 text-[12.5px] font-semibold leading-snug text-foreground">
           {text(check.label)}
           <span className="sr-only">: {status}</span>
         </div>
-        {revealed && onShow ? (
-          <button type="button" onClick={onShow} className="lab-mono h-fit shrink-0 rounded-[4px] border border-border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--lab-accent)]">
-            {check.pass ? "Replay" : "Inspect"}
+
+        {onShow ? (
+          <button
+            type="button"
+            onClick={onShow}
+            className="inline-flex h-6 shrink-0 items-center gap-1 rounded-[5px] border border-border bg-card px-2 text-[11px] font-semibold text-foreground transition-colors hover:border-[color:var(--lab-accent)] hover:text-[color:var(--lab-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--lab-accent)]"
+          >
+            <UiIcon name="focus" size={11} />
+            <span>Show on board</span>
           </button>
         ) : null}
       </div>
 
-      <dl className={`mt-2 grid gap-x-3 gap-y-1 border-t border-border/60 pt-2 ${revealed ? "grid-cols-2" : "grid-cols-1"}`}>
-        <div>
-          <dt className="lab-mono text-[8.5px] font-bold uppercase tracking-wider text-muted-foreground">Target</dt>
-          <dd className="mt-0.5 text-[11px] leading-snug text-foreground">{text(check.target)}</dd>
+      <dl className="mt-2 grid grid-cols-2 divide-x divide-border rounded-[6px] border border-border/80 bg-muted/35">
+        <div className="px-2.5 py-1.5">
+          <dt className="text-[10.5px] font-medium text-muted-foreground">Need</dt>
+          <dd className="mt-0.5 text-[11.5px] font-medium leading-snug text-foreground">{text(check.target)}</dd>
         </div>
-        {revealed ? (
-          <div>
-            <dt className="lab-mono text-[8.5px] font-bold uppercase tracking-wider text-muted-foreground">Yours</dt>
-            <dd className={`lab-mono mt-0.5 text-[11px] font-bold leading-snug ${okText(check.pass)}`}>{text(check.measured)}</dd>
-          </div>
-        ) : null}
+        <div className="px-2.5 py-1.5">
+          <dt className="text-[10.5px] font-medium text-muted-foreground">Yours</dt>
+          <dd className={`lab-mono mt-0.5 text-[11.5px] font-bold leading-snug ${okText(false)}`}>
+            {text(check.measured)}
+          </dd>
+        </div>
       </dl>
 
-      {revealed && !check.pass && check.reason ? (
-        <p className="mt-2 border-t border-border/60 pt-2 text-[11px] leading-relaxed text-muted-foreground">
-          <span className="font-semibold text-foreground">Fix: </span>{text(check.reason)}
-        </p>
+      {check.reason ? (
+        <div className="mt-2 flex items-start gap-2 rounded-[6px] border border-border/70 bg-muted/55 px-2.5 py-1.5 text-[11.5px] leading-relaxed text-foreground">
+          <UiIcon name="solution" size={13} className="mt-0.5 text-[color:var(--lab-accent)]" />
+          <p className="m-0 min-w-0 flex-1 text-muted-foreground">
+            <span className="font-semibold text-foreground">Fix: </span>
+            {text(check.reason)}
+          </p>
+        </div>
       ) : null}
     </li>
   );

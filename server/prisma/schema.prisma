@@ -38,7 +38,29 @@ model Session {
   sessionToken String   @unique
   userId       String
   expires      DateTime
+  userAgent    String?
+  createdAt    DateTime @default(now())
+  lastActiveAt DateTime @default(now())
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  deviceId         String?
+  device           TrustedDevice? @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  loginAlertSentAt DateTime?
+
+  @@index([userId])
+}
+
+model TrustedDevice {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions   Session[]
+
+  @@unique([userId, tokenHash])
 }
 
 model VerificationToken {
@@ -270,6 +292,7 @@ enum CareerTier {
 }
 
 model User {
+  trustedDevices TrustedDevice[]
   id            String       @id @default(cuid())
   /// First-run answers (occupation, field, lookingFor, level) or { skipped: true }.
   firstRun      Json?
@@ -365,6 +388,7 @@ model User {
   personalizedPrompts           PersonalizedPrompt[]
   capstoneChecks                CapstoneCheck[]
   shellLabProgress              ShellLabProgress[]
+  visualLabProgress             VisualLabProgress[]
   certificates                  Certificate[]
   appActivity                   UserAppActivity?
   appActivityDays               AppActivityDay[]
@@ -386,8 +410,13 @@ model User {
   classesTaught                 TeachingClass[]       @relation("ClassTeacher")
   classMemberships              TeachingClassMember[]
   organizationMemberships       OrganizationMember[]
+  ssoIdentities                 SsoIdentity[]
+  scimUsers                     ScimUser[]
+  organizationMemberRemovals   OrganizationMemberRemoval[]
   organizationsCreated          Organization[]        @relation("OrganizationCreator")
   organizationInvitesSent       OrganizationInvite[]  @relation("OrganizationInviteSender")
+  organizationMemberRemovalsMade OrganizationMemberRemoval[] @relation("OrganizationMemberRemovalActor")
+  organizationJoinRequests      OrganizationJoinRequest[]
   instructorWithdrawals         InstructorWithdrawal[]
   reviewDigestPreference        ReviewDigestPreference?
   reviewDigestItems             ReviewDigestItemState[]
@@ -544,6 +573,8 @@ model UserProfile {
   headline         String?
   /// Appends " · Learning in public" to the headline on the public page.
   learningInPublic Boolean @default(false)
+  /// Learner-owned AI Tutor personalization profile, topic mastery, blind spots, and reading bookmarks.
+  tutorPersonalization Json?
   updatedAt DateTime @updatedAt
 }
 
@@ -1059,6 +1090,23 @@ enum OrganizationType {
   EDUCATION
 }
 
+enum OrganizationJoinMode {
+  INVITE_ONLY
+  APPROVAL_REQUIRED
+  DOMAIN_AUTO_JOIN
+}
+
+enum OrganizationJoinRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum OrganizationFullSeatBehavior {
+  REJECT
+  UNPAID_JOIN
+}
+
 model Organization {
   id              String                      @id @default(cuid())
   slug            String                      @unique
@@ -1095,9 +1143,129 @@ model Organization {
   createdById     String?
   createdBy       User?                   @relation("OrganizationCreator", fields: [createdById], references: [id], onDelete: SetNull)
   members         OrganizationMember[]
+  memberRemovals  OrganizationMemberRemoval[]
   invites         OrganizationInvite[]
+  ssoConnection   SsoConnection?
+  policy          OrganizationPolicy?
+  joinRequests    OrganizationJoinRequest[]
+  approvalWorkflows ApprovalWorkflow[]
+  approvalRequests  ApprovalRequest[]
 
   @@index([createdById])
+}
+
+enum SsoProvider {
+  GOOGLE
+  ENTRA
+}
+
+/// One organization's OpenID Connect identity provider.
+model SsoConnection {
+  id               String           @id @default(cuid())
+  organizationId   String           @unique
+  organization     Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  provider         SsoProvider
+  clientId         String
+  secretCiphertext String
+  secretIv         String
+  secretAuthTag    String
+  tenantId         String?
+  domain           String
+  domainToken      String
+  domainVerifiedAt DateTime?
+  enabled          Boolean          @default(false)
+  defaultRole      OrganizationRole @default(LEARNER)
+  roleMappings     Json             @default("{}")
+  lastSuccessAt    DateTime?
+  lastError        String?
+  /// SHA-256 of the SCIM bearer token; the token itself is shown once.
+  scimTokenHash    String?          @unique
+  /// People on the domain must sign in with SSO. Admins keep their other sign-in methods.
+  required         Boolean          @default(false)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  identities       SsoIdentity[]
+  scimUsers        ScimUser[]
+
+  @@index([domain])
+}
+
+/// One person the identity provider provisions through SCIM.
+model ScimUser {
+  id           String        @id @default(cuid())
+  connectionId String
+  connection   SsoConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userName     String
+  externalId   String?
+  active       Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@unique([connectionId, userId])
+  @@unique([connectionId, userName])
+  @@index([userId])
+}
+
+model SsoIdentity {
+  id           String        @id @default(cuid())
+  connectionId String
+  connection   SsoConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject      String
+  createdAt    DateTime      @default(now())
+  lastLoginAt  DateTime      @default(now())
+
+  @@unique([connectionId, subject])
+  @@index([userId])
+}
+
+/// Versioned workspace policy. Platform overrides are partial JSON values applied over org settings.
+model OrganizationPolicy {
+  id                       String                       @id @default(cuid())
+  organizationId           String                       @unique
+  organization             Organization                 @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  joinMode                 OrganizationJoinMode         @default(DOMAIN_AUTO_JOIN)
+  instructorsCanCreateClasses Boolean                    @default(true)
+  learnersCanJoinClasses   Boolean                      @default(true)
+  fullSeatBehavior         OrganizationFullSeatBehavior @default(UNPAID_JOIN)
+  reportsEnabled           Boolean                      @default(true)
+  csvExportsEnabled        Boolean                      @default(true)
+  platformOverrides        Json?
+  version                  Int                          @default(1)
+  updatedAt                DateTime                     @updatedAt
+  revisions                OrganizationPolicyRevision[]
+}
+
+model OrganizationPolicyRevision {
+  id          String            @id @default(cuid())
+  policyId    String
+  policy      OrganizationPolicy @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  version     Int
+  source      String
+  actorId     String?
+  snapshot    Json
+  createdAt   DateTime          @default(now())
+
+  @@unique([policyId, version])
+  @@index([policyId, createdAt])
+}
+
+model OrganizationJoinRequest {
+  id             String                       @id @default(cuid())
+  organizationId String
+  organization   Organization                 @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status         OrganizationJoinRequestStatus @default(PENDING)
+  createdAt      DateTime                     @default(now())
+  resolvedAt     DateTime?
+  resolvedById   String?
+
+  @@unique([organizationId, userId])
+  @@index([organizationId, status, createdAt])
 }
 
 /// Platform-admin-controlled allow-list for organizations that receive a paid course at no charge.
@@ -1135,10 +1303,14 @@ model OrganizationCreditPurchase {
   seatCourseId   String?
   seatCourse     Course?      @relation(fields: [seatCourseId], references: [id], onDelete: SetNull)
   seatQuantity   Int?
+  /// Unique purchase for a paid organization-to-organization course share.
+  organizationShareId String? @unique
   amountCents    Int
   currency       String       @default("USD")
   status         String       @default("PENDING")
   checkoutId     String?      @unique
+  checkoutUrl    String?      @db.Text
+  checkoutCreatedAt DateTime?
   orderId        String?      @unique
   createdAt      DateTime     @default(now())
   paidAt         DateTime?
@@ -1454,6 +1626,8 @@ model InstructorWithdrawal {
   note         String                      @db.VarChar(240)
   /// Payment ids included when the request was created. Kept after a rejection.
   paymentIds   String[]
+  /// Payment ids later refunded while the request was pending; retained separately for audit.
+  refundedPaymentIds String[] @default([])
   requestedAt  DateTime                    @default(now())
   resolvedAt   DateTime?
   resolvedById String?
@@ -2201,10 +2375,28 @@ model AdminAuditLog {
   @@index([actorId])
 }
 
-/// One "Ask about this chapter" question. Rows only count usage: neither the question
-/// nor the answer is stored, and there is no key here. The daily and per-minute limits
-/// read these rows, so they survive restarts. Course and chapter ids are plain strings
-/// so the usage history outlives an archived or deleted chapter.
+enum AiAnswerRating {
+  HELPFUL
+  NOT_HELPFUL
+}
+
+/// Who produced an evaluation. RULE = deterministic heuristics, AI = an independent model,
+/// HUMAN = an administrator. Scores from different kinds are never merged.
+enum AiEvaluatorKind {
+  RULE
+  AI
+  HUMAN
+}
+
+/// One "Ask about this chapter" exchange: the usage row the daily and per-minute limits read,
+/// plus (since docs/18-ai-answer-quality.mdx) the text and signals needed to judge answer quality.
+///
+/// Question and answer text are kept for LEARNER_QA_RETENTION_DAYS (default 90). The retention job
+/// then nulls the text, the question hash and the feedback comment and sets `contentPurgedAt`; the
+/// row itself stays so usage counts and the non-content labels (category, signals, rating) survive.
+/// Only administrators can read the text (/api/v1/admin/ai-quality), and each read of one exchange is
+/// written to AdminAuditLog. Course and chapter ids are plain strings so the history outlives an
+/// archived or deleted chapter. There is no key here.
 model LearnerQuestion {
   id           String   @id @default(cuid())
   userId       String
@@ -2215,8 +2407,79 @@ model LearnerQuestion {
   outputTokens Int      @default(0)
   createdAt    DateTime @default(now())
 
+  /// The learner's question (max 500 chars). Null on rows from before this column and after retention.
+  question     String?  @db.Text
+  /// The model's answer. Null when the call was billed but returned nothing usable, and after retention.
+  answer       String?  @db.Text
+  /// Rule-based topic from shared/api/ai-quality.ts (QUESTION_CATEGORIES). Null on older rows.
+  category     String?  @db.VarChar(24)
+  /// Rule-based learner signals, e.g. SIMPLIFY_REQUEST, CORRECTION, CLARIFICATION.
+  signals      String[] @default([])
+  /// sha256 of the normalised question, so repeated questions group without comparing text.
+  questionHash String?  @db.VarChar(64)
+  /// Model id that produced the answer.
+  model        String?  @db.VarChar(120)
+  /// Time the provider took to finish the answer, in milliseconds. Null when not measured.
+  latencyMs    Int?
+  answerChars  Int?
+  /// The assistant declined (off-topic or refused). A decline is not a quality failure by itself.
+  declined     Boolean  @default(false)
+  isFollowUp   Boolean  @default(false)
+  /// The earlier exchange this one follows up, when the browser named one that belongs to this learner.
+  followUpOfId String?
+  contentPurgedAt DateTime?
+
+  /// Optional learner feedback on this answer. Null means the learner gave none, not that it was good.
+  feedbackRating   AiAnswerRating?
+  /// Only with NOT_HELPFUL: keys from shared/api/ai-quality.ts (FEEDBACK_REASONS).
+  feedbackReasons  String[]        @default([])
+  feedbackComment  String?         @db.Text
+  feedbackAt       DateTime?
+
+  evaluations  AiAnswerEvaluation[]
+
   @@index([createdAt])
   @@index([userId, createdAt])
+  @@index([courseId, createdAt])
+  @@index([chapterId, createdAt])
+  @@index([feedbackRating, createdAt])
+  @@index([questionHash])
+}
+
+/// A judgement of one answer. At most one row per exchange and evaluator kind (re-running replaces it).
+///
+/// `accuracy` is deliberately separate: only a HUMAN reviewer may set it (a database CHECK enforces
+/// this), because no automatic check proves factual correctness. The AI evaluator instead records
+/// `groundedness`, how well the answer agrees with the chapter text, which is a consistency check
+/// against reference material and not a claim that the answer is correct.
+model AiAnswerEvaluation {
+  id          String          @id @default(cuid())
+  questionId  String
+  learnerQuestion LearnerQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  evaluator   AiEvaluatorKind
+  /// 1 (poor) to 5 (good). Null when the evaluator could not judge that dimension.
+  relevance    Int?
+  completeness Int?
+  clarity      Int?
+  /// HUMAN only. 1 (wrong) to 5 (verified correct).
+  accuracy     Int?
+  /// AI only: SUPPORTED, PARTIAL, UNSUPPORTED or NOT_COVERED against the chapter text.
+  groundedness String?         @db.VarChar(16)
+  /// Issue keys (AI_EVALUATION_FLAGS / HUMAN_REVIEW_FLAGS in shared/api/ai-quality.ts).
+  flags       String[]        @default([])
+  /// Why each score was given: { relevance?, completeness?, clarity?, groundedness?, note? }. Emptied by retention.
+  rationale   Json            @default("{}")
+  /// Model id for AI rows.
+  model       String?         @db.VarChar(120)
+  /// Administrator who wrote a HUMAN row (a plain id, so the review outlives the account).
+  reviewerId  String?
+  inputTokens  Int            @default(0)
+  outputTokens Int            @default(0)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@unique([questionId, evaluator])
+  @@index([evaluator, createdAt])
 }
 
 /// One model call paid for with the platform's own AI key (short-answer grading without a
@@ -2372,6 +2635,27 @@ model ShellLabProgress {
   @@map("shell_lab_progress")
 }
 
+/// A learner's saved work and best check result for one visual lab.
+/// Keeps the latest design snapshot so the learner can return to their board, and records
+/// whether they passed all checks (first pass awards XP once through the ledger).
+model VisualLabProgress {
+  userId         String
+  labSlug        String
+  passed         Boolean   @default(false)
+  checksPassed   Int       @default(0)
+  checksTotal    Int       @default(0)
+  /// Optional board or answer snapshot for resuming the lab later.
+  designSnapshot Json?
+  passedAt       DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, labSlug])
+  @@index([userId, passed])
+  @@map("visual_lab_progress")
+}
+
 enum DesktopPlatform {
   DARWIN
   WIN32
@@ -2518,6 +2802,87 @@ model TeachingClassDueDate {
   @@unique([classId, moduleId])
 }
 
+// --- Multi-step approval workflows (see services/approvals) ---------------------------------
+
+enum ApprovalAction {
+  MEMBER_ROLE_CHANGE
+  MEMBER_REMOVE
+  ADMIN_INVITE
+  EMAIL_DOMAIN_CHANGE
+  /// Changing or disabling a workflow that is already on. Never has its own ApprovalWorkflow row.
+  WORKFLOW_CHANGE
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  EXECUTING
+  EXECUTED
+  REJECTED
+  EXPIRED
+  CANCELLED
+  FAILED
+}
+
+enum ApprovalVerdict {
+  APPROVE
+  REJECT
+}
+
+model ApprovalWorkflow {
+  id                String         @id @default(cuid())
+  organizationId    String
+  organization      Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  action            ApprovalAction
+  enabled           Boolean        @default(true)
+  requiredApprovals Int            @default(1)
+  approverIds       String[]
+  expiresInHours    Int            @default(72)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@unique([organizationId, action])
+}
+
+model ApprovalRequest {
+  id                String             @id @default(cuid())
+  organizationId    String
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  action            ApprovalAction
+  requestedById     String
+  payload           Json
+  summary           String
+  status            ApprovalStatus     @default(PENDING)
+  /// Snapshots, so editing a workflow never changes a request that is already open.
+  requiredApprovals Int
+  approverIds       String[]
+  /// Set while the request is open and cleared once it closes: blocks duplicate open requests.
+  openKey           String?
+  expiresAt         DateTime
+  resolvedAt        DateTime?
+  executedAt        DateTime?
+  failureReason     String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  decisions         ApprovalDecision[]
+
+  @@unique([organizationId, openKey])
+  @@index([organizationId, status, createdAt])
+  @@index([status, expiresAt])
+}
+
+model ApprovalDecision {
+  id         String          @id @default(cuid())
+  requestId  String
+  request    ApprovalRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  approverId String
+  verdict    ApprovalVerdict
+  comment    String?
+  createdAt  DateTime        @default(now())
+
+  @@unique([requestId, approverId])
+}
+
 /// What a person may do in an organisation. ADMIN runs the organisation and sees every class in it;
 /// MENTOR creates and runs courses and classes in it; LEARNER joins them. Neither grants the platform instructor role.
 enum OrganizationRole {
@@ -2534,6 +2899,21 @@ model OrganizationMember {
   user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   role           OrganizationRole
   createdAt      DateTime         @default(now())
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+/// Durable opt-out from automatic organization re-entry after a member leaves or is removed.
+model OrganizationMemberRemoval {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  removedById    String?
+  removedBy      User?        @relation("OrganizationMemberRemovalActor", fields: [removedById], references: [id], onDelete: SetNull)
+  removedAt      DateTime     @default(now())
 
   @@unique([organizationId, userId])
   @@index([userId])

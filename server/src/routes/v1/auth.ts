@@ -1,5 +1,6 @@
 import { Router } from "express";
 import * as auth from "../../controllers/auth.js";
+import * as sso from "../../controllers/sso.js";
 import * as accountSecurity from "../../controllers/account-security.js";
 import { authenticate, optionalAuth } from "../../middlewares/authenticate.js";
 import { userRateLimit } from "../../middlewares/rate-limit.js";
@@ -7,6 +8,7 @@ import { validateBody, validateQuery } from "../../middlewares/validate.js";
 import { requireVerified } from "../../middlewares/require-verified.js";
 import * as desktop from "../../controllers/desktop-auth.js";
 import { z } from "zod";
+import { authEmailSchema } from "../../shared/lib/auth-validation.js";
 import {
   changePasswordBody,
   mfaCodeBody,
@@ -43,6 +45,28 @@ router.get("/me", authenticate, auth.me);
 router.patch("/password", authenticate, userRateLimit({ scope: "change-password", max: 10, windowMs: 15 * 60_000 }), validateBody(changePasswordBody), auth.updatePassword);
 router.patch("/account-setup", authenticate, userRateLimit({ scope: "account-setup", max: 5, windowMs: 15 * 60_000 }), validateBody(accountSetupBody), auth.completeAccountSetup);
 
+const sessionLimiter = userRateLimit({ scope: "account-sessions", max: 20, windowMs: 15 * 60_000 });
+router.get("/sessions", authenticate, accountSecurity.listSessions);
+router.delete("/sessions", authenticate, sessionLimiter, accountSecurity.revokeOtherSessions);
+router.delete("/sessions/:id", authenticate, sessionLimiter, accountSecurity.revokeSession);
+
+router.get("/devices", authenticate, requireVerified, accountSecurity.listDevices);
+router.post("/devices", authenticate, requireVerified,
+  userRateLimit({ scope: "trust-device", max: 10, windowMs: 15 * 60_000 }),
+  validateBody(z.object({ password: z.string().max(128).optional(), code: z.string().trim().max(40).optional() })),
+  accountSecurity.trustDevice);
+router.delete("/devices/:id", authenticate, requireVerified, sessionLimiter, accountSecurity.removeDevice);
+
+// Keyed by email and token, not IP: server actions all reach the API from the web server's address.
+router.post("/password-reset",
+  validateBody(z.object({ email: authEmailSchema })),
+  userRateLimit({ scope: "password-reset", max: 5, windowMs: 15 * 60_000, keyFrom: emailFromBody }),
+  accountSecurity.requestPasswordReset);
+router.post("/password-reset/confirm",
+  validateBody(z.object({ token: proof, newPassword: z.string().min(8, "Password must be at least 8 characters").max(128) })),
+  userRateLimit({ scope: "password-reset-confirm", max: 10, windowMs: 15 * 60_000, keyFrom: (req: { body: { token?: string } }) => req.body?.token ?? "" }),
+  accountSecurity.confirmPasswordReset);
+
 const mfaLimiter = userRateLimit({ scope: "account-mfa", max: 10, windowMs: 15 * 60_000 });
 router.get("/mfa", authenticate, requireVerified, accountSecurity.getMfaStatus);
 router.post("/mfa/enroll", authenticate, requireVerified, mfaLimiter, accountSecurity.beginMfaEnrollment);
@@ -58,6 +82,9 @@ router.get("/magic-link/verify", validateQuery(magicLinkVerifyQuery), auth.verif
 router.get("/providers", auth.providers);
 router.get("/google", userRateLimit({ scope: "google", max: 20 }), auth.startGoogle);
 router.get("/google/callback", userRateLimit({ scope: "google-callback", max: 20 }), auth.finishGoogle);
+
+router.get("/sso", userRateLimit({ scope: "sso", max: 20 }), sso.start);
+router.get("/sso/callback", userRateLimit({ scope: "sso-callback", max: 20 }), sso.callback);
 
 router.get("/confirm-email", validateQuery(confirmEmailQuery), auth.confirmEmail);
 router.get("/dev-login", validateQuery(devLoginQuery), auth.devLogin);

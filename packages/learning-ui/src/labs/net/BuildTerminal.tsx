@@ -75,8 +75,8 @@ export function BuildTerminal({ world, selected, suggested, onSelect, onWorld }:
   }
 
   return (
-    <div className="flex min-h-[20rem] flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-100">
-      <div className="flex flex-wrap items-center gap-1 border-b border-zinc-800 px-2 py-1.5" role="tablist" aria-label="Terminals">
+    <div className="flex min-h-[20rem] flex-col overflow-hidden rounded-[10px] border border-border bg-[#0A0F2C] text-slate-100">
+      <div className="flex flex-wrap items-center gap-1 border-b border-white/10 px-2.5 py-2" role="tablist" aria-label="Terminals">
         {shells.map((d) => (
           <button
             key={d.id}
@@ -84,35 +84,35 @@ export function BuildTerminal({ world, selected, suggested, onSelect, onWorld }:
             role="tab"
             aria-selected={d.id === selected}
             onClick={() => onSelect(d.id)}
-            className={`min-h-8 rounded-md px-2 py-0.5 font-mono text-xs ${d.id === selected ? "bg-zinc-100 text-zinc-900" : "text-zinc-400 hover:bg-zinc-800"}`}
+            className={`min-h-8 rounded-[5px] px-2.5 py-0.5 font-mono text-xs font-semibold transition-colors ${d.id === selected ? "bg-[#2434E0] text-white" : "text-slate-300 hover:bg-white/10"}`}
           >
             {d.id}
           </button>
         ))}
       </div>
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-3 py-2 font-mono text-[12px] leading-relaxed" aria-live="polite">
-        {mine.length === 0 && <p className="text-zinc-500">Type a command, for example ip addr, then press Enter. Type help for the list.</p>}
+        {mine.length === 0 && <p className="text-slate-400">Type a command, for example ip addr, then press Enter. Type help for the list.</p>}
         {mine.map((e, i) => (
           <div key={i} className="mb-2">
             <div>
-              <span className="text-emerald-400">{prompt(device)}</span>
+              <span className="text-[#3DDC97]">{prompt(device)}</span>
               {e.command}
             </div>
-            {e.output && <pre className="whitespace-pre-wrap break-words text-zinc-200">{e.output}</pre>}
+            {e.output && <pre className="whitespace-pre-wrap break-words text-slate-200">{e.output}</pre>}
           </div>
         ))}
       </div>
       {suggested && suggested.length > 0 && (
-        <div className="flex flex-wrap gap-1 border-t border-zinc-800 px-2 py-1.5">
+        <div className="flex flex-wrap gap-1 border-t border-white/10 px-2.5 py-1.5">
           {suggested.map((s) => (
-            <button key={s} type="button" onClick={() => run(s)} className="min-h-8 rounded-md bg-zinc-800 px-2 py-0.5 font-mono text-[11px] text-zinc-200 hover:bg-zinc-700">
+            <button key={s} type="button" onClick={() => run(s)} className="min-h-8 rounded-[5px] border border-white/15 bg-white/5 px-2 py-0.5 font-mono text-[11px] text-slate-200 hover:border-[#7A8BFF] hover:bg-white/10">
               {s}
             </button>
           ))}
         </div>
       )}
-      <label className="flex items-center gap-1 border-t border-zinc-800 px-3 py-2 font-mono text-[12px]">
-        <span className="text-emerald-400">{prompt(device)}</span>
+      <label className="flex items-center gap-1 border-t border-white/10 bg-black/25 px-3 py-2 font-mono text-[12px]">
+        <span className="text-[#3DDC97]">{prompt(device)}</span>
         <input
           value={line}
           onChange={(e) => setLine(e.target.value)}
@@ -121,7 +121,7 @@ export function BuildTerminal({ world, selected, suggested, onSelect, onWorld }:
           autoCapitalize="off"
           autoComplete="off"
           aria-label={`Command for ${selected}`}
-          className="min-w-0 flex-1 bg-transparent text-zinc-100 outline-none"
+          className="min-w-0 flex-1 bg-transparent text-slate-100 outline-none"
         />
       </label>
     </div>

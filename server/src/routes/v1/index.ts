@@ -22,12 +22,14 @@ import eventRoutes from "./events.js";
 import publicRoutes from "./public.js";
 import certificateRoutes from "./certificates.js";
 import shellLabRoutes from "./shell-labs.js";
+import visualLabRoutes from "./visual-labs.js";
 import desktopRoutes from "./desktop.js";
 import classRoutes from "./classes.js";
 import teachClassRoutes from "./teach-classes.js";
 import organizationRoutes from "./organizations.js";
 import voiceRoutes from "./voice.js";
 import dataCenterRoutes from "./data-center.js";
+import scimRoutes from "./scim.js";
 import { enforceDesktopMinVersion } from "../../middlewares/desktop-version.js";
 
 // First-party API, versioned. JSON routes use the { success, data } envelope;
@@ -62,10 +64,12 @@ router.use("/events", eventRoutes);
 router.use("/public", publicRoutes);
 router.use("/certificates", certificateRoutes);
 router.use("/shell-labs", shellLabRoutes);
+router.use("/visual-labs", visualLabRoutes);
 router.use("/desktop", desktopRoutes);
 router.use("/classes", classRoutes);
 router.use("/organizations", organizationRoutes);
 router.use("/voice", voiceRoutes);
 router.use("/data-center", dataCenterRoutes);
+router.use("/scim/v2", scimRoutes);
 
 export default router;

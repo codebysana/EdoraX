@@ -24,6 +24,7 @@
   "dependencies": {
     "@base-ui/react": "^1.6.0",
     "@buildment/learning-ui": "file:../packages/learning-ui",
+    "@iconify/react": "^6.0.5",
     "@mdxeditor/editor": "^4.2.0",
     "@sapphi-red/web-noise-suppressor": "0.4.2",
     "@sentry/nextjs": "^10.69.0",

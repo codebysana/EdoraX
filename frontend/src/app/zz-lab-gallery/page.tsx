@@ -11,7 +11,7 @@ export default async function LabGalleryPage({ searchParams }: { searchParams: P
     <Link
       key={label}
       href={`/zz-lab-gallery?theme=${th}&names=${nm}`}
-      className={`rounded-full border px-3 py-1 text-sm ${on ? "border-blue-600 bg-blue-600 text-white" : "border-border hover:bg-muted"}`}
+      className={`rounded-full border px-3 py-1 text-sm ${on ? "border-[#2434E0] bg-[#2434E0] text-white dark:border-[#7A8BFF] dark:bg-[#7A8BFF] dark:text-[#0A0F2C]" : "border-border hover:bg-muted"}`}
     >
       {label}
     </Link>

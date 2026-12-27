@@ -11,6 +11,7 @@ import { NotificationPreferencesForm } from "@/components/notifications/notifica
 import { MfaSettingsCard } from "@/components/admin/admin-mfa-card";
 import { AiKeySettings } from "@/components/learner/ai-key-settings";
 import { DataCenterLink } from "@/components/data-center/data-center-link";
+import { SessionsSection } from "@/components/auth/sessions-section";
 
 export default async function InstructorProfilePage() {
   await requireTeachSurface();
@@ -76,6 +77,7 @@ export default async function InstructorProfilePage() {
                 <MfaSettingsCard mode="account" enabled={mfa.enabled} recoveryCodesRemaining={mfa.recoveryCodesRemaining} />
                 <PasswordForm />
                 <DataCenterLink />
+                <SessionsSection mfaEnabled={mfa.enabled} />
               </div>
             ),
           },

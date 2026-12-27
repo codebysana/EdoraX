@@ -1,7 +1,14 @@
 import { apiHeaders, fetchApiResponse, parseApiResponse } from "@/lib/api-client";
 import { STREAM_ERROR_MARK, splitStreamed, type QaTurn } from "@/lib/chapter-question";
+import type { ChapterAskDepth, ChapterAskStyle } from "@/shared/api/chapters";
 
-export type StreamResult = { remaining: number; dailyLimit: number; answer: string };
+export type StreamResult = {
+  remaining: number;
+  dailyLimit: number;
+  answer: string;
+  /** Id of the stored exchange (X-Question-Id), or null from an older API. Needed to send feedback. */
+  questionId: string | null;
+};
 
 /** Number from a response header, or the fallback when the header is missing or not a number. */
 function headerNumber(response: Response, name: string, fallback: number): number {
@@ -17,16 +24,28 @@ function headerNumber(response: Response, name: string, fallback: number): numbe
 export async function streamChapterAnswer(input: {
   chapterId: string;
   question: string;
+  style?: ChapterAskStyle;
+  depth?: ChapterAskDepth;
   previous?: QaTurn;
+  /** Id of the exchange `previous` came from, so the server can link the follow-up to it. */
+  previousId?: string;
   signal?: AbortSignal;
-  fallback: Omit<StreamResult, "answer">;
+  fallback: Omit<StreamResult, "answer" | "questionId">;
   onText: (answerSoFar: string) => void;
 }): Promise<StreamResult> {
   const response = await fetchApiResponse(`/api/v1/chapters/${input.chapterId}/ask`, {
     method: "POST",
     signal: input.signal,
     headers: { ...apiHeaders({ json: true }), Accept: "text/plain, application/json" },
-    body: JSON.stringify({ question: input.question, stream: true, ...(input.previous ? { previous: input.previous } : {}) }),
+    body: JSON.stringify({
+      question: input.question,
+      stream: true,
+      ...(input.style ? { style: input.style } : {}),
+      ...(input.depth ? { depth: input.depth } : {}),
+      // Only the text travels: the exchange id goes separately, so the server can check it belongs to this learner.
+      ...(input.previous ? { previous: { question: input.previous.question, answer: input.previous.answer } } : {}),
+      ...(input.previous && input.previousId ? { previousId: input.previousId } : {}),
+    }),
   });
   if (!response.ok || !response.headers.get("content-type")?.startsWith("text/plain") || !response.body) {
     // Throws ApiError for an error envelope; a surprise success shape is treated as a failure too.
@@ -52,5 +71,5 @@ export async function streamChapterAnswer(input: {
   const { answer, failure } = splitStreamed(text);
   if (text.includes(STREAM_ERROR_MARK)) throw new Error(failure ?? "The answer stopped early.");
   input.onText(answer);
-  return { ...counts, answer };
+  return { ...counts, answer, questionId: response.headers.get("x-question-id") };
 }

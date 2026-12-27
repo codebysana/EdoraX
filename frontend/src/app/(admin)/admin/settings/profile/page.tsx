@@ -7,6 +7,7 @@ import { AdminMfaCard } from "@/components/admin/admin-mfa-card";
 import { NotificationPreferencesForm } from "@/components/notifications/notification-preferences-form";
 import { AdminPageHeader } from "@/components/admin/admin-ui";
 import { DataCenterLink } from "@/components/data-center/data-center-link";
+import { SessionsSection } from "@/components/auth/sessions-section";
 
 export default async function AdminProfilePage() {
   const user = await requireRole("ADMIN");
@@ -28,6 +29,7 @@ export default async function AdminProfilePage() {
           <div className="space-y-4">
             <AdminMfaCard enabled={enabled} recoveryCodesRemaining={recoveryCodesRemaining} />
             <DataCenterLink />
+            <SessionsSection mfaEnabled={enabled} />
           </div>
         }
         notifications={<NotificationPreferencesForm initial={notificationPreferences} showAdmin />}

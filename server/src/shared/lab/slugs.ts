@@ -34,3 +34,39 @@ const labSlugSet: ReadonlySet<string> = new Set(LAB_SLUGS);
 export function isLabSlug(value: unknown): value is LabSlug {
   return typeof value === "string" && labSlugSet.has(value);
 }
+
+/**
+ * How many checks each lab scores: a challenge lab's checks, the four target
+ * checks for a plain HLD lab, a net lab's checks / plan needs / build goals.
+ * The server validates saved progress against this so a client cannot claim
+ * a pass with a made-up total (the old 1/1 trick). A frontend test keeps
+ * these counts identical to the lab registry specs — update both together
+ * when a lab's checks change. 0 means the lab scores nothing (explore).
+ */
+export const LAB_CHECK_COUNTS: Record<LabSlug, number> = {
+  "hld-m2-utilisation-knee": 4,
+  "hld-m4-three-tiers": 4,
+  "hld-m20-wasla-redirects": 4,
+  "hld-visual-url-shortener": 11,
+  "hld-visual-news-feed": 11,
+  "hld-visual-chat": 11,
+  "hld-visual-product-search": 12,
+  "hld-visual-ride-matching": 11,
+  "hld-visual-ticket-drop": 11,
+  "hld-visual-web-crawler": 11,
+  "hld-visual-video-platform": 9,
+  "aws-web-tier": 4,
+  "k8s-web-app": 4,
+  "docker-compose-stack": 4,
+  "linux-single-host": 4,
+  "net-explore-office": 0,
+  "net-lab-fix-office": 4,
+  "net-lab-plan-school": 6,
+  "net-lab-build-two-subnets": 5,
+  "net-lab-home-router": 5,
+  "net-lab-no-internet": 6,
+};
+
+export function labCheckCount(slug: LabSlug): number {
+  return LAB_CHECK_COUNTS[slug];
+}

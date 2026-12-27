@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { LAB_SLUGS } from "@/shared/lab/slugs";
 import { labRegistry } from "@buildment/learning-ui/labs/registry";
 import { runChallenge } from "@buildment/learning-ui/labs/challenge";
-import { compareDesigns } from "@buildment/learning-ui/labs/solution";
+import { compareDesigns, formatComparePropValue } from "@buildment/learning-ui/labs/solution";
+import { COMPONENT_CATALOG } from "@buildment/learning-ui/labs/catalog";
 import { hldVisualUrlShortener as shortener } from "@buildment/learning-ui/labs/hld-visual-url-shortener/data";
 import type { Board, HldLabSpec } from "@buildment/learning-ui/labs/types";
 import { checkIdsOf, validateLabSpec } from "@buildment/learning-ui/labs/types";
@@ -146,5 +147,32 @@ describe("compare with mine", () => {
     const text = compare(mine).lines.map((l) => l.text).join("\n");
     expect(text).toMatch(/links worker to database\. Yours does not\./);
     expect(text).toMatch(/added a nosql store that the reference does not use/);
+  });
+
+  it("populates structured parts, mineNodes, and missingLinks for split comparison", () => {
+    const mine = board(shortener.solution!.board);
+    mine.nodes.find((n) => n.id === "app")!.props!.count = 2;
+    mine.edges = mine.edges.filter((e) => !(e.from === "w" && e.to === "db"));
+    mine.nodes.push({ id: "extra", kind: "nosql", x: 0, y: 0 });
+    const r = compare(mine);
+
+    expect(r.mineNodes["extra"]).toMatchObject({ state: "diff" });
+    expect(r.mineNodes["app"]).toMatchObject({ state: "diff" });
+    expect(r.mineNodes["db"]).toMatchObject({ state: "matched" });
+
+    const appPart = r.parts.find((p) => p.kind === "app-server");
+    expect(appPart).toMatchObject({ status: "diff", refNodeId: "app", mineNodeId: "app" });
+    expect(appPart!.props.some((pr) => pr.id === "count" && pr.mineRaw === 2)).toBe(true);
+
+    const extraPart = r.parts.find((p) => p.kind === "nosql" && p.status === "extra");
+    expect(extraPart).toMatchObject({ mineNodeId: "extra", mineCount: 1, refCount: 0 });
+
+    expect(r.missingLinks).toEqual(
+      expect.arrayContaining([expect.objectContaining({ from: "worker", to: "database" })]),
+    );
+
+    const toggleProp = COMPONENT_CATALOG.database.properties.find((p) => p.id === "multiAz")!;
+    expect(formatComparePropValue(toggleProp, 1)).toBe("On");
+    expect(formatComparePropValue(toggleProp, 0)).toBe("Off");
   });
 });

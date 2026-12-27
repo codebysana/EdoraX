@@ -71,6 +71,8 @@ export const NOTIFICATION_TYPES = [
   "data.export_failed",
   "account.deletion_requested",
   "account.deleted",
+  "approval.requested",
+  "approval.decided",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

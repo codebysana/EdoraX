@@ -1,16 +1,24 @@
 "use client";
 
-// The settings cassette. It opens from the Tune key that appears on a component when
-// you hover, focus or select it (always there on touch), never by default, one at a time. On a wide board it grows
-// out beside the component it belongs to; on a narrow one (a phone) it is a deck
-// docked along the bottom while the component is panned into view above it. The
-// frame and the tactile controls are shared UI (packages/learning-ui, lab-ui); this
-// file only decides what goes inside, from the lab catalog.
+// Component inspector / configuration panel rendered either inside the docked
+// right workspace column, mobile bottom sheet, or specimen sheet. Native to
+// Edorax's flat Paper + Cobalt system with filled Iconify icons.
 
 import type { ComponentProps, CSSProperties } from "react";
-import { Trash2 } from "lucide-react";
 import {
-  CASSETTE_FOCUS, Cassette as SharedCassette, CassetteReadout, CassetteSection, CassetteSlider, CassetteSwitch, SegmentedGroup, Stepper, anchorStyle, loadPercent, loadState,
+  CASSETTE_FOCUS,
+  Cassette as SharedCassette,
+  CassetteReadout,
+  CassetteSection,
+  CassetteSlider,
+  CassetteSwitch,
+  KIND_BRAND_ICON,
+  SegmentedGroup,
+  Stepper,
+  UiIcon,
+  anchorStyle,
+  loadPercent,
+  loadState,
 } from "../lab-ui";
 import type { ComponentKind, PropertyDef, PropertyGroup } from "./catalog";
 import { COMPONENT_CATALOG, roleOf, sizesFor } from "./catalog";
@@ -23,9 +31,18 @@ import { useNames } from "./names-context";
 export { anchorStyle };
 
 const GROUP_ORDER: PropertyGroup[] = ["Capacity", "Scaling", "Resilience", "Behaviour"];
-const GROUP_LABEL: Record<PropertyGroup, string> = { Capacity: "Size and count", Scaling: "Grows by itself", Resilience: "Stays up", Behaviour: "How it acts" };
-const FAMILY_NAME: Record<string, string> = { general: "balanced", compute: "CPU", memory: "memory" };
-const FAMILY_TITLE: Record<string, string> = { general: "A balance of CPU and memory", compute: "More CPU for its memory", memory: "More memory for its CPU" };
+const GROUP_LABEL: Record<PropertyGroup, string> = {
+  Capacity: "Size & count",
+  Scaling: "Autoscaling",
+  Resilience: "Resilience",
+  Behaviour: "Behaviour",
+};
+const FAMILY_NAME: Record<string, string> = { general: "Balanced", compute: "CPU", memory: "Memory" };
+const FAMILY_TITLE: Record<string, string> = {
+  general: "A balance of CPU and memory",
+  compute: "More CPU for its memory",
+  memory: "More memory for its CPU",
+};
 const SCALING_FIELDS = new Set(["minCount", "maxCount", "targetUtil"]);
 
 /** Plain words for what a cache did with the reads it was asked. */
@@ -34,14 +51,22 @@ export function cacheSentence(s: { hitRate: number; reads: number; hits: number;
   return `Asked ${n(s.reads)}/s. Answered itself ${n(s.hits)}/s (${Math.round(s.hitRate * 100)}% hits). Went on to the database ${n(s.misses)}/s. A cache hit means the database is never asked.`;
 }
 
-/** The shared cassette frame, coloured and glyphed from a component kind. */
-export function Cassette({ kind, ...rest }: Omit<ComponentProps<typeof SharedCassette>, "role" | "color"> & { kind: ComponentKind }) {
-  return <SharedCassette role={roleOf(kind)} color={colorOf(kind)} {...rest} />;
+/** Shared inspector frame coloured and glyphed from a component kind + naming mode. */
+export function Cassette({
+  kind,
+  ...rest
+}: Omit<ComponentProps<typeof SharedCassette>, "role" | "color" | "brand"> & { kind: ComponentKind }) {
+  const { mode } = useNames();
+  const brand = mode === "aws" || kind.startsWith("aws-") ? KIND_BRAND_ICON[kind] : undefined;
+  return <SharedCassette role={roleOf(kind)} brand={brand} color={colorOf(kind)} {...rest} />;
 }
 
-/** One configurable property as a tactile control: segmented sizes, steppers, detent sliders, switches. */
+/** Configurable component property rendered with native Paper controls + Animate UI segmented glide. */
 function PropertyField({
-  kind, p, value, onChange,
+  kind,
+  p,
+  value,
+  onChange,
 }: {
   kind: ComponentKind;
   p: PropertyDef;
@@ -53,9 +78,16 @@ function PropertyField({
   const aws = AWS_PROPS[kind]?.[p.id];
   const label = aws && mode === "aws" ? aws.label : p.label;
   const help = aws && mode === "aws" ? aws.meaning : p.help;
-  const row = "mb-2.5";
-  const head = <div className="mb-1 flex items-center justify-between text-[12px] text-slate-200" title={help}>{label}</div>;
-  const note = help && mode === "aws" ? <div className="mt-0.5 text-[10.5px] leading-snug text-slate-300">{help}</div> : null;
+  const row = "mb-3 last:mb-0";
+  const head = (
+    <div className="mb-1.5 flex items-center justify-between text-[12px] font-medium text-foreground" title={help}>
+      {label}
+    </div>
+  );
+  const note =
+    help && mode === "aws" ? (
+      <div className="mt-1 text-[11px] leading-snug text-muted-foreground">{help}</div>
+    ) : null;
 
   if (p.type === "size") {
     const tiers = sizesFor(p.sizeSet ?? "generic");
@@ -68,12 +100,17 @@ function PropertyField({
       <div className={row}>
         {head}
         {families.length > 1 ? (
-          <div className="mb-1">
+          <div className="mb-1.5">
             <SegmentedGroup
               label="Family"
               options={families.map((f) => ({ id: f, label: FAMILY_NAME[f] ?? f, title: FAMILY_TITLE[f] }))}
               value={current.family}
-              onChange={(f) => onChange(p.id, (tiers.find((t) => t.family === f && t.vcpu === current.vcpu) ?? tiers.find((t) => t.family === f)!).id)}
+              onChange={(f) =>
+                onChange(
+                  p.id,
+                  (tiers.find((t) => t.family === f && t.vcpu === current.vcpu) ?? tiers.find((t) => t.family === f)!).id,
+                )
+              }
             />
           </div>
         ) : null}
@@ -81,14 +118,27 @@ function PropertyField({
           label="Size"
           options={inFamily.map((t) => ({
             id: t.id,
-            label: short(t.id) === "small" ? "S" : short(t.id) === "medium" ? "M" : short(t.id) === "large" ? "L" : short(t.id) === "xlarge" ? "XL" : t.id,
+            label:
+              short(t.id) === "small"
+                ? "S"
+                : short(t.id) === "medium"
+                  ? "M"
+                  : short(t.id) === "large"
+                    ? "L"
+                    : short(t.id) === "xlarge"
+                      ? "XL"
+                      : t.id,
             title: `${t.vcpu} CPU cores, ${t.memoryGb} GB memory, $${t.pricePerHour}/h (illustrative)`,
           }))}
           value={current.id}
           onChange={(id) => onChange(p.id, id)}
         />
-        <div className="lab-mono mt-1 text-[11px] font-bold text-slate-100" data-testid="size-label">{info.label}</div>
-        <div className="text-[10.5px] leading-snug text-slate-300">{info.detail || `${current.vcpu} CPU cores, ${current.memoryGb} GB memory. ${current.capacityRule}`}</div>
+        <div className="lab-mono mt-1.5 text-[11.5px] font-bold text-foreground" data-testid="size-label">
+          {info.label}
+        </div>
+        <div className="text-[11px] leading-snug text-muted-foreground">
+          {info.detail || `${current.vcpu} CPU cores, ${current.memoryGb} GB memory. ${current.capacityRule}`}
+        </div>
       </div>
     );
   }
@@ -96,7 +146,12 @@ function PropertyField({
     return (
       <div className={row}>
         {head}
-        <SegmentedGroup label={label} options={(p.options ?? []).map((o) => ({ id: o, label: o }))} value={String(v)} onChange={(o) => onChange(p.id, o)} />
+        <SegmentedGroup
+          label={label}
+          options={(p.options ?? []).map((o) => ({ id: o, label: o }))}
+          value={String(v)}
+          onChange={(o) => onChange(p.id, o)}
+        />
         {note}
       </div>
     );
@@ -104,7 +159,7 @@ function PropertyField({
   if (p.type === "toggle") {
     return (
       <div className={row}>
-        <div className="flex items-center justify-between gap-2 text-[12px] text-slate-200" title={help}>
+        <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-foreground" title={help}>
           <span>{label}</span>
           <CassetteSwitch label={label} on={Number(v) > 0} onChange={(on) => onChange(p.id, on ? 1 : 0)} />
         </div>
@@ -115,9 +170,9 @@ function PropertyField({
   if (p.type === "ratio") {
     return (
       <div className={row}>
-        <div className="mb-1 flex items-center justify-between text-[12px] text-slate-200" title={help}>
+        <div className="mb-1 flex items-center justify-between text-[12px] font-medium text-foreground" title={help}>
           <span>{label}</span>
-          <span className="lab-mono font-bold text-white">{Math.round(Number(v) * 100)}%</span>
+          <span className="lab-mono font-bold text-[color:var(--lab-accent)]">{Math.round(Number(v) * 100)}%</span>
         </div>
         <CassetteSlider label={label} value={Number(v)} onChange={(n) => onChange(p.id, n)} />
         {note}
@@ -126,8 +181,8 @@ function PropertyField({
   }
   return (
     <div className={row}>
-      <div className="flex items-center justify-between gap-2 text-[12px] text-slate-200" title={help}>
-        <span>{label}</span>
+      <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-foreground" title={help}>
+        <span className="min-w-0 flex-1 leading-snug">{label}</span>
         <Stepper label={label} value={Number(v)} min={p.min} max={p.max} step={p.step} onChange={(n) => onChange(p.id, n)} />
       </div>
       {note}
@@ -136,7 +191,18 @@ function PropertyField({
 }
 
 export function SettingsDrawer({
-  id, kind, cfg, tier, anchor, floating, armed = false, onChange, onToggleDown, onRemove, onClose,
+  id,
+  kind,
+  cfg,
+  tier,
+  anchor,
+  floating,
+  docked,
+  armed = false,
+  onChange,
+  onToggleDown,
+  onRemove,
+  onClose,
 }: {
   id: string;
   kind: ComponentKind;
@@ -144,10 +210,9 @@ export function SettingsDrawer({
   tier?: TierLoad;
   anchor?: CSSProperties;
   floating?: boolean;
-  /** Armed to break on the next run. Break it only arms a part; Run tests is what breaks it. */
+  docked?: boolean;
   armed?: boolean;
   onChange: (key: string, value: number | string) => void;
-  /** Arms or disarms a working part, or restores a part that is down. */
   onToggleDown: () => void;
   onRemove: () => void;
   onClose?: () => void;
@@ -155,7 +220,6 @@ export function SettingsDrawer({
   const def = COMPONENT_CATALOG[kind];
   const { mode, nameOf } = useNames();
   const part = mode === "aws" ? AWS_PARTS[kind] : undefined;
-  // A managed service grows by itself, so how busy it is does not apply.
   const busy = tier && !tier.managed ? loadState(tier.utilisation) : null;
 
   return (
@@ -167,31 +231,73 @@ export function SettingsDrawer({
       subtitle={mode === "aws" ? def.label : def.vendor}
       anchor={anchor}
       floating={floating}
+      docked={docked}
       onClose={onClose}
     >
-      {part ? <p className="mb-2 text-[11px] leading-snug text-slate-300" data-testid="aws-meaning">{part.meaning}</p> : null}
+      {part ? (
+        <p className="mb-2.5 text-[12px] leading-snug text-muted-foreground" data-testid="aws-meaning">
+          {part.meaning}
+        </p>
+      ) : null}
 
       {armed && !cfg.down ? (
-        <div className="lab-mono mb-2.5 rounded-[5px] border border-dashed border-red-400/70 bg-black/30 px-2 py-1.5 text-[11px] font-bold leading-snug text-red-200" data-testid="armed-note">Armed. It breaks when you press Run tests.</div>
+        <div
+          className="mb-2.5 flex items-center gap-2 rounded-[6px] border border-dashed border-[color:var(--lab-down)] bg-[color:var(--lab-down-fill)] px-2.5 py-1.5 text-[11.5px] font-semibold text-[color:var(--lab-down-ink)]"
+          data-testid="armed-note"
+        >
+          <UiIcon name="fault" size={14} />
+          <span>Armed: breaks when you press Run tests.</span>
+        </div>
       ) : null}
 
       {cfg.down ? (
-        <div className="lab-mono mb-2.5 rounded-[5px] bg-black/40 px-2 py-1.5 text-[11px] font-bold uppercase tracking-wider text-red-300">Down. Requests through it fail.</div>
+        <div className="mb-2.5 flex items-center gap-2 rounded-[6px] border border-[color:var(--lab-down)]/40 bg-[color:var(--lab-down-fill)] px-2.5 py-1.5 text-[11.5px] font-semibold text-[color:var(--lab-down-ink)]">
+          <UiIcon name="failCircle" size={14} />
+          <span>Down. Requests through it fail.</span>
+        </div>
       ) : tier && tier.reachable ? (
         <>
-        <CassetteReadout tone={busy?.key ?? "ok"} items={[{ label: "Can serve", value: tier.managed ? "grows itself" : `${Math.round(tier.capacity).toLocaleString()}/s`, tone: "plain" }, { label: "How busy", value: tier.managed ? "n/a" : `${loadPercent(tier.utilisation)}%`, tone: "last" }, { label: "Cost", value: `$${tier.cost.toFixed(2)}/h`, tone: "plain" }]} />
-        {busy?.hint ? <p className="mb-2.5 text-[11px] leading-snug text-slate-200" data-testid="load-hint">{busy.hint}</p> : null}
+          <CassetteReadout
+            tone={busy?.key ?? "ok"}
+            items={[
+              { label: "Can serve", value: tier.managed ? "Scales itself" : `${Math.round(tier.capacity).toLocaleString()}/s`, tone: "plain" },
+              { label: "How busy", value: tier.managed ? "n/a" : `${loadPercent(tier.utilisation)}%`, tone: "last" },
+              { label: "Cost", value: `$${tier.cost.toFixed(2)}/h`, tone: "plain" },
+            ]}
+          />
+          {busy?.hint ? (
+            <p className="mb-2.5 text-[11.5px] leading-snug text-muted-foreground" data-testid="load-hint">
+              {busy.hint}
+            </p>
+          ) : null}
         </>
       ) : (
-        <div className="lab-mono mb-2.5 rounded-[5px] bg-black/40 px-2 py-1.5 text-[11px] text-slate-300">Not linked into the request path yet.</div>
+        <div className="mb-2.5 flex items-center gap-2 rounded-[6px] border border-border bg-muted/50 px-2.5 py-1.5 text-[11.5px] text-muted-foreground">
+          <UiIcon name="link" size={13} />
+          <span>Not linked into the request path yet.</span>
+        </div>
       )}
 
       {tier?.cacheStats && !cfg.down ? (
-        <div className="lab-mono mb-2.5 rounded-[5px] bg-black/30 px-2 py-1.5 text-[10.5px] leading-snug text-slate-200" data-testid="cache-stats">
-          <div className="flex justify-between gap-3"><span>asked of it</span><b>{Math.round(tier.cacheStats.reads).toLocaleString()}/s</b></div>
-          <div className="flex justify-between gap-3 text-emerald-300"><span>● found here (hit)</span><b>{Math.round(tier.cacheStats.hits).toLocaleString()}/s</b></div>
-          <div className="flex justify-between gap-3 text-amber-300"><span>◇ not here (miss)</span><b>{Math.round(tier.cacheStats.misses).toLocaleString()}/s</b></div>
-          <div className="mt-0.5 font-sans text-[10.5px] text-slate-300">A cache hit means the database is never asked.</div>
+        <div
+          className="mb-2.5 rounded-[8px] border border-border bg-muted/40 px-2.5 py-2 text-[11.5px] leading-snug text-foreground"
+          data-testid="cache-stats"
+        >
+          <div className="flex justify-between gap-3">
+            <span className="text-muted-foreground">Asked of it</span>
+            <b className="lab-mono">{Math.round(tier.cacheStats.reads).toLocaleString()}/s</b>
+          </div>
+          <div className="mt-0.5 flex justify-between gap-3 text-[color:var(--lab-ok-ink)]">
+            <span>Found here (hit)</span>
+            <b className="lab-mono">{Math.round(tier.cacheStats.hits).toLocaleString()}/s</b>
+          </div>
+          <div className="mt-0.5 flex justify-between gap-3 text-[color:var(--lab-warm-ink)]">
+            <span>Passed on (miss)</span>
+            <b className="lab-mono">{Math.round(tier.cacheStats.misses).toLocaleString()}/s</b>
+          </div>
+          <div className="mt-1 border-t border-border/70 pt-1 text-[11px] text-muted-foreground">
+            A cache hit means the database is never asked.
+          </div>
         </div>
       ) : null}
 
@@ -202,23 +308,59 @@ export function SettingsDrawer({
         if (fields.length === 0) return null;
         return (
           <CassetteSection key={group} title={GROUP_LABEL[group]}>
-            {fields.map((p) => <PropertyField key={p.id} kind={kind} p={p} value={cfg[p.id]} onChange={onChange} />)}
+            {fields.map((p) => (
+              <PropertyField key={p.id} kind={kind} p={p} value={cfg[p.id]} onChange={onChange} />
+            ))}
           </CassetteSection>
         );
       })}
 
-      {part ? <p className="mb-2 mt-1 rounded-[5px] border border-dashed border-slate-500 px-2 py-1 text-[10.5px] leading-snug text-slate-200" data-testid="aws-remember"><b className="lab-mono text-[9px] uppercase tracking-wider text-slate-300">Remember </b>{part.remember}</p> : null}
+      {part ? (
+        <div
+          className="mt-3 flex items-start gap-2 rounded-[6px] border border-border bg-muted/45 px-2.5 py-2 text-[11.5px] leading-snug text-muted-foreground"
+          data-testid="aws-remember"
+        >
+          <UiIcon name="solution" size={14} className="mt-0.5 text-[color:var(--lab-accent)]" />
+          <span>
+            <strong className="font-semibold text-foreground">Remember: </strong>
+            {part.remember}
+          </span>
+        </div>
+      ) : null}
 
-      <div className="mt-2 flex gap-2">
-        <button type="button" onClick={onToggleDown} aria-pressed={Boolean(cfg.down) || armed} data-testid="break-button"
-          title={cfg.down ? "Bring this part back up" : armed ? "Keep this part working on the next run" : "Arm this part to break on the next run. Nothing happens until you press Run tests."}
-          className={`lab-mono flex-1 rounded-[5px] border-2 px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide ${CASSETTE_FOCUS} ${cfg.down ? "border-emerald-400 text-emerald-300 hover:bg-emerald-400/10" : armed ? "border-dashed border-red-400 bg-red-400/15 text-red-200 hover:bg-red-400/25" : "border-red-400 text-red-300 hover:bg-red-400/10"}`}>
-          {cfg.down ? "Restore" : armed ? "Disarm" : "Break it"}
+      <div className="mt-3 flex gap-2 border-t border-border/70 pt-3">
+        <button
+          type="button"
+          onClick={onToggleDown}
+          aria-pressed={Boolean(cfg.down) || armed}
+          data-testid="break-button"
+          title={
+            cfg.down
+              ? "Bring this part back up"
+              : armed
+                ? "Keep this part working on the next run"
+                : "Arm this part to break on the next run. Nothing happens until you press Run tests."
+          }
+          className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-1.5 text-[12px] font-semibold transition-colors ${CASSETTE_FOCUS} ${
+            cfg.down
+              ? "border-[color:var(--lab-ok)] bg-[color:var(--lab-ok-fill)] text-[color:var(--lab-ok-ink)]"
+              : armed
+                ? "border-dashed border-[color:var(--lab-down)] bg-[color:var(--lab-down-fill)] text-[color:var(--lab-down-ink)]"
+                : "border-border bg-card text-[color:var(--lab-down-ink)] hover:border-[color:var(--lab-down)] hover:bg-[color:var(--lab-down-fill)]/50"
+          }`}
+        >
+          <UiIcon name="power" size={13} />
+          <span>{cfg.down ? "Restore" : armed ? "Disarm" : "Break it"}</span>
         </button>
         {kind !== "client" ? (
-          <button type="button" onClick={onRemove} aria-label={`Remove ${nameOf(kind)}`}
-            className={`lab-touch-target lab-mono flex h-[34px] items-center justify-center gap-1.5 rounded-[5px] border border-slate-500 px-2.5 text-[11px] font-bold uppercase tracking-wide text-slate-200 hover:border-red-400 hover:text-red-300 ${CASSETTE_FOCUS}`}>
-            <Trash2 className="h-4 w-4" aria-hidden /> Remove
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={`Remove ${nameOf(kind)}`}
+            className={`lab-touch-target inline-flex h-[34px] items-center justify-center gap-1.5 rounded-[6px] border border-border bg-card px-3 text-[12px] font-semibold text-muted-foreground transition-colors hover:border-[color:var(--lab-down)] hover:text-[color:var(--lab-down-ink)] ${CASSETTE_FOCUS}`}
+          >
+            <UiIcon name="trash" size={14} />
+            <span>Remove</span>
           </button>
         ) : null}
       </div>

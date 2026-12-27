@@ -10,6 +10,8 @@ import { getEnrollmentDetail, listEnrollments, updateEnrollment } from "../../se
 import { Router } from "express";
 import { userRateLimit } from "../../middlewares/rate-limit.js";
 import * as admin from "../../controllers/admin.js";
+import * as organizationPolicies from "../../controllers/organization-policies.js";
+import aiQualityRoutes from "./admin-ai-quality.js";
 import { authenticate } from "../../middlewares/authenticate.js";
 import { requireAdmin } from "../../middlewares/require-admin.js";
 import { validate, validateBody, validateParams, validateQuery } from "../../middlewares/validate.js";
@@ -42,6 +44,9 @@ import {
   organizationMemberRoleBody,
   organizationTypeBody,
   organizationMemberParams,
+  organizationCourseTransferParams,
+  organizationCoursesTransferParams,
+  organizationCoursesTransferBody,
   grantAdminBody,
   grantInstructorBody,
   instructorAccessBody,
@@ -66,12 +71,16 @@ import {
   listEnrollmentsQuery,
   type ListEnrollmentsQuery,
 } from "../../validations/admin.js";
+import { organizationPolicyOverrideBody } from "../../validations/organizations.js";
 
 // Platform administration: organisations and their integration access,
 // course requests, accounts and instructor capability.
 const router = Router();
 
 router.use(authenticate, requireAdmin);
+
+// AI answer quality: usage, feedback, evaluation and the audited question and answer inspector.
+router.use("/ai-quality", aiQualityRoutes);
 
 const profileLimiter = userRateLimit({ scope: "admin-profile", max: 10, windowMs: 15 * 60_000 });
 router.patch("/profile", profileLimiter, validateBody(adminProfileBody), admin.updateProfile);
@@ -204,9 +213,13 @@ router.get("/organizations", validateQuery(listOrganizationsQuery), admin.listOr
 router.post("/organizations", validateBody(createOrganizationBody), admin.createOrganization);
 router.get("/organizations/:orgId", validateParams(orgIdParams), admin.getOrganization);
 router.patch("/organizations/:orgId/type", validate({ params: orgIdParams, body: organizationTypeBody }), admin.setOrganizationType);
+router.get("/organizations/:orgId/policy-overrides", validateParams(orgIdParams), organizationPolicies.getOrganizationPolicyOverrides);
+router.put("/organizations/:orgId/policy-overrides", validate({ params: orgIdParams, body: organizationPolicyOverrideBody }), organizationPolicies.setOrganizationPolicyOverrides);
 router.post("/organizations/:orgId/admins", validate({ params: orgIdParams, body: addOrganizationAdminBody }), admin.addOrganizationAdmin);
 router.patch("/organizations/:orgId/members/:userId/role", validate({ params: organizationMemberParams, body: organizationMemberRoleBody }), admin.updateOrganizationMemberRole);
 router.delete("/organizations/:orgId/members/:userId", validateParams(organizationMemberParams), admin.removeOrganizationMember);
+router.post("/organizations/:orgId/courses/:courseId/transfer", validateParams(organizationCourseTransferParams), admin.transferOrganizationCourse);
+router.post("/organizations/:orgId/courses/transfer", validate({ params: organizationCoursesTransferParams, body: organizationCoursesTransferBody }), admin.transferOrganizationCourses);
 router.post("/organizations/:orgId/credentials/rotate", validateParams(orgIdParams), admin.rotateCredential);
 router.put("/organizations/:orgId/allocations", validate({ params: orgIdParams, body: allocationsBody }), admin.upsertAllocations);
 router.patch(

@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { LAB_SLUGS } from "@/shared/lab/slugs";
+import { LAB_CHECK_COUNTS, LAB_SLUGS } from "@/shared/lab/slugs";
 import { getLabSpec, labRegistry } from "@buildment/learning-ui/labs/registry";
 import { validateLabSpec } from "@buildment/learning-ui/labs/types";
 
@@ -21,6 +21,23 @@ describe("lab registry", () => {
   it("resolves every registered slug to its spec", () => {
     for (const slug of LAB_SLUGS) {
       expect(getLabSpec(slug)).toBe(labRegistry[slug]);
+    }
+  });
+
+  it("keeps LAB_CHECK_COUNTS identical to what each board scores", () => {
+    // The server validates saved progress against LAB_CHECK_COUNTS, so the
+    // counts must match the totals the boards report: challenge checks (or
+    // the four target checks) for HLD, checks / plan needs / build goals
+    // for net labs.
+    for (const slug of LAB_SLUGS) {
+      const spec = labRegistry[slug];
+      let scored: number;
+      if (spec.family === "hld") scored = spec.challenge ? spec.challenge.checks.length : 4;
+      else if (spec.family === "net" && spec.mode === "plan") scored = spec.plan?.needs.length ?? 0;
+      else if (spec.family === "net" && spec.mode === "build") scored = spec.goals?.length ?? 0;
+      else if (spec.family === "net") scored = spec.checks?.length ?? 0;
+      else scored = 0;
+      expect(LAB_CHECK_COUNTS[slug], slug).toBe(scored);
     }
   });
 

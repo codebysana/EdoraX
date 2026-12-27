@@ -34,15 +34,45 @@ import { BuildTerminal } from "./BuildTerminal";
 import type { World } from "./model";
 import { buildWorld } from "./model";
 
-const button = "min-h-9 rounded-lg border border-border px-3 py-1 text-sm font-medium hover:bg-muted";
+interface BuildSnapshot {
+  version: 1;
+  kind: "net-build";
+  state: BuildState;
+}
 
-export function BuildBoard({ spec }: { spec: NetLabSpec }) {
+function parseBuildSnapshot(raw: unknown): BuildState | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  if (obj.version !== 1 || obj.kind !== "net-build" || !obj.state || typeof obj.state !== "object") return null;
+  const s = obj.state as Record<string, unknown>;
+  if (!Array.isArray(s.devices) || !Array.isArray(s.cables) || typeof s.nextId !== "number" || !Number.isFinite(s.nextId)) {
+    return null;
+  }
+  return obj.state as BuildState;
+}
+
+export interface BuildBoardResult {
+  passed: number;
+  total: number;
+  allPass: boolean;
+  designSnapshot: BuildSnapshot;
+}
+
+export function BuildBoard({
+  spec,
+  initialSnapshot,
+  onResult,
+}: {
+  spec: NetLabSpec;
+  initialSnapshot?: unknown;
+  onResult?: (result: BuildBoardResult) => void;
+}) {
   const parts = useMemo(() => spec.palette ?? [], [spec.palette]);
   const goals = useMemo(() => spec.goals ?? [], [spec.goals]);
   const names = useMemo(() => Object.fromEntries(parts.map((p) => [p.id, p.label])), [parts]);
   const canvasRef = useRef<HTMLDivElement | null>(null);
 
-  const [state, setState] = useState<BuildState>(emptyBuild);
+  const [state, setState] = useState<BuildState>(() => parseBuildSnapshot(initialSnapshot) ?? emptyBuild());
   const [selected, setSelected] = useState<Selection>(null);
   const [armed, setArmed] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
@@ -164,8 +194,17 @@ export function BuildBoard({ spec }: { spec: NetLabSpec }) {
     setWorld(next);
     setShell(first?.id ?? "");
     setRunId((n) => n + 1);
+    const passedCount = scored.filter((r) => r.pass).length;
     setPhase("run");
-    setNote(`Network running. ${scored.filter((r) => r.pass).length} of ${goals.length} goals pass.`);
+    setNote(`Network running. ${passedCount} of ${goals.length} goals pass.`);
+    if (onResult && goals.length > 0) {
+      onResult({
+        passed: passedCount,
+        total: goals.length,
+        allPass: passedCount === goals.length,
+        designSnapshot: { version: 1, kind: "net-build", state },
+      });
+    }
   }
 
   function edit() {
@@ -201,126 +240,136 @@ export function BuildBoard({ spec }: { spec: NetLabSpec }) {
   const pendingDevice = pending ? deviceById(state, pending) : undefined;
 
   return (
-    <div className="@container w-full space-y-3 rounded-2xl border border-border bg-background p-3">
+    <div className="lab-board not-prose @container my-6 overflow-hidden rounded-[10px] border border-border bg-card text-foreground">
       <style>{TOUCH_CSS}</style>
-      {spec.tasks && spec.tasks.length > 0 && (
-        <ol className="list-decimal space-y-1 rounded-xl bg-muted/50 px-8 py-2 text-sm">
-          {spec.tasks.map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </ol>
-      )}
-      {running && allPass && (
-        <div className="rounded-xl border border-emerald-500 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
-          Every goal passes. The network you built works.
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/35 px-3.5 py-2.5 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="shrink-0 rounded-[5px] border border-border bg-card px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+            Build it
+          </span>
+          <h3 className="m-0 truncate text-[14px] font-semibold tracking-tight text-foreground sm:text-[15px]">
+            {spec.title}
+          </h3>
         </div>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2">
-        {!running && (
-          <BuildPalette parts={parts} state={state} armed={armed} canvasRef={canvasRef} onArm={arm} onDrop={placePart} onNote={setNote} />
-        )}
-        <div className="ml-auto flex gap-2">
+        <div className="flex items-center gap-2">
           {running ? (
-            <button type="button" onClick={edit} className={button}>
+            <button type="button" onClick={edit} className="inline-flex h-8 items-center rounded-[6px] border border-border bg-card px-3 text-[12px] font-semibold text-foreground hover:bg-muted">
               Back to editing
             </button>
           ) : (
-            <button type="button" onClick={run} className="min-h-9 rounded-lg bg-violet-600 px-4 py-1 text-sm font-medium text-white">
+            <button type="button" onClick={run} className="inline-flex h-8 items-center rounded-[6px] bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground hover:opacity-95">
               Run the network
             </button>
           )}
-          <button type="button" onClick={reset} className={button}>
+          <button type="button" onClick={reset} className="inline-flex h-8 items-center rounded-[6px] border border-border bg-card px-3 text-[12px] font-semibold text-foreground hover:bg-muted">
             Reset
           </button>
         </div>
+      </header>
+
+      <div className="space-y-3 p-3.5">
+        {spec.tasks && spec.tasks.length > 0 && (
+          <ol className="list-decimal space-y-1 rounded-[8px] border border-border bg-muted/35 py-2 pl-7 pr-3 text-[12.5px] text-foreground">
+            {spec.tasks.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ol>
+        )}
+        {running && allPass && (
+          <div className="rounded-[8px] border border-emerald-500/40 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
+            Every goal passes. The network you built works.
+          </div>
+        )}
+
+        {!running && (
+          <BuildPalette parts={parts} state={state} armed={armed} canvasRef={canvasRef} onArm={arm} onDrop={placePart} onNote={setNote} />
+        )}
+
+        <p role="status" aria-live="polite" className="min-h-5 text-xs text-muted-foreground">
+          {note ||
+            (armedPart
+              ? `${armedPart.label} picked up. Tap the canvas to place it.`
+              : pendingDevice
+                ? `Cabling from ${pendingDevice.label}. Select the other device to finish.`
+                : running
+                  ? "Select a device to open its terminal."
+                  : "Select or drag a part onto the canvas, then cable devices via their right-side port.")}
+        </p>
+
+        {/* The canvas with the goals beside it: a column on a wide board, an edge tab that opens over the canvas on a narrower one. */}
+        <div className={`relative grid items-start gap-3 @4xl:grid-cols-[minmax(0,1fr)_19rem] ${goalsOpen ? "@max-2xl:min-h-[40rem]" : ""}`}>
+        <BuildCanvas
+          state={state}
+          selected={selected}
+          pending={pending}
+          armed={armed}
+          armedLabel={armedPart?.label}
+          readOnly={running}
+          focusId={running ? shell : undefined}
+          canvasRef={canvasRef}
+          onPlace={(x, y) => armed && placePart(armed, x, y)}
+          onMove={(id, x, y) => setState((s) => moveDevice(s, id, x, y))}
+          onActivate={activate}
+          onSelectCable={(id) => {
+            setSelected({ type: "cable", id });
+            setNote("Cable selected. The Remove button is below.");
+          }}
+          onConnect={connect}
+          onStartCable={startCable}
+          onRemoveDevice={dropDevice}
+          onRemoveCable={dropCable}
+          onCancel={cancel}
+          onNote={setNote}
+        />
+          <TestsDock
+            open={goalsOpen ? true : null}
+            columnFrom="4xl"
+            label="Goals"
+            panelLabel="Goals"
+            badge={shownResults ? `${shownResults.filter((r) => r.pass).length}/${goals.length}` : String(goals.length)}
+            tone={shownResults ? (shownResults.every((r) => r.pass) ? "pass" : "fail") : "idle"}
+            onOpen={() => setGoalsOpen(true)}
+            className="@4xl:rounded-[8px] @4xl:border"
+            testId="goals-dock"
+          >
+            <BuildGoals goals={goals} results={shownResults} action={<TestsDockClose label="goals" onClose={() => setGoalsOpen(false)} className="@4xl:hidden" />} />
+          </TestsDock>
+        </div>
+
+        {!running && state.cables.length > 0 && (
+          <ul className="flex flex-wrap gap-2" aria-label="Cables">
+            {state.cables.map((c) => (
+              <li key={c.a} className="flex items-center gap-2 rounded-[7px] border border-border bg-card px-2.5 py-1 font-mono text-xs">
+                {describeEnd(state, c.a)} to {describeEnd(state, c.b)}
+                <button
+                  type="button"
+                  onClick={() => dropCable(c.a)}
+                  aria-label={`Remove the cable from ${describeEnd(state, c.a)} to ${describeEnd(state, c.b)}`}
+                  className="lab-touch-target min-h-7 rounded-md px-1.5 text-muted-foreground hover:bg-muted"
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {running && world ? (
+          <BuildTerminal key={runId} world={world} selected={shell} suggested={spec.suggested} onSelect={setShell} onWorld={setWorld} />
+        ) : (
+          <section className="rounded-[8px] border border-border bg-muted/25 p-3" aria-label="Settings">
+            <BuildSettings
+              state={state}
+              selected={selected}
+              onChange={setState}
+              onRemoveDevice={dropDevice}
+              onRemoveCable={dropCable}
+            />
+          </section>
+        )}
+
+        {spec.solution?.build && <BuildSolutionPanel solution={spec.solution} onLoad={loadSolution} />}
       </div>
-
-      <p role="status" aria-live="polite" className="min-h-5 text-xs text-muted-foreground">
-        {note ||
-          (armedPart
-            ? `${armedPart.label} picked up. Tap the canvas to place it.`
-            : pendingDevice
-              ? `Cabling from ${pendingDevice.label}. Select the other device to finish.`
-              : running
-                ? "Select a device to open its terminal."
-                : "Drag a part onto the canvas, or select a part and then the canvas.")}
-      </p>
-
-      {/* The canvas with the goals beside it: a column on a wide board, an edge tab that opens over the canvas on a narrower one. */}
-      {/* On a phone the open goals are a bottom sheet, so the area grows to keep the canvas in view above the sheet. */}
-      <div className={`relative grid items-start gap-3 @4xl:grid-cols-[minmax(0,1fr)_18rem] ${goalsOpen ? "@max-2xl:min-h-[40rem]" : ""}`}>
-      <BuildCanvas
-        state={state}
-        selected={selected}
-        pending={pending}
-        armed={armed}
-        armedLabel={armedPart?.label}
-        readOnly={running}
-        focusId={running ? shell : undefined}
-        canvasRef={canvasRef}
-        onPlace={(x, y) => armed && placePart(armed, x, y)}
-        onMove={(id, x, y) => setState((s) => moveDevice(s, id, x, y))}
-        onActivate={activate}
-        onSelectCable={(id) => {
-          setSelected({ type: "cable", id });
-          setNote("Cable selected. The Remove button is below.");
-        }}
-        onConnect={connect}
-        onStartCable={startCable}
-        onRemoveDevice={dropDevice}
-        onRemoveCable={dropCable}
-        onCancel={cancel}
-        onNote={setNote}
-      />
-        <TestsDock
-          open={goalsOpen ? true : null}
-          columnFrom="4xl"
-          label="Goals"
-          panelLabel="Goals"
-          badge={shownResults ? `${shownResults.filter((r) => r.pass).length}/${goals.length}` : String(goals.length)}
-          tone={shownResults ? (shownResults.every((r) => r.pass) ? "pass" : "fail") : "idle"}
-          onOpen={() => setGoalsOpen(true)}
-          className="@4xl:rounded-xl @4xl:border"
-          testId="goals-dock"
-        >
-          <BuildGoals goals={goals} results={shownResults} action={<TestsDockClose label="goals" onClose={() => setGoalsOpen(false)} className="@4xl:hidden" />} />
-        </TestsDock>
-      </div>
-
-      {!running && state.cables.length > 0 && (
-        <ul className="flex flex-wrap gap-2" aria-label="Cables">
-          {state.cables.map((c) => (
-            <li key={c.a} className="flex items-center gap-2 rounded-lg border border-border bg-card px-2 py-1 font-mono text-xs">
-              {describeEnd(state, c.a)} to {describeEnd(state, c.b)}
-              <button
-                type="button"
-                onClick={() => dropCable(c.a)}
-                aria-label={`Remove the cable from ${describeEnd(state, c.a)} to ${describeEnd(state, c.b)}`}
-                className="lab-touch-target min-h-7 rounded-md px-1.5 text-muted-foreground hover:bg-muted"
-              >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {running && world ? (
-        <BuildTerminal key={runId} world={world} selected={shell} suggested={spec.suggested} onSelect={setShell} onWorld={setWorld} />
-      ) : (
-        <section className="rounded-xl border border-border bg-card p-3" aria-label="Settings">
-          <BuildSettings
-            state={state}
-            selected={selected}
-            onChange={setState}
-            onRemoveDevice={dropDevice}
-            onRemoveCable={dropCable}
-          />
-        </section>
-      )}
-
-      {spec.solution?.build && <BuildSolutionPanel solution={spec.solution} onLoad={loadSolution} />}
     </div>
   );
 }

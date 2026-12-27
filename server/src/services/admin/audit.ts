@@ -56,6 +56,12 @@ export const ADMIN_AUDIT_ACTIONS = {
   MFA_RECOVERY_REGENERATE: "mfa.recovery-regenerate",
   ACCOUNT_DELETION_RESOLVE: "account-deletion.resolve",
   REFUND_POLICY_CHANGED: "refund-policy.changed",
+  /** An administrator opened one learner question and its answer (private text). */
+  AI_QA_VIEW: "ai-qa.view",
+  /** An administrator saw question excerpts in a list or frequent-questions view. */
+  AI_QA_LIST: "ai-qa.list",
+  AI_QA_EVALUATE: "ai-qa.evaluate",
+  AI_QA_REVIEW: "ai-qa.review",
 } as const;
 
 export type AdminAuditActionKey = (typeof ADMIN_AUDIT_ACTIONS)[keyof typeof ADMIN_AUDIT_ACTIONS];
@@ -63,7 +69,7 @@ export type AdminAuditActionKey = (typeof ADMIN_AUDIT_ACTIONS)[keyof typeof ADMI
 export type AdminAuditEntry = {
   actor: AdminActor;
   action: AdminAuditActionKey;
-  targetType: "Organization" | "User" | "CourseRequest" | "InstructorAccessRequest" | "Course" | "CourseDiscountCampaign" | "Enrollment" | "Payment" | "InstructorWithdrawal" | "DesktopUpdatePolicy" | "Platform";
+  targetType: "Organization" | "User" | "CourseRequest" | "InstructorAccessRequest" | "Course" | "CourseDiscountCampaign" | "Enrollment" | "Payment" | "InstructorWithdrawal" | "DesktopUpdatePolicy" | "LearnerQuestion" | "Platform";
   targetId?: string | null;
   summary: string;
   metadata?: Prisma.InputJsonValue;

@@ -3,7 +3,7 @@
 // `.lab-board` (see bench.ts) so both themes work on every surface.
 
 export * from "./bench";
-export { Glyph } from "./Glyph";
+export { Glyph, UiIcon, KIND_BRAND_ICON, type LabBrandIconKey, type LabUiIconKey } from "./Glyph";
 export { ReplicaMatrix } from "./ReplicaMatrix";
 export { WireTag, wirePartKind, type WirePart } from "./WireTag";
 export { NodeCard, type NodeCardProps, type NodeGhost } from "./NodeCard";

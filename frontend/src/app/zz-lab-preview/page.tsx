@@ -17,7 +17,9 @@ export default async function LabPreviewPage({ searchParams }: { searchParams: P
             key={s}
             href={`/zz-lab-preview?lab=${s}`}
             className={`rounded-full border px-3 py-1 text-sm ${
-              s === slug ? "border-blue-600 bg-blue-600 text-white" : "border-border hover:bg-muted"
+              s === slug
+                ? "border-[#2434E0] bg-[#2434E0] text-white dark:border-[#7A8BFF] dark:bg-[#7A8BFF] dark:text-[#0A0F2C]"
+                : "border-border hover:bg-muted"
             }`}
           >
             {getLabSpec(s)?.title}

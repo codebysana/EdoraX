@@ -1,5 +1,9 @@
 import { Router } from "express";
 import * as organizations from "../../controllers/organizations.js";
+import * as sso from "../../controllers/sso.js";
+import { ssoConnectionBody, ssoEnabledBody, ssoRequiredBody } from "../../validations/sso.js";
+import * as approvals from "../../controllers/approvals.js";
+import { approvalDecisionBody, approvalRequestParams, approvalWorkflowParams, saveApprovalWorkflowBody } from "../../validations/approvals.js";
 import { authenticate } from "../../middlewares/authenticate.js";
 import { requireVerified } from "../../middlewares/require-verified.js";
 import { requireInstructorWithdrawals } from "../../middlewares/instructor-withdrawals.js";
@@ -10,6 +14,8 @@ import {
   createOrganizationInviteBody,
   organizationIdParams,
   organizationInviteParams,
+  organizationJoinRequestParams,
+  organizationJoinRequestDecisionBody,
   organizationInviteTokenParams,
   organizationMemberParams,
   organizationCreditCheckoutBody,
@@ -20,6 +26,7 @@ import {
   organizationClassSeatBody,
   bulkOrganizationInvitesBody,
   organizationDomainBody,
+  organizationPolicyUpdateBody,
   createOrganizationCourseBody,
   organizationCourseAccessBody,
   organizationCourseParams,
@@ -46,10 +53,20 @@ router.use(authenticate, requireVerified);
 router.get("/teaching-access", organizations.teachingAccess);
 router.get("/", organizations.listMine);
 router.get("/:organizationId", validateParams(organizationIdParams), organizations.show);
+router.get("/:organizationId/sso", validateParams(organizationIdParams), sso.show);
+router.put("/:organizationId/sso", validate({ params: organizationIdParams, body: ssoConnectionBody }), sso.save);
+router.post("/:organizationId/sso/scim-token", validateParams(organizationIdParams), sso.scimToken);
+router.post("/:organizationId/sso/verify-domain", validateParams(organizationIdParams), sso.verifyDomain);
+router.patch("/:organizationId/sso/required", validate({ params: organizationIdParams, body: ssoRequiredBody }), sso.setRequired);
+router.patch("/:organizationId/sso/enabled", validate({ params: organizationIdParams, body: ssoEnabledBody }), sso.setEnabled);
 router.get("/:organizationId/educator-dashboard", validateParams(organizationIdParams), organizations.educatorDashboard);
 router.patch("/:organizationId", validate({ params: organizationIdParams, body: renameOrganizationBody }), organizations.rename);
 router.patch("/:organizationId/billing", validate({ params: organizationIdParams, body: organizationBillingProfileBody }), organizations.updateBillingProfile);
 router.patch("/:organizationId/email-domain", validate({ params: organizationIdParams, body: organizationDomainBody }), organizations.setEmailDomain);
+router.get("/:organizationId/policy", validateParams(organizationIdParams), organizations.getPolicy);
+router.put("/:organizationId/policy", validate({ params: organizationIdParams, body: organizationPolicyUpdateBody }), organizations.updatePolicy);
+router.post("/:organizationId/join-request", validateParams(organizationIdParams), organizations.requestJoin);
+router.patch("/:organizationId/join-requests/:requestId", validate({ params: organizationJoinRequestParams, body: organizationJoinRequestDecisionBody }), organizations.resolveJoinRequest);
 router.post("/:organizationId/billing/portal", validateParams(organizationIdParams), organizations.billingPortal);
 router.post("/:organizationId/billing/credits/checkout", validate({ params: organizationIdParams, body: organizationCreditCheckoutBody }), organizations.createCreditCheckout);
 router.post("/:organizationId/billing/seats/checkout", validate({ params: organizationIdParams, body: organizationSeatCheckoutBody }), organizations.createSeatCheckout);
@@ -87,6 +104,11 @@ router.post("/:organizationId/shares", validate({ params: organizationIdParams, 
 router.post("/:organizationId/shares/:shareId/accept", validateParams(organizationShareParams), organizations.acceptShareAction);
 router.post("/:organizationId/shares/:shareId/decline", validateParams(organizationShareParams), organizations.declineShareAction);
 router.post("/:organizationId/shares/:shareId/revoke", validateParams(organizationShareParams), organizations.revokeShareAction);
+router.get("/:organizationId/approval-workflows", validateParams(organizationIdParams), approvals.listWorkflows);
+router.put("/:organizationId/approval-workflows/:action", validate({ params: approvalWorkflowParams, body: saveApprovalWorkflowBody }), approvals.saveWorkflow);
+router.get("/:organizationId/approvals", validateParams(organizationIdParams), approvals.listRequests);
+router.post("/:organizationId/approvals/:requestId/decision", validate({ params: approvalRequestParams, body: approvalDecisionBody }), approvals.decide);
+router.post("/:organizationId/approvals/:requestId/cancel", validateParams(approvalRequestParams), approvals.cancel);
 router.delete("/:organizationId/invites/:inviteId", validateParams(organizationInviteParams), organizations.revokeInvite);
 
 export default router;

@@ -90,8 +90,8 @@ export function BuildPalette({ parts, state, armed, canvasRef, onArm, onDrop, on
               if (e.detail === 0) onArm(isArmed ? null : part.id);
             }}
             style={{ touchAction: "none" }}
-            className={`flex min-h-11 cursor-grab select-none items-center gap-2 rounded-xl border px-3 py-1.5 text-left text-sm disabled:cursor-not-allowed disabled:opacity-45 ${
-              isArmed ? "border-violet-500 bg-violet-50 ring-2 ring-violet-500/40 dark:bg-violet-500/10" : "border-border bg-card hover:bg-muted"
+            className={`flex min-h-11 cursor-grab select-none items-center gap-2 rounded-[8px] border px-3 py-1.5 text-left text-sm disabled:cursor-not-allowed disabled:opacity-45 ${
+              isArmed ? "border-primary bg-secondary ring-2 ring-primary/30" : "border-border bg-card hover:bg-muted"
             }`}
           >
             <span className={`size-2.5 shrink-0 rounded-full ${tone.dot}`} aria-hidden="true" />

@@ -8,7 +8,7 @@
 
 import type { ComponentProps, ReactNode } from "react";
 import {
-  BOARD_CSS, CheckSlot, FAMILY_LABEL, LAB_FAMILIES, NodeCard, PhaseTimeline, ReplicaMatrix, WireTag, familyColor, roleColor,
+  BOARD_CSS, CheckSlot, FAMILY_LABEL, KIND_BRAND_ICON, LAB_FAMILIES, NodeCard, PhaseTimeline, ReplicaMatrix, WireTag, familyColor, roleColor,
   type CheckView, type LabRole,
 } from "../lab-ui";
 import { COMPONENT_CATALOG, kindsInFamily, roleOf, type ComponentKind } from "./catalog";
@@ -26,12 +26,12 @@ const noop = () => undefined;
 
 function Specimen({ title, note, children, wide = false }: { title: string; note?: string; children: ReactNode; wide?: boolean }) {
   return (
-    <figure className={`min-w-0 rounded-[8px] border-[1.5px] border-border bg-[color:var(--lab-canvas)] p-3 ${wide ? "col-span-full" : ""}`}>
+    <figure className={`min-w-0 rounded-[8px] border border-border bg-[color:var(--lab-canvas)] p-3.5 ${wide ? "col-span-full" : ""}`}>
       <figcaption className="mb-2">
-        <div className="lab-display text-[13px] font-semibold text-foreground">{title}</div>
+        <div className="text-[13px] font-semibold text-foreground">{title}</div>
         {note ? <div className="text-[11.5px] leading-snug text-muted-foreground">{note}</div> : null}
       </figcaption>
-      <div className="flex flex-wrap items-start gap-4 pt-5">{children}</div>
+      <div className="flex flex-wrap items-start gap-4 pt-2">{children}</div>
     </figure>
   );
 }
@@ -49,16 +49,17 @@ function cfgFor(kind: ComponentKind, over: NodeConfig = {}): NodeConfig {
 }
 
 function Node({ kind, mode, ...rest }: { kind: ComponentKind; mode: NameMode } & Partial<ComponentProps<typeof NodeCard>>) {
-  const size = kind === "client" || kind === "queue" ? ROLE_LABEL[roleOf(kind)] : mode === "aws" ? "c6i.large x3" : "compute-small x3";
+  const size = kind === "client" || kind === "queue" ? ROLE_LABEL[roleOf(kind)] : mode === "aws" ? "c6i.large · 3x" : "compute-small · 3x";
   return (
     <NodeCard
       name={partName(kind, mode)}
       subtitle={rest.subtitle ?? size}
       role={roleOf(kind)}
+      brand={mode === "aws" ? KIND_BRAND_ICON[kind] : undefined}
       color={colorOf(kind)}
       units={3}
       load={kind === "client" || kind === "queue" ? null : 0.42}
-      caption={kind === "client" ? "where requests start" : kind === "queue" ? "grows by itself" : undefined}
+      caption={kind === "client" ? "Where requests start" : kind === "queue" ? "Scales automatically" : undefined}
       {...rest}
     />
   );
@@ -197,12 +198,12 @@ function Sheet({ mode }: { mode: NameMode }) {
           <Node kind="cache" mode={mode} ghost={{ state: "missing", notes: [] }} load={null} />
         </Specimen>
 
-        <Specimen title="Palette cards" note="Drag a card onto the board or tap it to add the part. The price is the model's illustrative price per hour." wide>
+        <Specimen title="Palette cards" note="Drag a card onto the board or click to add the part. The price is the model's illustrative price per hour." wide>
           {CORE.filter((k) => k !== "client").map((k) => (
-            <span key={k} className="flex w-[190px] items-center gap-2 rounded-[6px] border-[1.5px] border-border bg-card px-2 py-1.5 shadow-[0_2px_0_0_var(--lab-edge-shadow)]">
-              <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-[4px]" style={{ backgroundColor: tint(colorOf(k), 14), color: colorOf(k) }}><KindGlyph kind={k} size={16} /></span>
+            <span key={k} className="flex w-[196px] items-center gap-2 rounded-[7px] border border-border bg-card px-2.5 py-2">
+              <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-[5px]" style={{ backgroundColor: tint(colorOf(k), 12), color: colorOf(k) }}><KindGlyph kind={k} size={16} /></span>
               <span className="flex-1 text-[12px] font-medium leading-tight">{partName(k, mode)}</span>
-              <span className="lab-mono text-[10px] text-muted-foreground">$0.12</span>
+              <span className="lab-mono text-[10.5px] text-muted-foreground">$0.12</span>
             </span>
           ))}
         </Specimen>
@@ -241,8 +242,8 @@ export function LabGallery({ theme = "both", mode = "generic" }: { theme?: "ligh
       <style>{BOARD_CSS}</style>
       {panels.map((t) => (
         <section key={t} className={t === "dark" ? "dark" : ""} aria-label={`${t} theme`}>
-          <div className="lab-board @container rounded-[10px] border-[1.5px] border-border bg-[color:var(--lab-canvas)] p-4 text-foreground" data-theme-panel={t}>
-            <h2 className="lab-display mb-3 text-[16px] font-semibold">{t === "dark" ? "Dark: anodised slate" : "Light: drafting vellum"}</h2>
+          <div className="lab-board @container rounded-[10px] border border-border bg-[color:var(--lab-canvas)] p-4 text-foreground" data-theme-panel={t}>
+            <h2 className="mb-3 text-[16px] font-semibold">{t === "dark" ? "Dark: Edorax Ink" : "Light: Edorax Paper"}</h2>
             <Sheet mode={mode} />
           </div>
         </section>

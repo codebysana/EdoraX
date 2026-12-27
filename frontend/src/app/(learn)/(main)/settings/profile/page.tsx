@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DataCenterLink } from "@/components/data-center/data-center-link";
 import type { LearnerProfile } from "@/shared/api/learner";
 import type { AiCredentialStatus } from "@/shared/api/ai";
 import type { GamificationSummary } from "@/shared/api/gamification";
@@ -124,6 +125,7 @@ export default async function ProfileSettingsPage() {
                     recoveryCodesRemaining={mfa.recoveryCodesRemaining}
                   />
                   <PasswordForm />
+                  <DataCenterLink />
                 </div>
               ),
             },

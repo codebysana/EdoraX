@@ -432,3 +432,18 @@ type ResponsePayload =
 **Never** send `Block.config` to the client. The sanitizer in `mdx/sanitize.ts` produces the client
 projection and must be covered by a test that fails if a `correct`, `rubric`, `sampleAnswer`, or
 `hiddenTests` key ever reaches the client payload — see [`09-security.mdx`](09-security.mdx).
+
+## Personal Data Center
+
+`DataExportRequest` and `DataExportFile` hold export jobs and their ZIPs. A worker in the API builds
+them one at a time. A file can be downloaded only by its owner for 7 days, then it is deleted.
+What goes in each category is listed field by field in `server/src/services/data-center/collect.ts`;
+when you add a model that holds user data, add it there and in `erase.ts`.
+
+`AccountDeletionRequest` and `AccountDeletionEvent` record deletion requests and their history. They
+have no relation to `User`, so they outlive the account. A platform admin can complete a request
+after 14 days (`/admin/account-deletions`). This anonymises the account rather than deleting the
+`User` row; the retention policy is at the top of `server/src/services/data-center/erase.ts`.
+Owned courses, audiobooks, classes, organisation admin roles and open withdrawals must be handed
+over first. Database backups and third-party services (email, analytics, error tracking, AI
+providers) are not covered and need their own process.

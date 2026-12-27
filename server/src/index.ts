@@ -5,6 +5,7 @@ import { prisma } from "./db/prisma.js";
 import { createApp } from "./app.js";
 import { startScheduler } from "./jobs/scheduler.js";
 import { startNotificationWorker } from "./jobs/notification-worker.js";
+import { startDataExportWorker } from "./jobs/data-export-worker.js";
 import { startRealtime } from "./realtime/sse.js";
 import { failStaleCapstoneChecks } from "./services/capstone/service.js";
 
@@ -26,11 +27,13 @@ async function start() {
   const stopRealtime = startRealtime();
   const stopScheduler = startScheduler();
   const stopNotificationWorker = startNotificationWorker();
+  const stopDataExportWorker = startDataExportWorker();
 
   const shutdown = (signal: string) => {
     logger.info({ signal }, "shutting down");
     stopScheduler();
     stopNotificationWorker();
+    stopDataExportWorker();
     // Ends the open notification streams first: server.close() waits for every open response.
     stopRealtime();
     server.close(async () => {

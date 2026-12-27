@@ -391,6 +391,85 @@ model User {
   instructorWithdrawals         InstructorWithdrawal[]
   reviewDigestPreference        ReviewDigestPreference?
   reviewDigestItems             ReviewDigestItemState[]
+  dataExportRequests            DataExportRequest[]
+}
+
+// --- Personal Data Center (services/data-center) ------------------------------------------------
+
+enum DataExportStatus {
+  QUEUED
+  PROCESSING
+  READY
+  FAILED
+  EXPIRED
+}
+
+enum AccountDeletionStatus {
+  PENDING
+  CANCELLED
+  COMPLETED
+  REJECTED
+}
+
+/// One request for a copy of the user's data. Built by jobs/data-export-worker.ts.
+model DataExportRequest {
+  id           String           @id @default(cuid())
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categories   String[]
+  status       DataExportStatus @default(QUEUED)
+  /// The user id while queued or processing, else null: allows one running export per user.
+  activeKey    String?          @unique
+  attempts     Int              @default(0)
+  sizeBytes    Int?
+  createdAt    DateTime         @default(now())
+  startedAt    DateTime?
+  completedAt  DateTime?
+  expiresAt    DateTime?
+  downloadedAt DateTime?
+  file         DataExportFile?
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// The ZIP itself, kept apart so listing requests never loads it. Deleted on expiry.
+model DataExportFile {
+  requestId String            @id
+  request   DataExportRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  bytes     Bytes
+}
+
+/// No relation to User on purpose: the record must outlive the account it is about.
+model AccountDeletionRequest {
+  id           String                @id @default(cuid())
+  userId       String
+  email        String
+  reason       String?               @db.VarChar(500)
+  status       AccountDeletionStatus @default(PENDING)
+  /// The user id while pending, else null: allows one open request per user.
+  activeKey    String?               @unique
+  requestedAt  DateTime              @default(now())
+  /// Earliest time an admin may complete it; the user can cancel until it is resolved.
+  scheduledFor DateTime
+  resolvedAt   DateTime?
+  events       AccountDeletionEvent[]
+
+  @@index([userId, requestedAt])
+  @@index([status, scheduledFor])
+}
+
+/// Append-only processing history of a deletion request.
+model AccountDeletionEvent {
+  id        String                 @id @default(cuid())
+  requestId String
+  request   AccountDeletionRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  status    AccountDeletionStatus
+  actorId   String
+  note      String?                @db.VarChar(500)
+  createdAt DateTime               @default(now())
+
+  @@index([requestId, createdAt])
 }
 
 /// A learner's own AI provider key for AI interviews. Only the AES-256-GCM

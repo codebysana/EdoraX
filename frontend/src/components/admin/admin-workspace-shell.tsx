@@ -19,6 +19,7 @@ import {
   ThumbsUp,
   Trophy,
   Users,
+  UserX,
   Wallet,
 } from "lucide-react";
 import { WorkspaceAccountMenu } from "@/components/workspace/workspace-account-menu";
@@ -122,6 +123,12 @@ export function AdminWorkspaceShell({
           href: "/admin/settings/app",
           icon: SlidersHorizontal,
           active: pathname === "/admin/settings" || pathname.startsWith("/admin/settings/app"),
+        },
+        {
+          label: "Account deletions",
+          href: "/admin/account-deletions",
+          icon: UserX,
+          active: pathname.startsWith("/admin/account-deletions"),
         },
         { label: "Audit log", href: "/admin/audit", icon: History, active: pathname.startsWith("/admin/audit") },
       ],

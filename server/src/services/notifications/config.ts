@@ -49,6 +49,12 @@ export const NOTIFICATION_CHANNELS: Record<NotificationType, ChannelConfig> = {
   "instructor.granted": { category: "account", inApp: true, email: true },
   "admin.granted": { category: "account", inApp: true, email: true },
 
+  // Personal Data Center
+  "data.export_ready": { category: "account", inApp: true, email: true },
+  "data.export_failed": { category: "account", inApp: true, email: true },
+  "account.deletion_requested": { category: "account", inApp: true, email: true },
+  "account.deleted": { category: "account", inApp: false, email: true },
+
   // Platform admin queues
   "instructor.request": { category: "admin", inApp: true, email: true },
   "organization.course_request": { category: "admin", inApp: true, email: true },

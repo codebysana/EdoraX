@@ -54,6 +54,7 @@ export const ADMIN_AUDIT_ACTIONS = {
   MFA_DISABLE: "mfa.disable",
   MFA_RESET: "mfa.reset",
   MFA_RECOVERY_REGENERATE: "mfa.recovery-regenerate",
+  ACCOUNT_DELETION_RESOLVE: "account-deletion.resolve",
   REFUND_POLICY_CHANGED: "refund-policy.changed",
 } as const;
 

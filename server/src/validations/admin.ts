@@ -72,12 +72,18 @@ export type AdminProfileBody = z.infer<typeof adminProfileBody>;
 export const adminPasswordBody = changePasswordBody;
 export type AdminPasswordBody = z.infer<typeof adminPasswordBody>;
 
-export const createOrganizationBody = z.object({
-  name: z.string().trim().min(2).max(120),
-  slug: z.string().trim().max(64).optional(),
-  type: z.enum(["COMPANY", "EDUCATION"]).default("COMPANY"),
-  mentorEmail: email,
-});
+// The first person runs the organization, so they join as its admin. `mentorEmail` is the field's old name,
+// still accepted so a web app deployed before this API keeps working; drop it once both are released.
+export const createOrganizationBody = z
+  .object({
+    name: z.string().trim().min(2).max(120),
+    slug: z.string().trim().max(64).optional(),
+    type: z.enum(["COMPANY", "EDUCATION"]).default("COMPANY"),
+    adminEmail: email.optional(),
+    mentorEmail: email.optional(),
+  })
+  .refine(body => body.adminEmail ?? body.mentorEmail, { message: "Enter the first admin's email.", path: ["adminEmail"] })
+  .transform(({ mentorEmail, ...body }) => ({ ...body, adminEmail: (body.adminEmail ?? mentorEmail) as string }));
 export type CreateOrganizationBody = z.infer<typeof createOrganizationBody>;
 export const addOrganizationAdminBody = z.object({ email });
 export const organizationMemberRoleBody = z.object({

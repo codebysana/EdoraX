@@ -65,8 +65,8 @@ export async function listOrganizations(filters: ListOrganizationsQuery = {}): P
 
 /** Creates the tenant with its first credential pair. The secret is returned once and never stored. */
 export async function createOrganization(actor: AdminActor, input: CreateOrganizationBody): Promise<CreatedOrganization> {
-  const mentor = await prisma.user.findFirst({ where: { email: { equals: input.mentorEmail.trim().toLowerCase(), mode: "insensitive" } }, select: { id: true, email: true } });
-  if (!mentor) throw new UnprocessableError("The first mentor must already have an Edorax account.", "ORGANIZATION_MENTOR_NOT_FOUND");
+  const firstAdmin = await prisma.user.findFirst({ where: { email: { equals: input.adminEmail.trim().toLowerCase(), mode: "insensitive" } }, select: { id: true, email: true } });
+  if (!firstAdmin) throw new UnprocessableError("The first admin must already have an Edorax account.", "ORGANIZATION_ADMIN_NOT_FOUND");
   const baseSlug = slugify(input.slug || input.name) || "org";
   let slug = baseSlug;
   for (let n = 2; ; n += 1) {
@@ -76,7 +76,7 @@ export async function createOrganization(actor: AdminActor, input: CreateOrganiz
   }
 
   const organization = await prisma.organization.create({
-    data: { name: input.name, slug, type: input.type, members: { create: { userId: mentor.id, role: "MENTOR" } } },
+    data: { name: input.name, slug, type: input.type, members: { create: { userId: firstAdmin.id, role: "ADMIN" } } },
     select: { id: true, slug: true, name: true },
   });
   const credential = await issueCredential(organization.id);
@@ -85,7 +85,7 @@ export async function createOrganization(actor: AdminActor, input: CreateOrganiz
     action: ADMIN_AUDIT_ACTIONS.ORGANIZATION_CREATE,
     targetType: "Organization",
     targetId: organization.id,
-    summary: `Created organization ${organization.name} (${organization.slug}) and assigned ${mentor.email} as its first mentor`,
+    summary: `Created organization ${organization.name} (${organization.slug}) and assigned ${firstAdmin.email} as its first admin`,
   });
   return { organization, credential };
 }

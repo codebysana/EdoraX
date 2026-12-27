@@ -21,7 +21,12 @@ export async function createOrganizationAction(
   try {
     created = await adminCall<CreatedOrganization>("/api/v1/admin/organizations", {
       method: "POST",
-      json: { name: String(formData.get("name") ?? ""), slug: String(formData.get("slug") ?? "") || undefined, mentorEmail: String(formData.get("mentorEmail") ?? "") },
+      json: {
+        name: String(formData.get("name") ?? ""),
+        slug: String(formData.get("slug") ?? "") || undefined,
+        type: String(formData.get("type") ?? "") || undefined,
+        adminEmail: String(formData.get("adminEmail") ?? ""),
+      },
     });
   } catch (error) {
     return toAdminActionState(error);

@@ -299,7 +299,12 @@ export async function loadTeacherClass(user: SessionUser, classId: string): Prom
           course: {
             select: {
               ...courseRefSelect,
-              modules: { where: { archivedAt: null }, orderBy: { order: "asc" }, select: { id: true, title: true, order: true } },
+              modules: {
+                // Only modules with a published chapter: an empty one (a new course's "Part 1") has nothing to set a due date on.
+                where: { archivedAt: null, chapters: { some: { archivedAt: null, publishedAt: { not: null } } } },
+                orderBy: { order: "asc" },
+                select: { id: true, title: true, order: true },
+              },
             },
           },
         },

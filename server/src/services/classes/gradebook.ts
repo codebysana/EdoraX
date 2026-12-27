@@ -90,7 +90,9 @@ export async function loadClassGradebook(user: SessionUser, classId: string, now
     const shapes = (releaseId: string | null, variantSlug: string | null): ModuleShape[] => {
       const content = releaseContent.get(releaseId ?? course.activeReleaseId ?? "");
       const modules = content?.variants?.[variantForRelease(family, variantSlug)] ?? content?.variants?.default;
-      return modules ? modules.map((module) => ({ id: module.id, title: module.title, chapterIds: module.chapters.map((chapter) => chapter.id) })) : live;
+      const shaped = modules ? modules.map((module) => ({ id: module.id, title: module.title, chapterIds: module.chapters.map((chapter) => chapter.id) })) : live;
+      // A module with no published chapter (a new course's "Part 1") has nothing to mark, so it gets no column.
+      return shaped.filter((module) => module.chapterIds.length > 0);
     };
     modulesFor.set(course.id, shapes);
 
@@ -186,8 +188,8 @@ const fileSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-"
  */
 export async function exportClassGradebookCsv(user: SessionUser, classId: string): Promise<{ filename: string; csv: string }> {
   const view = await loadClassGradebook(user, classId);
-  const manyCourses = new Set(view.columns.map((column) => column.courseId)).size > 1;
-  const title = (column: GradebookColumn) => (manyCourses ? `${column.courseTitle}: ${column.label}` : column.label);
+  // Every column names its course, so the file still reads correctly once it is pasted into another sheet.
+  const title = (column: GradebookColumn) => `${column.courseTitle}: ${column.label}`;
 
   const header: string[] = ["name", "email"];
   for (const column of view.columns) {

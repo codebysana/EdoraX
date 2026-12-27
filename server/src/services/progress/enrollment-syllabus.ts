@@ -126,7 +126,9 @@ export async function syllabusForEnrollment(
     lockScope: course.lockScope,
     bypassLocking,
     progressByChapter,
-    modules: course.modules.map((mod) => ({
+    // A module with no published chapter (a new course's "Part 1", or one holding only drafts) has
+    // nothing for the learner, so it is left out instead of showing as "0/0 lessons".
+    modules: course.modules.filter((mod) => mod.chapters.length > 0).map((mod) => ({
       id: mod.id,
       order: mod.order,
       title: mod.title,

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { apiFetch } from "@/lib/api-client";
 import { formatStudyAmount } from "@/lib/format-study-duration";
 import { TeachIcon } from "@/components/teach/teach-icons";
+import { IssueSymbol } from "@/components/teach/issue-symbol";
 import { teachActionClass } from "@/components/teach/course-page-header";
 import { withCourseReturn, type CourseReturnOrigin } from "@/lib/course-return-link";
 import { cn } from "@/lib/utils";
@@ -49,7 +50,10 @@ function formatSignals(attempt: IntegrityAttemptSummary): string {
 function ModuleProgressSection({ modules }: { modules: EvaluationModule[] }) {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => {
     const initial = new Set<string>();
-    const active = modules.find((m) => m.openByDefault) ?? modules.find((m) => m.completedCount < m.chapters.length) ?? modules[0];
+    const active =
+      modules.find((m) => m.openByDefault) ??
+      modules.find((m) => m.completedCount < m.chapters.length) ??
+      modules[0];
     if (active) initial.add(active.id);
     return initial;
   });
@@ -92,9 +96,7 @@ function ModuleProgressSection({ modules }: { modules: EvaluationModule[] }) {
                   )}
                 />
                 <div className="min-w-0">
-                  <p className="truncate text-[13.5px] font-semibold text-foreground">
-                    {mod.title}
-                  </p>
+                  <p className="truncate text-[13.5px] font-semibold text-foreground">{mod.title}</p>
                   <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
                     {mod.completedCount}/{total} chapters completed
                   </p>
@@ -145,9 +147,10 @@ function ModuleProgressSection({ modules }: { modules: EvaluationModule[] }) {
 
                       <div className="flex shrink-0 items-center gap-2 tabular-nums">
                         {chapter.pendingReviews > 0 ? (
-                          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
-                            {chapter.pendingReviews} to review
-                          </span>
+                          <IssueSymbol
+                            kind="pending-review"
+                            label={`${chapter.pendingReviews} to review`}
+                          />
                         ) : null}
                         {chapter.maxScore > 0 && (done || inProgress) ? (
                           <span className="text-muted-foreground">
@@ -167,6 +170,143 @@ function ModuleProgressSection({ modules }: { modules: EvaluationModule[] }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function SearchableLearnerSwitcher({
+  learners,
+  activeEnrollmentId,
+  activeIndex,
+  onSelect,
+}: {
+  learners: DrawerLearnerItem[];
+  activeEnrollmentId: string;
+  activeIndex: number;
+  onSelect: (enrollmentId: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const current = activeIndex >= 0 ? learners[activeIndex] : null;
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return learners;
+    return learners.filter(
+      (l) =>
+        l.name.toLowerCase().includes(q) ||
+        (l.email?.toLowerCase().includes(q) ?? false) ||
+        l.statusLabel.toLowerCase().includes(q)
+    );
+  }, [learners, search]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+        setSearch("");
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setOpen(false);
+        setSearch("");
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown, true);
+    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 20);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.clearTimeout(focusTimer);
+    };
+  }, [open]);
+
+  if (learners.length <= 1) return null;
+
+  return (
+    <div ref={containerRef} className="relative ml-1 min-w-0">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label="Search and switch learner"
+        className="inline-flex h-7 max-w-[14.5rem] items-center gap-1.5 rounded-md border border-border bg-card px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <TeachIcon name="search" className="size-3 text-muted-foreground" />
+        <span className="truncate">
+          {activeIndex + 1}/{learners.length} · {current?.name ?? "Switch learner"}
+        </span>
+        <TeachIcon name="switcher" className="size-3 text-muted-foreground" />
+      </button>
+
+      {open ? (
+        <div className="absolute left-0 top-[calc(100%+6px)] z-30 w-72 overflow-hidden rounded-xl border border-border bg-card shadow-lg">
+          <div className="relative border-b border-border p-2">
+            <TeachIcon
+              name="search"
+              className="pointer-events-none absolute left-4 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+            />
+            <input
+              ref={inputRef}
+              type="text"
+              role="searchbox"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search learner by name or email..."
+              aria-label="Search learners in drawer"
+              className="h-8 w-full rounded-lg border border-border bg-background pl-8 pr-2.5 text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </div>
+          <ul role="listbox" aria-label="Course learners" className="max-h-64 divide-y divide-border overflow-y-auto">
+            {filtered.length > 0 ? (
+              filtered.map((item) => {
+                const selected = item.enrollmentId === activeEnrollmentId;
+                return (
+                  <li key={item.enrollmentId}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      onClick={() => {
+                        onSelect(item.enrollmentId);
+                        setOpen(false);
+                        setSearch("");
+                      }}
+                      className={cn(
+                        "flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-muted/60",
+                        selected && "bg-primary/10 font-semibold text-primary"
+                      )}
+                    >
+                      <span className="min-w-0 truncate">
+                        <span className="block truncate font-medium text-foreground">{item.name}</span>
+                        {item.email ? (
+                          <span className="block truncate text-[11px] text-muted-foreground">
+                            {item.email}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="shrink-0 tabular-nums text-muted-foreground">
+                        {item.percentComplete}%
+                      </span>
+                    </button>
+                  </li>
+                );
+              })
+            ) : (
+              <li className="px-3 py-4 text-center text-xs text-muted-foreground">
+                No learner matches &ldquo;{search.trim()}&rdquo;.
+              </li>
+            )}
+          </ul>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -193,6 +333,7 @@ export function LearnerProgressDrawer({
   const [cache, setCache] = useState<Record<string, MenteeEvaluation>>({});
   const [errorById, setErrorById] = useState<Record<string, string>>({});
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const activeIndex = useMemo(
     () => (activeEnrollmentId ? learners.findIndex((l) => l.enrollmentId === activeEnrollmentId) : -1),
@@ -204,8 +345,23 @@ export function LearnerProgressDrawer({
   const loading = Boolean(activeEnrollmentId && !evaluation && !error);
 
   const handleClose = useCallback(() => {
+    const returnEl = previousFocusRef.current;
+    previousFocusRef.current = null;
     onClose();
+    if (returnEl && document.contains(returnEl)) {
+      requestAnimationFrame(() => returnEl.focus());
+    }
   }, [onClose]);
+
+  // Capture triggering element when drawer opens so focus returns to that exact row on close.
+  useEffect(() => {
+    if (!activeEnrollmentId) return;
+    if (!previousFocusRef.current && document.activeElement instanceof HTMLElement) {
+      previousFocusRef.current = document.activeElement;
+    }
+    const focusTimer = window.setTimeout(() => closeBtnRef.current?.focus(), 40);
+    return () => window.clearTimeout(focusTimer);
+  }, [activeEnrollmentId]);
 
   // Fetch MenteeEvaluation for the active learner (cached for instant Prev/Next switching)
   useEffect(() => {
@@ -302,20 +458,13 @@ export function LearnerProgressDrawer({
             >
               <TeachIcon name="chevronRight" className="size-3.5" />
             </button>
-            {learners.length > 1 ? (
-              <select
-                aria-label="Jump to learner"
-                value={activeEnrollmentId}
-                onChange={(event) => onSelectEnrollment(event.target.value)}
-                className="ml-1 h-7 max-w-[14rem] truncate rounded-md border border-border bg-card px-2 text-xs font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {learners.map((item, idx) => (
-                  <option key={item.enrollmentId} value={item.enrollmentId}>
-                    {idx + 1}/{learners.length} · {item.name} ({item.percentComplete}%)
-                  </option>
-                ))}
-              </select>
-            ) : null}
+
+            <SearchableLearnerSwitcher
+              learners={learners}
+              activeEnrollmentId={activeEnrollmentId}
+              activeIndex={activeIndex}
+              onSelect={onSelectEnrollment}
+            />
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -331,7 +480,7 @@ export function LearnerProgressDrawer({
               type="button"
               onClick={handleClose}
               aria-label="Close learner drawer"
-              className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <TeachIcon name="close" className="size-4" />
             </button>
@@ -435,20 +584,18 @@ export function LearnerProgressDrawer({
                 </div>
               </dl>
 
-              {/* 2. Waiting on you (shown only when actionable items exist) */}
+              {/* 2. Waiting on you (shown only when actionable items exist, using shared IssueSymbols) */}
               {pendingSubmissions.length > 0 || openQuestions.length > 0 || unreviewedIntegrity.length > 0 ? (
                 <section aria-label="Waiting on you" className="space-y-2">
                   <h3 className="text-xs font-semibold text-muted-foreground">Waiting on you</h3>
                   <div className="divide-y divide-border overflow-hidden rounded-xl border border-amber-500/30 bg-amber-500/5">
                     {pendingSubmissions.length > 0 && evaluation.reviewNextHref ? (
                       <div className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <TeachIcon name="reviews" className="size-4 text-amber-600 dark:text-amber-400" />
-                          <span className="truncate font-medium text-foreground">
-                            {pendingSubmissions.length}{" "}
-                            {pendingSubmissions.length === 1 ? "answer waiting for review" : "answers waiting for review"}
-                          </span>
-                        </div>
+                        <IssueSymbol
+                          kind="pending-review"
+                          subtle
+                          label={`${pendingSubmissions.length} ${pendingSubmissions.length === 1 ? "answer waiting for review" : "answers waiting for review"}`}
+                        />
                         <Link
                           href={evaluation.reviewNextHref}
                           className="inline-flex shrink-0 items-center gap-1 font-medium text-primary hover:underline"
@@ -461,7 +608,7 @@ export function LearnerProgressDrawer({
                     {openQuestions.map((thread) => (
                       <div key={thread.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
                         <div className="flex min-w-0 items-center gap-2">
-                          <TeachIcon name="help" className="size-4 text-primary" />
+                          <IssueSymbol kind="open-question" compact />
                           <div className="min-w-0">
                             <p className="truncate font-medium text-foreground">
                               Question on {thread.chapterTitle}
@@ -480,13 +627,11 @@ export function LearnerProgressDrawer({
 
                     {unreviewedIntegrity.length > 0 ? (
                       <div className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <TeachIcon name="integrity" className="size-4 text-amber-600 dark:text-amber-400" />
-                          <span className="truncate font-medium text-foreground">
-                            {unreviewedIntegrity.length} flagged quiz{" "}
-                            {unreviewedIntegrity.length === 1 ? "sitting" : "sittings"} unreviewed
-                          </span>
-                        </div>
+                        <IssueSymbol
+                          kind="integrity"
+                          subtle
+                          label={`${unreviewedIntegrity.length} flagged quiz ${unreviewedIntegrity.length === 1 ? "sitting" : "sittings"} unreviewed`}
+                        />
                         <Link
                           href={`${fullPageHref}#integrity`}
                           className="inline-flex shrink-0 items-center gap-1 font-medium text-primary hover:underline"
@@ -546,18 +691,10 @@ export function LearnerProgressDrawer({
                           </div>
                           <div className="flex shrink-0 items-center gap-1.5">
                             {attempt.flagCount > 0 ? (
-                              <span
-                                className={cn(
-                                  "rounded-md px-2 py-0.5 text-[11px] font-semibold tabular-nums",
-                                  attempt.risk.level === "HIGH"
-                                    ? "bg-red-600 text-white"
-                                    : attempt.risk.level === "MEDIUM"
-                                      ? "bg-amber-600 text-white"
-                                      : "bg-muted text-foreground"
-                                )}
-                              >
-                                {attempt.flagCount} {attempt.flagCount === 1 ? "flag" : "flags"}
-                              </span>
+                              <IssueSymbol
+                                kind="integrity"
+                                label={`${attempt.flagCount} ${attempt.flagCount === 1 ? "flag" : "flags"}`}
+                              />
                             ) : (
                               <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white">
                                 Clean
@@ -607,9 +744,7 @@ export function LearnerProgressDrawer({
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           {sub.status === "PENDING_REVIEW" ? (
-                            <span className="rounded-md bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white">
-                              Waiting
-                            </span>
+                            <IssueSymbol kind="pending-review" label="Waiting" />
                           ) : sub.score !== null && sub.maxScore !== null ? (
                             <span className="font-medium tabular-nums text-foreground">
                               {sub.score}/{sub.maxScore}

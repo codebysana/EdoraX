@@ -1,202 +1,214 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Users } from "lucide-react";
 import type { CourseDiagnosticsView } from "@/shared/api/teach-diagnostics";
-import { Dot } from "@/components/brand/dot";
-import { AutoSubmitSelect } from "@/components/teach/auto-submit-select";
-import { ActivityTrendChart } from "@/components/teach/diagnostics/activity-trend-chart";
-import { buttonVariants } from "@/components/ui/button";
+import type { CourseScoreReport } from "@/shared/api/course-scores";
+import { aggregateModuleDiagnostics } from "@/lib/module-analytics";
+import { TeachIcon } from "@/components/teach/teach-icons";
+import { IssueSymbol } from "@/components/teach/issue-symbol";
+import { CourseScoreReportView } from "@/components/reports/course-score-report";
 import { formatStudyAmount } from "@/lib/format-study-duration";
 import { cn } from "@/lib/utils";
 
-type DiagnosticsTab = "chapters" | "blocks";
-
-function struggleMeta(score: number): { label: string; textClass: string; dotClass: string } {
-  if (score >= 60) {
-    return {
-      label: "High",
-      textClass: "font-medium text-destructive",
-      dotClass: "bg-destructive",
-    };
-  }
-  if (score >= 40) {
-    return {
-      label: "Moderate",
-      textClass: "font-medium text-foreground",
-      dotClass: "bg-foreground",
-    };
-  }
-  return {
-    label: "Low",
-    textClass: "text-muted-foreground",
-    dotClass: "bg-primary",
-  };
-}
+export type DiagnosticsViewTab = "modules" | "exercises" | "ratings";
 
 function formatBlockType(type: string): string {
   return type.toLowerCase().replaceAll("_", " ");
 }
 
-function InlineBar({
-  percent,
-  barClassName = "bg-primary",
-  valueClassName = "text-foreground",
-  label,
+function HealthBadge({
+  health,
+  weakCount,
 }: {
-  percent: number;
-  barClassName?: string;
-  valueClassName?: string;
-  label?: string;
+  health: "healthy" | "watch" | "struggling";
+  weakCount: number;
 }) {
-  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
-  return (
-    <div className="flex items-center justify-end gap-2.5" title={label ?? `${clamped}%`}>
-      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-border">
-        <div className={cn("h-full rounded-full", barClassName)} style={{ width: `${clamped}%` }} />
-      </div>
-      <span className={cn("w-9 text-right text-xs font-medium tabular-nums", valueClassName)}>
-        {clamped}%
+  if (weakCount > 0) {
+    return (
+      <IssueSymbol
+        kind="stuck"
+        label={`${weakCount} weak ${weakCount === 1 ? "chapter" : "chapters"}`}
+      />
+    );
+  }
+  if (health === "struggling") {
+    return <IssueSymbol kind="stuck" label="Struggling" />;
+  }
+  if (health === "watch") {
+    return (
+      <span className="inline-flex items-center whitespace-nowrap rounded-md bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+        Watch
       </span>
-    </div>
-  );
-}
-
-function StruggleStatus({ score }: { score: number }) {
-  const meta = struggleMeta(score);
+    );
+  }
   return (
-    <span
-      className={cn("inline-flex items-center gap-1.5 text-xs tabular-nums", meta.textClass)}
-      title={`Struggle score: ${score}/100`}
-    >
-      <span className={cn("size-1.5 rounded-full", meta.dotClass)} />
-      {meta.label}
+    <span className="inline-flex items-center whitespace-nowrap rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+      Healthy
     </span>
   );
 }
 
 export function CourseDiagnosticsPanel({
   diagnostics,
+  scoreReport,
+  initialTab = "modules",
+  initialModuleId,
+  chapterSort = "course",
 }: {
   diagnostics: CourseDiagnosticsView;
+  scoreReport: CourseScoreReport | null;
+  initialTab?: DiagnosticsViewTab;
+  initialModuleId?: string | null;
+  chapterSort?: "course" | "worst";
 }) {
-  const [activeTab, setActiveTab] = useState<DiagnosticsTab>("chapters");
-  const { course, classes, selectedClassId, enrolledCount, summary, dailyTrend, chapters, hardestBlocks, suggestions } =
-    diagnostics;
+  const [activeTab, setActiveTab] = useState<DiagnosticsViewTab>(initialTab);
+  const { course, enrolledCount, chapters, hardestBlocks, suggestions } = diagnostics;
+
+  const moduleRows = useMemo(() => aggregateModuleDiagnostics(chapters), [chapters]);
+
+  // Expand requested `?module=` or the first module that has a weak-chapter outlier.
+  const [expandedModules, setExpandedModules] = useState<Set<string>>(() => {
+    const initial = new Set<string>();
+    if (initialModuleId && moduleRows.some((m) => m.moduleId === initialModuleId)) {
+      initial.add(initialModuleId);
+    } else {
+      const firstWeak = moduleRows.find((m) => m.weakChapters.length > 0 || m.health === "struggling");
+      if (firstWeak) initial.add(firstWeak.moduleId);
+    }
+    return initial;
+  });
+
+  function toggleModule(moduleId: string) {
+    setExpandedModules((prev) => {
+      const next = new Set(prev);
+      if (next.has(moduleId)) next.delete(moduleId);
+      else next.add(moduleId);
+      return next;
+    });
+  }
+
+  const ratingsTabBadge = useMemo(() => {
+    if (!scoreReport) return undefined;
+    if (scoreReport.summary.average !== null) {
+      return `${scoreReport.summary.average.toFixed(1)}/10`;
+    }
+    const chapterRatingsCount = scoreReport.chapters.reduce((sum, ch) => sum + ch.count, 0);
+    return chapterRatingsCount > 0 ? chapterRatingsCount : scoreReport.summary.count;
+  }, [scoreReport]);
+
+  const tabs: Array<{ id: DiagnosticsViewTab; label: string; count?: number | string }> = [
+    { id: "modules", label: "Modules", count: moduleRows.length },
+    { id: "exercises", label: "Hardest exercises", count: hardestBlocks.length },
+    {
+      id: "ratings",
+      label: "Learner ratings",
+      count: ratingsTabBadge,
+    },
+  ];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Users className="size-4 shrink-0" />
-          <span>
-            Showing diagnostics for <strong className="font-semibold text-foreground">{enrolledCount}</strong>{" "}
-            {enrolledCount === 1 ? "learner" : "learners"}
-            {selectedClassId ? " in selected class" : " across the course"}
-          </span>
+      {/* Clean 3-tab underline bar */}
+      <div className="border-b border-border">
+        <div
+          role="tablist"
+          aria-label="Course diagnostics sections"
+          className="flex min-w-0 gap-6 overflow-x-auto [scrollbar-width:none]"
+        >
+          {tabs.map((tab) => {
+            const selected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  "relative -mb-px inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                  selected
+                    ? "border-primary font-semibold text-primary"
+                    : "border-transparent font-medium text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <span>{tab.label}</span>
+                {tab.count !== undefined ? (
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-0.5 text-[11px] leading-none tabular-nums",
+                      selected
+                        ? "bg-primary/12 font-semibold text-primary"
+                        : "bg-muted font-medium text-muted-foreground"
+                    )}
+                  >
+                    {tab.count}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
         </div>
-
-        <form method="GET" action={`/courses/${course.slug}/diagnostics`} className="flex items-center gap-2">
-          <label htmlFor="diagnostics-class-filter" className="text-xs font-medium text-muted-foreground">
-            Class
-          </label>
-          <AutoSubmitSelect
-            id="diagnostics-class-filter"
-            name="classId"
-            defaultValue={selectedClassId ?? ""}
-            className="h-9 rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <option value="">All learners</option>
-            {classes.map((cls) => (
-              <option key={cls.id} value={cls.id}>
-                {cls.name} ({cls.memberCount})
-              </option>
-            ))}
-          </AutoSubmitSelect>
-          {selectedClassId ? (
-            <Link
-              href={`/courses/${course.slug}/diagnostics`}
-              className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
-            >
-              Reset
-            </Link>
-          ) : null}
-        </form>
       </div>
 
-      {enrolledCount === 0 ? (
-        <div className="flex flex-col items-center rounded-xl border border-border bg-card px-6 py-12 text-center">
-          <Dot mood="sleep" size={60} />
-          <h2 className="mt-4 text-base font-semibold text-foreground">No learner activity yet</h2>
+      {enrolledCount === 0 && activeTab !== "ratings" ? (
+        <div className="flex flex-col items-center rounded-xl border border-dashed bg-card/50 px-6 py-14 text-center">
+          <span className="grid size-11 place-items-center rounded-xl border bg-background text-muted-foreground">
+            <TeachIcon name="diagnostics" className="size-5" />
+          </span>
+          <h2 className="mt-3 text-base font-semibold text-foreground">No learner activity yet</h2>
           <p className="mt-1 max-w-sm text-sm leading-6 text-muted-foreground">
-            {selectedClassId
-              ? "No enrolled learners in this class yet. Try switching back to all learners."
-              : "Invite learners to this course to see chapter drop-offs and hardest blocks."}
+            Invite learners to this course to see module drop-offs, weak chapters, and hardest exercises.
           </p>
         </div>
-      ) : (
-        <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <MetricCard
-              label="Struggling chapters"
-              value={summary.strugglingChaptersCount}
-              valueClassName={summary.strugglingChaptersCount > 0 ? "text-destructive" : undefined}
-              sub={`Of ${summary.totalChapters} total chapters`}
-            />
-            <MetricCard
-              label="Avg chapter completion"
-              value={`${summary.avgCompletionRate}%`}
-              sub="Among chapters learners started"
-            />
-            <MetricCard
-              label="Total study time"
-              value={formatStudyAmount(summary.totalStudySeconds)}
-              sub={`${formatStudyAmount(summary.avgStudySeconds)} avg per started chapter`}
-            />
-            <MetricCard
-              label="Open help threads"
-              value={summary.totalOpenHelpThreads}
-              sub="Unresolved learner questions"
-            />
-          </div>
+      ) : null}
 
+      {/* Tab 1: Modules (default module-first view with inline chapter drill-down) */}
+      {activeTab === "modules" && enrolledCount > 0 ? (
+        <div className="space-y-6">
+          {/* Compact Priority Fixes card (only shown when real actionable items exist) */}
           {suggestions.length > 0 ? (
-            <section className="rounded-xl border border-border bg-card p-5">
-              <h2 className="text-base font-semibold tracking-tight text-foreground">What to fix first</h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Top actions ranked by drop-offs, failed attempts, learner ratings, and open help requests.
-              </p>
-
-              <ul className="mt-4 divide-y divide-border rounded-lg border border-border">
-                {suggestions.map((item) => (
+            <section
+              aria-labelledby="priority-fixes-heading"
+              className="overflow-hidden rounded-xl border border-border bg-card"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-3">
+                <div className="flex items-center gap-2">
+                  <h2 id="priority-fixes-heading" className="text-sm font-semibold text-foreground">
+                    Priority fixes
+                  </h2>
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold tabular-nums text-foreground">
+                    {suggestions.length}
+                  </span>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  Ranked by drop-offs, quiz misses, ratings, and open questions
+                </span>
+              </div>
+              <ul className="divide-y divide-border">
+                {suggestions.slice(0, 4).map((item) => (
                   <li
                     key={item.id}
-                    className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={cn(
-                            "size-1.5 shrink-0 rounded-full",
-                            item.priority === "high" ? "bg-destructive" : "bg-primary",
-                          )}
-                          aria-hidden="true"
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <span className="mt-0.5 shrink-0">
+                        <IssueSymbol
+                          kind={item.priority === "high" ? "stuck" : "pending-review"}
+                          compact
                         />
-                        <span className="text-sm font-medium text-foreground">{item.title}</span>
-                        {item.priority === "high" ? (
-                          <span className="text-xs font-medium text-destructive">High priority</span>
-                        ) : null}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[13.5px] font-semibold text-foreground">{item.title}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">{item.reason}</p>
                       </div>
-                      <p className="pl-3.5 text-xs text-muted-foreground">{item.reason}</p>
                     </div>
-
                     <Link
                       href={item.actionHref}
-                      className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0 gap-1.5")}
+                      className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary hover:underline"
                     >
-                      {item.actionLabel}
-                      <ArrowRight className="size-3.5" />
+                      <span>{item.actionLabel}</span>
+                      <TeachIcon name="arrowRight" className="size-3.5" />
                     </Link>
                   </li>
                 ))}
@@ -204,229 +216,289 @@ export function CourseDiagnosticsPanel({
             </section>
           ) : null}
 
-          <ActivityTrendChart
-            points={dailyTrend}
-            totalStudyLabel={formatStudyAmount(summary.totalStudySeconds)}
-          />
-
-          <section className="space-y-4">
-            <div role="tablist" aria-label="Diagnostics breakdown" className="flex gap-1 border-b border-border">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "chapters"}
-                onClick={() => setActiveTab("chapters")}
-                className={cn(
-                  "-mb-px inline-flex h-10 items-center gap-2 border-b-2 px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                  activeTab === "chapters"
-                    ? "border-primary text-foreground"
-                    : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
-                )}
-              >
-                Chapter funnel &amp; drop-off
-                <span className="text-xs tabular-nums text-muted-foreground">{chapters.length}</span>
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "blocks"}
-                onClick={() => setActiveTab("blocks")}
-                className={cn(
-                  "-mb-px inline-flex h-10 items-center gap-2 border-b-2 px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                  activeTab === "blocks"
-                    ? "border-primary text-foreground"
-                    : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
-                )}
-              >
-                Hardest blocks
-                <span className="text-xs tabular-nums text-muted-foreground">{hardestBlocks.length}</span>
-              </button>
-            </div>
-
-            {activeTab === "chapters" ? (
-              chapters.length === 0 ? (
-                <div className="flex flex-col items-center rounded-xl border border-border bg-card px-6 py-10 text-center">
-                  <Dot mood="sleep" size={60} />
-                  <h3 className="mt-3 text-sm font-semibold text-foreground">No published chapters yet</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Publish chapters to track completion, drop-offs, and study time.
-                  </p>
-                </div>
-              ) : (
-                <div className="overflow-x-auto rounded-xl border border-border bg-card">
-                  <table className="w-full min-w-[820px] text-left text-sm">
-                    <thead className="border-b border-border bg-background text-xs font-medium text-muted-foreground">
-                      <tr>
-                        <th className="px-4 py-3 font-medium">Chapter</th>
-                        <th className="px-3 py-3 text-right font-medium">Started</th>
-                        <th className="w-36 px-3 py-3 text-right font-medium">Completed</th>
-                        <th className="px-3 py-3 text-right font-medium">Drop-off</th>
-                        <th className="w-36 px-3 py-3 text-right font-medium">Avg score</th>
-                        <th className="px-3 py-3 text-right font-medium">Fail / Retry</th>
-                        <th className="px-3 py-3 text-right font-medium">Avg time</th>
-                        <th className="px-3 py-3 text-right font-medium">Help</th>
-                        <th className="px-4 py-3 text-right font-medium">Struggle</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {chapters.map((ch) => (
-                        <tr key={ch.chapterId} className="hover:bg-background/60">
-                          <td className="px-4 py-3">
-                            <div className="font-medium text-foreground">
-                              {ch.order}. {ch.chapterTitle}
-                            </div>
-                            <div className="text-xs text-muted-foreground">{ch.moduleTitle}</div>
-                          </td>
-                          <td className="px-3 py-3 text-right tabular-nums text-muted-foreground">
-                            {ch.startedCount}
-                          </td>
-                          <td className="px-3 py-3 text-right">
-                            <InlineBar
-                              percent={ch.completionRate}
-                              label={`${ch.completedCount} of ${ch.startedCount} completed (${ch.completionRate}%)`}
-                            />
-                          </td>
-                          <td className="px-3 py-3 text-right tabular-nums">
-                            {ch.dropOffCount > 0 ? (
-                              <span
-                                className={cn(
-                                  "font-medium",
-                                  ch.completionRate < 60 ? "text-destructive" : "text-foreground",
-                                )}
-                              >
-                                {ch.dropOffCount}
-                              </span>
-                            ) : (
-                              <span className="text-muted-foreground">0</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-3 text-right">
-                            {ch.avgScorePercent !== null ? (
-                              <InlineBar percent={ch.avgScorePercent} />
-                            ) : (
-                              <span className="text-muted-foreground">-</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-3 text-right tabular-nums">
-                            <span
-                              className={ch.failedCount > 0 ? "font-medium text-foreground" : "text-muted-foreground"}
-                            >
-                              {ch.failedCount}
-                            </span>
-                            <span className="text-muted-foreground"> / {ch.retryCount}</span>
-                          </td>
-                          <td className="px-3 py-3 text-right tabular-nums text-muted-foreground">
-                            {formatStudyAmount(ch.avgStudySeconds)}
-                          </td>
-                          <td className="px-3 py-3 text-right tabular-nums">
-                            {ch.openHelpThreads > 0 ? (
-                              <span className="font-medium text-foreground">{ch.openHelpThreads} open</span>
-                            ) : (
-                              <span className="text-muted-foreground">0</span>
-                            )}
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <StruggleStatus score={ch.struggleScore} />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )
-            ) : hardestBlocks.length === 0 ? (
-              <div className="flex flex-col items-center rounded-xl border border-border bg-card px-6 py-10 text-center">
-                <Dot mood="cheer" size={60} />
-                <h3 className="mt-3 text-sm font-semibold text-foreground">No struggling blocks yet</h3>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  No block submissions or help requests have been recorded in this scope.
+          {/* Module performance flat table */}
+          <section
+            aria-labelledby="module-performance-heading"
+            className="overflow-hidden rounded-xl border border-border bg-card"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+              <div>
+                <h2 id="module-performance-heading" className="text-[15px] font-semibold text-foreground">
+                  Module performance
+                </h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Click any module row to drill into its chapters. Weak chapters are flagged even inside healthy modules.
                 </p>
               </div>
+            </div>
+
+            {moduleRows.length === 0 ? (
+              <p className="px-5 py-8 text-center text-sm text-muted-foreground">
+                No published modules found for this course.
+              </p>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-border bg-card">
-                <table className="w-full min-w-[780px] text-left text-sm">
-                  <thead className="border-b border-border bg-background text-xs font-medium text-muted-foreground">
-                    <tr>
-                      <th className="px-4 py-3 font-medium">Block</th>
-                      <th className="px-3 py-3 font-medium">Type</th>
-                      <th className="px-3 py-3 text-right font-medium">Learners</th>
-                      <th className="px-3 py-3 text-right font-medium">Attempts</th>
-                      <th className="w-36 px-3 py-3 text-right font-medium">Fail rate</th>
-                      <th className="w-36 px-3 py-3 text-right font-medium">Retry rate</th>
-                      <th className="px-3 py-3 text-right font-medium">Avg score</th>
-                      <th className="px-3 py-3 text-right font-medium">Open help</th>
-                      <th className="px-4 py-3 text-right font-medium">Struggle</th>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[48rem] border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-border bg-muted/30 text-xs font-medium text-muted-foreground">
+                      <th className="py-2.5 pl-5 pr-3 font-medium">Module</th>
+                      <th className="px-3 py-2.5 font-medium">Chapters</th>
+                      <th className="px-3 py-2.5 font-medium">Completion</th>
+                      <th className="px-3 py-2.5 text-right font-medium">Avg score</th>
+                      <th className="px-3 py-2.5 text-right font-medium">Rating</th>
+                      <th className="px-3 py-2.5 text-right font-medium">Open help</th>
+                      <th className="py-2.5 pl-3 pr-5 text-right font-medium">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {hardestBlocks.map((block) => (
-                      <tr key={block.blockId} className="hover:bg-background/60">
-                        <td className="px-4 py-3">
-                          <div className="font-medium text-foreground">{block.chapterTitle}</div>
-                          <div className="text-xs text-muted-foreground">{block.moduleTitle}</div>
-                        </td>
-                        <td className="px-3 py-3">
-                          <span className="text-xs capitalize text-muted-foreground">
-                            {formatBlockType(block.type)}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3 text-right tabular-nums text-muted-foreground">
-                          {block.uniqueLearners}
-                        </td>
-                        <td className="px-3 py-3 text-right tabular-nums text-muted-foreground">
-                          {block.attempts}
-                        </td>
-                        <td className="px-3 py-3 text-right">
-                          <InlineBar
-                            percent={block.failRate}
-                            barClassName={block.failRate >= 40 ? "bg-destructive" : "bg-primary"}
-                            valueClassName={block.failRate >= 40 ? "text-destructive" : "text-foreground"}
-                          />
-                        </td>
-                        <td className="px-3 py-3 text-right">
-                          <InlineBar percent={block.retryRate} barClassName="bg-foreground/45" />
-                        </td>
-                        <td className="px-3 py-3 text-right tabular-nums text-foreground">
-                          {block.avgScorePercent !== null ? `${block.avgScorePercent}%` : "-"}
-                        </td>
-                        <td className="px-3 py-3 text-right tabular-nums text-muted-foreground">
-                          {block.openHelpThreads}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <StruggleStatus score={block.struggleScore} />
-                        </td>
-                      </tr>
-                    ))}
+                    {moduleRows.map((mod) => {
+                      const isOpen = expandedModules.has(mod.moduleId);
+                      const weakIds = new Set(mod.weakChapters.map((w) => w.chapterId));
+                      const barColor =
+                        mod.health === "struggling"
+                          ? "bg-red-500"
+                          : mod.health === "watch"
+                            ? "bg-amber-500"
+                            : "bg-emerald-500";
+
+                      return (
+                        <Fragment key={mod.moduleId}>
+                          <tr className="transition-colors hover:bg-muted/30">
+                            <td className="py-3.5 pl-5 pr-3">
+                              <button
+                                type="button"
+                                onClick={() => toggleModule(mod.moduleId)}
+                                aria-expanded={isOpen}
+                                className="flex w-full items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              >
+                                <TeachIcon
+                                  name="chevronRight"
+                                  className={cn(
+                                    "size-3.5 text-muted-foreground transition-transform duration-150",
+                                    isOpen && "rotate-90"
+                                  )}
+                                />
+                                <span className="font-semibold text-foreground">{mod.moduleTitle}</span>
+                              </button>
+                            </td>
+                            <td className="px-3 py-3.5 text-xs text-muted-foreground tabular-nums">
+                              {mod.chapterCount} {mod.chapterCount === 1 ? "chapter" : "chapters"}
+                            </td>
+                            <td className="px-3 py-3.5">
+                              <div className="flex items-center gap-2.5">
+                                <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted" aria-hidden>
+                                  <div
+                                    className={cn("h-full rounded-full", barColor)}
+                                    style={{ width: `${Math.max(4, Math.min(100, mod.avgCompletionRate))}%` }}
+                                  />
+                                </div>
+                                <span className="w-9 text-xs font-semibold tabular-nums text-foreground">
+                                  {mod.avgCompletionRate}%
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-3 py-3.5 text-right text-xs font-medium tabular-nums text-foreground">
+                              {mod.avgScorePercent !== null ? `${mod.avgScorePercent}%` : "-"}
+                            </td>
+                            <td className="px-3 py-3.5 text-right text-xs font-medium tabular-nums text-foreground">
+                              {mod.avgLearnerRating !== null ? `${mod.avgLearnerRating.toFixed(1)}/10` : "-"}
+                            </td>
+                            <td className="px-3 py-3.5 text-right text-xs tabular-nums">
+                              {mod.openHelpThreads > 0 ? (
+                                <span className="font-semibold text-primary">{mod.openHelpThreads}</span>
+                              ) : (
+                                <span className="text-muted-foreground">0</span>
+                              )}
+                            </td>
+                            <td className="py-3.5 pl-3 pr-5 text-right">
+                              <HealthBadge health={mod.health} weakCount={mod.weakChapters.length} />
+                            </td>
+                          </tr>
+
+                          {isOpen
+                            ? mod.chapters.map((ch) => {
+                                const isWeak = weakIds.has(ch.chapterId);
+                                const chComp = Math.round(ch.completionRate);
+                                return (
+                                  <tr
+                                    key={ch.chapterId}
+                                    className="bg-muted/20 text-xs"
+                                  >
+                                    <td
+                                      className={cn(
+                                        "py-2.5 pl-11 pr-3",
+                                        isWeak && "border-l-2 border-l-red-500 pl-[42px]"
+                                      )}
+                                      colSpan={2}
+                                    >
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <span className="font-medium text-foreground">{ch.chapterTitle}</span>
+                                        <span className="text-[11px] text-muted-foreground tabular-nums">
+                                          {formatStudyAmount(ch.avgStudySeconds)} avg
+                                        </span>
+                                      </div>
+                                    </td>
+                                    <td className="px-3 py-2.5 tabular-nums text-muted-foreground">
+                                      {chComp}% ({ch.completedCount}/{ch.startedCount} started)
+                                    </td>
+                                    <td className="px-3 py-2.5 text-right tabular-nums text-foreground">
+                                      {ch.avgScorePercent !== null ? `${Math.round(ch.avgScorePercent)}%` : "-"}
+                                    </td>
+                                    <td className="px-3 py-2.5 text-right tabular-nums text-foreground">
+                                      {ch.avgLearnerRating !== null ? `${ch.avgLearnerRating.toFixed(1)}/10` : "-"}
+                                    </td>
+                                    <td className="px-3 py-2.5 text-right tabular-nums">
+                                      {ch.openHelpThreads > 0 ? (
+                                        <span className="font-semibold text-primary">{ch.openHelpThreads}</span>
+                                      ) : (
+                                        <span className="text-muted-foreground">0</span>
+                                      )}
+                                    </td>
+                                    <td className="py-2.5 pl-3 pr-5 text-right">
+                                      <div className="inline-flex items-center justify-end gap-3">
+                                        {isWeak ? (
+                                          <span className="inline-flex items-center gap-1 font-medium text-red-600 dark:text-red-400">
+                                            <TeachIcon name="warning" className="size-3.5" />
+                                            Needs work
+                                          </span>
+                                        ) : ch.struggleScore >= 40 ? (
+                                          <span className="font-medium text-amber-700 dark:text-amber-400">
+                                            Watch
+                                          </span>
+                                        ) : (
+                                          <span className="text-muted-foreground">Healthy</span>
+                                        )}
+                                        <Link
+                                          href={`/courses/${encodeURIComponent(course.slug)}/edit`}
+                                          className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline"
+                                        >
+                                          Edit <TeachIcon name="arrowRight" className="size-3" />
+                                        </Link>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                );
+                              })
+                            : null}
+                        </Fragment>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             )}
           </section>
-        </>
-      )}
-    </div>
-  );
-}
+        </div>
+      ) : null}
 
-function MetricCard({
-  label,
-  value,
-  valueClassName,
-  sub,
-}: {
-  label: string;
-  value: string | number;
-  valueClassName?: string;
-  sub: string;
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <div className="text-xs font-medium text-muted-foreground">{label}</div>
-      <div className={cn("mt-2 text-2xl font-semibold tracking-tight tabular-nums text-foreground", valueClassName)}>
-        {value}
-      </div>
-      <p className="mt-1 text-xs text-muted-foreground">{sub}</p>
+      {/* Tab 2: Hardest exercises */}
+      {activeTab === "exercises" && enrolledCount > 0 ? (
+        <section
+          aria-label="Hardest exercises"
+          className="overflow-hidden rounded-xl border border-border bg-card"
+        >
+          <div className="border-b border-border px-5 py-3.5">
+            <h2 className="text-[15px] font-semibold text-foreground">Hardest exercises</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Interactive blocks ranked by failure rate, retries, and unanswered reviews.
+            </p>
+          </div>
+          {hardestBlocks.length === 0 ? (
+            <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+              No exercise attempts recorded yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-muted/30 text-xs font-medium text-muted-foreground">
+                    <th className="py-2.5 pl-5 pr-3 font-medium">Exercise &amp; chapter</th>
+                    <th className="px-3 py-2.5 text-right font-medium">Attempts</th>
+                    <th className="px-3 py-2.5 font-medium">Fail rate</th>
+                    <th className="px-3 py-2.5 text-right font-medium">Retry rate</th>
+                    <th className="px-3 py-2.5 text-right font-medium">Pending</th>
+                    <th className="py-2.5 pl-3 pr-5 text-right font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {hardestBlocks.map((block) => (
+                    <tr key={block.blockId} className="transition-colors hover:bg-muted/30">
+                      <td className="py-3 pl-5 pr-3">
+                        <p className="font-medium text-foreground">
+                          {block.chapterTitle}{" "}
+                          <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal capitalize text-muted-foreground">
+                            {formatBlockType(block.type)}
+                          </span>
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">{block.moduleTitle}</p>
+                      </td>
+                      <td className="px-3 py-3 text-right text-xs tabular-nums text-foreground">
+                        {block.attempts}
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex items-center gap-2">
+                          <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted" aria-hidden>
+                            <div
+                              className={cn(
+                                "h-full rounded-full",
+                                block.failRate >= 50 ? "bg-red-500" : "bg-amber-500"
+                              )}
+                              style={{ width: `${Math.min(100, Math.round(block.failRate))}%` }}
+                            />
+                          </div>
+                          <span className="text-xs font-semibold tabular-nums text-foreground">
+                            {Math.round(block.failRate)}%
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-right text-xs tabular-nums text-muted-foreground">
+                        {Math.round(block.retryRate)}%
+                      </td>
+                      <td className="px-3 py-3 text-right text-xs tabular-nums">
+                        {block.pendingReviews > 0 ? (
+                          <IssueSymbol kind="pending-review" label={String(block.pendingReviews)} />
+                        ) : (
+                          <span className="text-muted-foreground">0</span>
+                        )}
+                      </td>
+                      <td className="py-3 pl-3 pr-5 text-right">
+                        {block.struggleScore >= 60 ? (
+                          <IssueSymbol kind="stuck" label="High struggle" />
+                        ) : block.struggleScore >= 40 ? (
+                          <span className="rounded-md bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                            Watch
+                          </span>
+                        ) : (
+                          <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                            Healthy
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      {/* Tab 3: Learner ratings (absorbed from /scores, rendered module-first!) */}
+      {activeTab === "ratings" ? (
+        scoreReport ? (
+          <CourseScoreReportView
+            report={scoreReport}
+            chapterSort={chapterSort}
+            sortHref={(next) =>
+              `/courses/${encodeURIComponent(course.slug)}/diagnostics?tab=ratings${next === "worst" ? "&chapters=worst" : ""}`
+            }
+          />
+        ) : (
+          <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+            Could not load learner scores right now. Reload in a moment.
+          </p>
+        )
+      ) : null}
     </div>
   );
 }

@@ -3,12 +3,12 @@ import {
   AlertTriangle,
   BarChart3,
   CircleCheckBig,
-  Download,
   Star,
   TrendingUp,
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { TeachIcon } from "@/components/teach/teach-icons";
 import { StarRating } from "@/components/learn/star-rating";
 import type { ChapterReportView, CourseReportView } from "@/shared/api/teach";
 import { nowMs } from "@/server/time";
@@ -17,8 +17,8 @@ import { serverApiFetchCourse } from "@/lib/course-fetch";
 import { cn } from "@/lib/utils";
 import { formatStudyHours } from "@/lib/format-study-duration";
 import { AutoSubmitSelect } from "@/components/teach/auto-submit-select";
-import { CourseInsightsTabs } from "@/components/teach/course-insights-tabs";
-import { buttonVariants } from "@/components/ui/button";
+import { CoursePageHeader, teachActionClass } from "@/components/teach/course-page-header";
+import { withCourseReturn } from "@/lib/course-return-link";
 
 export default async function CourseReportsPage({
   params,
@@ -41,28 +41,26 @@ export default async function CourseReportsPage({
 
   return (
     <div className="space-y-7 pb-12">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-            {course.title} · Insights
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">Reports</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            See cohort progress, identify where learners stall, and decide what needs attention.
-          </p>
-        </div>
-        {summary.enrolled > 0 ? (
-          // Served by the API through the /api/v1 proxy; the session cookie travels with it.
-          <a
-            href={`/api/v1/teach/courses/${encodeURIComponent(course.slug)}/reports/export`}
-            className={cn(buttonVariants({ variant: "outline", size: "lg" }), "gap-2")}
-          >
-            <Download className="size-4" /> Export CSV
-          </a>
-        ) : null}
-      </header>
-
-      <CourseInsightsTabs courseSlug={course.slug} active="reports" />
+      <CoursePageHeader
+        breadcrumbs={[
+          { label: course.title, href: `/courses/${course.slug}/edit` },
+          { label: "Insights" },
+          { label: "Overview" },
+        ]}
+        title="Overview"
+        description="See cohort progress, identify where learners stall, and decide what needs attention."
+        actions={
+          summary.enrolled > 0 ? (
+            // Served by the API through the /api/v1 proxy; the session cookie travels with it.
+            <a
+              href={`/api/v1/teach/courses/${encodeURIComponent(course.slug)}/reports/export`}
+              className={teachActionClass("secondary")}
+            >
+              <TeachIcon name="download" /> Export CSV
+            </a>
+          ) : null
+        }
+      />
 
       {summary.enrolled === 0 ? (
         <div className="flex flex-col items-center rounded-2xl border border-dashed bg-card/50 px-6 py-16 text-center">
@@ -75,7 +73,7 @@ export default async function CourseReportsPage({
           </p>
           <Link
             href={`/courses/${course.slug}/mentees`}
-            className={cn(buttonVariants({ size: "lg" }), "mt-5")}
+            className={teachActionClass("primary", "mt-5")}
           >
             Invite learners
           </Link>
@@ -158,7 +156,7 @@ export default async function CourseReportsPage({
                     key={e.id}
                     className="rounded-lg border border-amber-200 bg-background px-2.5 py-1.5 text-xs font-medium text-amber-900 dark:border-amber-500/30 dark:text-amber-200"
                   >
-                    <Link href={`/courses/${course.slug}/mentees/${e.id}`} className="hover:underline">
+                    <Link href={withCourseReturn(`/courses/${course.slug}/mentees/${e.id}`, "reports")} className="hover:underline">
                       {e.name}
                       {e.lastActiveAt ? ` · ${relativeLastActive(now - Date.parse(e.lastActiveAt))}` : ""}
                     </Link>
@@ -191,7 +189,7 @@ export default async function CourseReportsPage({
                     <tr key={e.id} className="transition-colors hover:bg-muted/30">
                       <td className="px-3 py-3">
                         <p className="font-medium text-foreground">
-                          <Link href={`/courses/${course.slug}/mentees/${e.id}`} className="hover:underline">
+                          <Link href={withCourseReturn(`/courses/${course.slug}/mentees/${e.id}`, "reports")} className="hover:underline">
                             {e.name}
                           </Link>
                           {e.atRisk && (

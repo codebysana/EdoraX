@@ -2,10 +2,10 @@
 
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Link2 } from "lucide-react";
 import { createInviteLink, revokeInvite } from "@/server/actions/invites";
 import { CopyField } from "@/components/teach/copy-field";
-import { Button } from "@/components/ui/button";
+import { TeachIcon } from "@/components/teach/teach-icons";
+import { teachActionClass } from "@/components/teach/course-page-header";
 
 type ExistingLink = {
   id: string;
@@ -44,17 +44,16 @@ export function InviteLinkManager({
     return (
       <div>
         <form action={create}>
-        <Button
-          type="submit"
-          loading={isCreating}
-          disabled={isCreating}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-neutral-900 px-4 text-sm font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-50"
-        >
-          <Link2 className="size-3.5" />
-          {isCreating ? "Creating link…" : "Create invite link"}
-        </Button>
+          <button
+            type="submit"
+            disabled={isCreating}
+            className={teachActionClass("secondary", "w-full")}
+          >
+            <TeachIcon name="copy" />
+            <span>{isCreating ? "Creating link..." : "Create invite link"}</span>
+          </button>
         </form>
-        {createError && <p className="mt-2 text-xs text-red-600">{createError}</p>}
+        {createError && <p className="mt-2 text-xs text-destructive">{createError}</p>}
       </div>
     );
   }
@@ -64,20 +63,17 @@ export function InviteLinkManager({
       <CopyField value={link.url} />
       {existing && (
         <div>
-          <Button
+          <button
             type="button"
             onClick={handleRevoke}
-            loading={revoking}
-            variant="ghost"
-            size="sm"
             disabled={revoking}
-            className="text-xs font-medium text-neutral-400 transition-colors hover:text-red-600 disabled:opacity-50"
+            className="text-xs font-medium text-muted-foreground transition-colors hover:text-destructive disabled:opacity-50"
           >
-            {revoking ? "Revoking…" : "Revoke this link"}
-          </Button>
+            {revoking ? "Revoking..." : "Revoke this link"}
+          </button>
         </div>
       )}
-      {createError && <p className="text-xs text-red-600">{createError}</p>}
+      {createError && <p className="text-xs text-destructive">{createError}</p>}
     </div>
   );
 }

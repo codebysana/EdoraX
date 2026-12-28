@@ -403,6 +403,8 @@ model User {
   leaderboardMemberships        LeaderboardMember[]
   leaderboardPlacements         LeaderboardPlacement[]
   leaguePlacements              LeaguePlacement[]
+  gameAttempts                  GameAttempt[]
+  gameWins                      GameWin[]
   couponUsages                  CouponUsage[]
   creditEntries                 CreditEntry[]
   unlockedCosmetics             UnlockedCosmetic[]
@@ -3019,4 +3021,57 @@ model InterviewSettings {
   defaultDurationSeconds   Int      @default(1500)
   inactivityTimeoutSeconds Int      @default(60)
   updatedAt                DateTime @default(now()) @updatedAt
+}
+/// One daily puzzle of one game (shared/games/catalog.ts), the same for everybody. Made at random by
+/// the server on the first request of the day and kept, so nobody can work out tomorrow's puzzle.
+model GameDay {
+  gameId    String        @db.VarChar(40)
+  /// UTC day: the puzzle changes at midnight UTC for the whole world.
+  day       DateTime      @db.Date
+  /// What the browser gets. Never holds the answer.
+  puzzle    Json
+  /// Same key, same puzzle; used to avoid repeats.
+  puzzleKey String        @db.VarChar(200)
+  /// When the finished day's winners were written to GameWin; null while open.
+  settledAt DateTime?
+  createdAt DateTime      @default(now())
+  attempts  GameAttempt[]
+  wins      GameWin[]
+
+  @@id([gameId, day])
+  @@index([gameId, settledAt])
+}
+
+/// A learner's one try at a daily puzzle. The clock is the server's: it starts when the puzzle is
+/// first shown and stops at the first right answer.
+model GameAttempt {
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameId     String    @db.VarChar(40)
+  day        DateTime  @db.Date
+  gameDay    GameDay   @relation(fields: [gameId, day], references: [gameId, day], onDelete: Cascade)
+  startedAt  DateTime
+  solvedAt   DateTime?
+  /// Whole seconds from startedAt to solvedAt; null until solved.
+  seconds    Int?
+  wrongTries Int       @default(0)
+  /// The right answer they sent, kept to look into odd times.
+  answer     Json?
+
+  @@id([userId, gameId, day])
+  @@index([gameId, day, seconds])
+}
+
+/// A daily win, written once when the day settles. Equal times win together. Kept as history: hiding
+/// your name later hides it from every list but never hands the win to someone else.
+model GameWin {
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameId  String   @db.VarChar(40)
+  day     DateTime @db.Date
+  gameDay GameDay  @relation(fields: [gameId, day], references: [gameId, day], onDelete: Cascade)
+  seconds Int
+
+  @@id([userId, gameId, day])
+  @@index([gameId, day])
 }

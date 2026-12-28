@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isLessonPath } from "../services/auth/web-handoff.js";
 import { email } from "./common.js";
 import { authEmailSchema, loginSchema, realNameSchema, signupSchema } from "../shared/lib/auth-validation.js";
 
@@ -49,3 +50,10 @@ export const magicLinkVerifyQuery = z.object({ token: z.string().trim().min(1), 
 export const confirmEmailQuery = z.object({ token: z.string().trim().optional(), redirectTo });
 
 export const devLoginQuery = z.object({ email: email.optional(), redirectTo });
+
+/** The app only ever opens a course page or a lesson, so nothing else is accepted. */
+export const webHandoffQuery = z.object({
+  code: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  redirectTo: z.string().max(300).refine(isLessonPath, "redirectTo must be a course or lesson page"),
+});
+export type WebHandoffQuery = z.infer<typeof webHandoffQuery>;

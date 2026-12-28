@@ -1,94 +1,97 @@
 import type { Metadata } from "next";
-import { SITE_SHARE_IMAGE } from "@/lib/site";
+import Link from "next/link";
+import { ArrowRight, Flame } from "lucide-react";
+import { AreaHero, AreaPage, AreaSection } from "@/components/areas/area-page";
+import { GameArt } from "@/components/games/game-art";
+import { serverApiFetch } from "@/lib/api-server";
+import { clockText, countText, dayText } from "@/lib/games/format";
 import { areaById } from "@/lib/learn-areas";
-import { AreaHero, AreaPage, ComingSoonPanel } from "@/components/areas/area-page";
-import { FilterChips, pickFilter } from "@/components/areas/filter-chips";
+import { SITE_SHARE_IMAGE } from "@/lib/site";
+import type { GameView, GamesHubView } from "@/shared/api/games";
+import { GAMES } from "@/shared/games/catalog";
 
 export const metadata: Metadata = {
-  title: "Puzzles",
-  description: "A new puzzle every day, built on what you learn in Edorax courses. Everyone gets the same puzzle, and there is a daily leaderboard to climb.",
+  title: "Daily puzzle games",
+  description: "Free puzzle games with a new puzzle every day, the same for everyone. Keep a streak in each game and be the fastest to win the day.",
   alternates: { canonical: "/puzzles" },
-  openGraph: { title: "Daily puzzles on Edorax", url: "/puzzles", images: [SITE_SHARE_IMAGE] },
+  openGraph: { title: "Daily puzzle games on Edorax", url: "/puzzles", images: [SITE_SHARE_IMAGE] },
 };
 
-// The kinds take turns through the week. Each has a one-line goal and an example of the day's prompt.
-const KINDS = [
-  {
-    id: "bottleneck",
-    label: "Find the bottleneck",
-    goal: "A small system is struggling. Tap the one part that gives out first.",
-    example: "Users → load balancer → two app servers → one database at 95% CPU. Checkout takes 9 seconds.",
-  },
-  {
-    id: "trace",
-    label: "Trace the request",
-    goal: "Put the steps of a request in order, from the tap on a phone to the answer on screen.",
-    example: "DNS lookup · TLS handshake · cache miss · database read · response rendered",
-  },
-  {
-    id: "fix",
-    label: "Fix the diagram",
-    goal: "One link or one part is wrong. Find it and fix it in as few moves as you can.",
-    example: "A queue sits between the browser and the load balancer. One move fixes it.",
-  },
-  {
-    id: "odd",
-    label: "Odd one out",
-    goal: "Four ideas, one does not belong. Say which, and the reason appears.",
-    example: "Read replica · write-ahead log · CDN edge cache · sticky session",
-  },
-] as const;
-
 const RULES = [
-  ["One a day", "New at midnight in your time zone. Yesterday's stays open to practise."],
-  ["A few tries", "Each wrong try shows a clue, so you learn something either way."],
-  ["Daily leaderboard", "Fewer tries and a faster solve rank higher. It resets every day; joining is your choice."],
+  ["One puzzle a day", "Everyone gets the same one. It changes at midnight UTC, which is 5 AM in Pakistan."],
+  ["The fastest time wins the day", "The clock starts when you open the puzzle. Equal times share the win."],
+  ["A streak for every game", "Solve it each day to grow it. One missed day is forgiven."],
+  ["Your name is your choice", "Winners lists show only people who joined them, by first name and last initial."],
 ] as const;
 
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-export default async function PuzzlesPage({ searchParams }: { searchParams: SearchParams }) {
-  const area = areaById("puzzles");
-  const query = await searchParams;
-  const id = pickFilter(query.kind, KINDS.map((k) => k.id)) ?? KINDS[0].id;
-  const kind = KINDS.find((k) => k.id === id)!;
-
+export default async function PuzzlesPage() {
+  const { games } = await serverApiFetch<GamesHubView>("/api/v1/games");
   return (
     <AreaPage>
       <AreaHero
         eyebrow="Puzzles"
         title="Daily puzzles"
-        status={area.status}
+        status={areaById("puzzles").status}
         mood="wink"
-        intro="One small puzzle a day, the same for everyone. Solve it, see where you landed on today's leaderboard, and come back tomorrow."
+        intro="A few minutes of thinking, new every day. Solve it, keep your streak, and see if anyone in the world was faster."
       />
 
-      <div className="mt-8">
-        <FilterChips label="Kind" param="kind" current={id} basePath="/puzzles" params={{}} options={KINDS.map((k) => ({ value: k.id, label: k.label }))} />
-      </div>
+      <ul className="mt-9 grid gap-5 lg:grid-cols-2">
+        {games.map((game) => (
+          <GameCard key={game.gameId} game={game} />
+        ))}
+      </ul>
 
-      <section aria-label={kind.label} className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="border border-border bg-card p-5 sm:p-6">
-          <span className="text-sm font-bold uppercase tracking-wider text-primary">{kind.label}</span>
-          <p className="mt-2 text-xl tracking-[-0.02em]">{kind.goal}</p>
-          <p className="mt-4 border-l-4 border-brand-yellow bg-secondary/60 px-4 py-3 text-base">
-            <span className="font-bold">Example: </span>
-            <span data-nosnippet="">{kind.example}</span>
-          </p>
-        </div>
-        <dl className="divide-y divide-border border border-border bg-card">
+      <AreaSection id="rules" title="How the days work">
+        <dl className="grid gap-x-10 gap-y-5 sm:grid-cols-2">
           {RULES.map(([title, body]) => (
-            <div key={title} className="px-5 py-3.5">
-              <dt className="text-base font-bold">{title}</dt>
+            <div key={title} className="border-t-2 border-foreground pt-3">
+              <dt className="text-lg font-bold">{title}</dt>
               <dd className="text-base text-muted-foreground">{body}</dd>
             </div>
           ))}
         </dl>
-      </section>
-
-      <ComingSoonPanel title="Puzzles are on the way" action={{ href: "/labs#visual", label: "Try a visual lab now" }}>
-        The visual labs are the closest thing today: a design, a set of checks, and a reason for every result.
-      </ComingSoonPanel>
+      </AreaSection>
     </AreaPage>
+  );
+}
+
+function GameCard({ game }: { game: GameView }) {
+  const info = GAMES[game.gameId];
+  const attempt = game.you?.attempt;
+  const streak = game.you?.streak.count ?? 0;
+  const last = game.boards?.lastWinners;
+  const action = !game.you ? "Try a puzzle" : attempt?.seconds != null ? "See today's list" : attempt ? "Carry on, the clock is running" : "Play today's puzzle";
+  return (
+    <li>
+      <Link
+        href={`/puzzles/${info.id}`}
+        className="group flex h-full gap-5 border border-border bg-card p-5 outline-none transition-colors hover:border-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:p-6"
+      >
+        <GameArt gameId={info.id} className="size-20 sm:size-32" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h2 className="text-2xl tracking-[-0.02em]">{info.name}</h2>
+          <p className="mt-1 text-base text-muted-foreground">{info.tagline}</p>
+          <div className="mt-3 grid gap-1 text-base">
+            {attempt?.seconds != null ? <p className="font-bold text-ok">Solved today in {clockText(attempt.seconds)}</p> : null}
+            {streak > 0 ? (
+              <p className="flex items-center gap-1.5 font-bold">
+                <Flame aria-hidden className="size-5 fill-brand-yellow" /> {countText(streak, "day")} in a row
+              </p>
+            ) : null}
+            {last ? (
+              <p className="text-muted-foreground">
+                {dayText(last.day)}: won by {last.winners.map((winner) => winner.name).join(", ")} in {clockText(last.winners[0]!.seconds)}
+              </p>
+            ) : null}
+            {game.solvedToday > 0 ? <p className="text-muted-foreground">{countText(game.solvedToday, "person has", "people have")} solved it today</p> : null}
+          </div>
+          <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-base font-bold text-primary">
+            {action}
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+          </span>
+        </div>
+      </Link>
+    </li>
   );
 }

@@ -1,6 +1,6 @@
 ---
 title: Learning areas, the platform map
-status: navigation, overview pages and the Listen area implemented 2026-11-05; practice, puzzles, voice and two lab kinds planned
+status: navigation, overview pages and the Listen area implemented 2026-11-05; daily puzzles 2026-12-28; practice, voice and two lab kinds planned
 ---
 
 # Learning areas
@@ -21,7 +21,7 @@ area section is written so one work session can pick it up on its own.
 | Audiobooks | `/audiobooks`, `/audiobooks/[course]` | Open | Audiobooks that instructors upload and publish, with a player that follows you across pages. |
 | Labs | `/labs` | Partly open | Visual and guided labs open; shell labs planned. |
 | Bite-sized practice | `/practice` | Coming soon | One topic a few minutes a day, led by questions. |
-| Puzzles | `/puzzles` | Coming soon | Several kinds of daily puzzle. |
+| Puzzles | `/puzzles`, `/puzzles/[game]` | Open | Daily puzzle games with streaks and winners. |
 | On-call tutors | `/voice` | Coming soon | A voice tutor per topic that tracks progress across its modules. |
 
 Lab kinds, under `/labs`:
@@ -42,8 +42,8 @@ an area, change its `status` there and replace its overview page with the real f
 **Routes.** The area pages live in the `(catalog)` route group, next to `/catalog`, so they share its
 layout: public for visitors (a simple header with Courses, Labs and All areas), and inside the learner
 workspace shell for signed-in learners. They need no API and no database, so they render even when the
-API is down. The one exception is `/audiobooks`, which reads the audiobook list and shows an
-empty state when the API is unreachable.
+API is down. The exceptions are `/audiobooks`, which reads the audiobook list and shows an
+empty state when the API is unreachable, and `/puzzles`, which needs the API for the day's puzzle.
 
 ```
 frontend/src/app/(learn)/(catalog)/
@@ -56,7 +56,8 @@ frontend/src/app/(learn)/(catalog)/
     guided/                Guided labs (the Dev Weekends tracks, from `lib/guided-labs.ts`)
     shell/                 Shell labs and the desktop app docs (coming soon page)
   practice/                Bite-sized practice (coming soon page)
-  puzzles/                 Puzzles (coming soon page)
+  puzzles/                 Puzzles: every daily game, and the rules
+    [game]/                One game: today's puzzle, or an earlier one with ?day=
   voice/                   On-call tutors (coming soon page)
 ```
 
@@ -259,18 +260,59 @@ spaced review queue (wrong answers come back after a few days, then less often).
   [`05-review-queue.mdx`](05-review-queue.mdx).
 - Rewards: XP and streak credit through [`14-gamification.mdx`](14-gamification.mdx).
 
-## Puzzles (planned)
+## Puzzles
 
-Several kinds of daily puzzle that use course ideas, one a day, the same for everyone.
+Daily puzzle games: quick thinking games, one puzzle a day per game, the same for everyone. Each game
+has its own streak, a winner for every day and an all-time list of who won the most days. Nothing here
+uses AI.
 
-- Kinds to start with: find the bottleneck, trace the request (order the steps), fix the diagram,
-  odd one out. Each kind is a small client component with a server-checked answer.
-- Model: `Puzzle { id, kind, date, data, answer (server only), clues[] }` and
-  `PuzzleAttempt { userId, puzzleId, tries, solvedAt }`. A wrong try reveals the next clue.
-- The diagram kinds can reuse the lab board model in `packages/learning-ui/src/labs/` for drawing
-  and checking.
-- Leaderboard: the mobile app adds a daily leaderboard later. It must be opt-in, like the weekly
-  leaderboards.
+| Game | Id | Goal |
+|---|---|---|
+| Two Dozen | `two-dozen` | Use four numbers once each and make 24. Any way that reaches it counts. |
+| Sudoku Six | `sudoku-six` | A 6 by 6 sudoku. Always one answer; easy and medium days never need a guess. A full box turns green when it matches the answer, which the board works out itself from the given numbers. |
+| Cable Run | `cable-run` | Draw one cable through numbered plugs in order, over every tile. Arrow tiles are one-way. Any cable that follows the rules counts. |
+
+Every game is easy on Monday and Tuesday, medium from Wednesday to Friday, and hard at the weekend.
+
+**Rules every game shares**
+
+- **The day** is a UTC day, so the puzzle changes for everyone at the same moment. An answer started
+  before midnight is accepted until 00:30 UTC.
+- **The clock** runs on the server, from the moment the puzzle is shown to the first right answer. The
+  browser never sends a time. Whole seconds; equal times share the place and the win.
+- **The winner** is the fastest listed learner of a finished day. Finished days are settled into `GameWin` the
+  first time anyone reads the game after 00:31 UTC, so there is no job to run. The all-time list counts wins.
+- **Too quick to rank:** each game has `minSeconds`. A faster solve keeps the streak but is not ranked.
+- **Streaks** use `computeStreak`, as study streaks do, so one missed day is forgiven. Solves stay out
+  of `DailyActivity` and XP: a puzzle must not keep a study streak alive or move the leagues.
+- **Names** show only for learners with `User.leaderboardOptIn` who show game elements, as first name
+  and last initial, and only to signed-in learners. See [`14-gamification.mdx`](14-gamification.mdx).
+- **Practice:** the last 30 finished puzzles are open to everyone, visitors too. Nothing is saved.
+- **Fair play:** the server makes the puzzle and checks the answer. It cannot stop a solver in another
+  window or a second account, so do not attach prizes to a win.
+
+**Where it lives**
+
+- Rules and names, shared by both apps: `server/src/shared/games/` (`catalog.ts` lists the games).
+- Server: `services/games/` (`daily.ts` the daily loop, `days.ts` the calendar, `standings.ts` the
+  winners, `registry.ts` the games), routes under `/api/v1/games`, tables `GameDay`, `GameAttempt`, `GameWin`.
+- Website: `app/(learn)/(catalog)/puzzles/`, `components/games/` (`game-room.tsx` is the room around
+  every board), `lib/games/`.
+
+**To add a game**
+
+1. Add its id, name and how-to in `shared/games/catalog.ts`, and its rules in a file next to it. Run
+   `pnpm sync-shared` in `server/`.
+2. Write a `PuzzleGame` in `services/games/`: `make` a puzzle that is proven solvable, `check` an
+   answer. Add it to `registry.ts`. A puzzle never carries its own solution.
+3. Write a board that takes `GameBoardProps` and calls `onAnswer`. Add it to `components/games/boards.ts`
+   and draw its picture in `game-art.tsx`.
+
+Days, clock, streak, winners, practice and the pages then work without changes.
+
+**Ideas for later:** the four course-based kinds planned earlier (find the bottleneck, trace the
+request, fix the diagram, odd one out) fit the same steps. The diagram kinds can reuse the lab board
+in `packages/learning-ui/src/labs/`.
 
 ## On-call tutors (planned)
 
@@ -292,9 +334,8 @@ that fit the level. It tracks progress across the topic's 40 to 50 modules, so t
 
 1. Visual lab results and XP (small, builds on what exists).
 2. Bite-sized practice for System Design (reuses quiz grading, XP and streaks).
-3. Daily puzzles (reuses the lab board for the diagram kinds).
-4. Shell and guided labs with the desktop app's lab contract.
-5. On-call tutors (the most new infrastructure).
+3. Shell and guided labs with the desktop app's lab contract.
+4. On-call tutors (the most new infrastructure).
 
 ## House rules for every area
 

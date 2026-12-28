@@ -22,7 +22,7 @@ The LMS uses Postgres. It does not use Mongo. Mongo is what some course lessons 
 - Connect organizations through the public [`/integrations/v1`](docs/organization-api.mdx) API.
 - Use the [desktop app](desktop/README.md) for the catalog, a native reader, and a course IDE with local or Docker workspaces.
 
-Some learner areas are still being built. Bite-sized practice, puzzles, on-call voice tutors, guided labs, and shell labs have overview pages but are not open yet. See [learning areas](docs/16-learning-areas.mdx).
+Some learner areas are still being built. Bite-sized practice, on-call voice tutors, guided labs, and shell labs have overview pages but are not open yet. See [learning areas](docs/16-learning-areas.mdx).
 
 ## Stack
 

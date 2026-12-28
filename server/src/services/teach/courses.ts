@@ -492,11 +492,15 @@ export async function updateCourseSettings(
     }
   }
 
-  const managed = await prisma.course.findUniqueOrThrow({ where: { id: courseId }, select: { repositorySourceHash: true, ...AI_GRADING_COURSE_SELECT } });
+  const managed = await prisma.course.findUniqueOrThrow({ where: { id: courseId }, select: { repositorySourceHash: true, pricingType: true, priceCents: true, currency: true, ...AI_GRADING_COURSE_SELECT } });
   // Older screens send the instant grading checkbox. It becomes the course's own value only
   // when it differs from what applies today, so echoing the current value changes nothing.
   const instantGradingChanged = input.autoGradeOpenQuestions !== undefined && input.autoGradeOpenQuestions !== effectiveAiGrading(managed).instantGrading;
-  if (managed.repositorySourceHash && (input.pricingType !== "PAID" || priceCents !== 1000 || input.currency.toUpperCase() !== "USD")) {
+  // The form always sends the price, so only a changed price is checked. A course the
+  // repository makes free must still be able to save its other settings.
+  const currency = input.currency.toUpperCase();
+  const priceChanged = input.pricingType !== managed.pricingType || priceCents !== managed.priceCents || currency !== managed.currency;
+  if (managed.repositorySourceHash && priceChanged && (input.pricingType !== "PAID" || priceCents !== 1000 || currency !== "USD")) {
     throw new UnprocessableError("Repository-managed courses must be priced at $10 USD.");
   }
 
@@ -530,7 +534,7 @@ export async function updateCourseSettings(
       ...(input.variantAssignment ? { variantAssignment: input.variantAssignment } : {}),
       pricingType: input.pricingType,
       priceCents,
-      currency: input.currency.toUpperCase(),
+      currency,
     },
   });
 }

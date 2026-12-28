@@ -9,9 +9,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CircleHelp,
   MessageSquare,
-  MessageSquareText,
   MoreHorizontal,
   PartyPopper,
   Users,
@@ -24,6 +22,11 @@ import { RepairEnrollmentProgressButton } from "@/components/teach/repair-enroll
 import { MessageLearnerDialog, type MessageRecipient } from "@/components/teach/message-learner-dialog";
 import { KudosDialog } from "@/components/teach/kudos-dialog";
 import { formatStudyAmount } from "@/lib/format-study-duration";
+import { TeachIcon } from "@/components/teach/teach-icons";
+import {
+  LearnerProgressDrawer,
+  type DrawerLearnerItem,
+} from "@/components/teach/learner-progress-drawer";
 import { cn } from "@/lib/utils";
 import { listHref, type ListParams } from "./list-href";
 
@@ -33,9 +36,9 @@ import { listHref, type ListParams } from "./list-href";
 const NUDGE_QUIET_MS = 24 * 60 * 60 * 1000;
 const NUDGE_BATCH = 300;
 
-// Exact shared grid template so column headers and row cells align to the pixel.
+// Proportional tracks so columns distribute evenly across both laptop and wide desktop viewports.
 const ROW_GRID =
-  "grid-cols-1 lg:grid-cols-[20px_minmax(0,1fr)_184px_164px_124px]";
+  "grid-cols-1 lg:grid-cols-[20px_minmax(0,2.2fr)_minmax(112px,1fr)_minmax(160px,1.45fr)_minmax(136px,1.15fr)_minmax(208px,1.2fr)]";
 
 const iconBtnClass =
   "inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-muted/70 hover:text-foreground disabled:pointer-events-none disabled:opacity-35 outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
@@ -47,22 +50,42 @@ function nudgedRecently(item: MenteeRosterItem, now: number) {
   return item.lastNudgedAt != null && now - new Date(item.lastNudgedAt).getTime() < NUDGE_QUIET_MS;
 }
 
-type PersonState = { label: string; dotClass: string; textClass: string; barClass: string };
+type PersonState = { label: string; badgeClass: string; barClass: string };
 
 function personState(person: MenteeListPerson): PersonState {
   if (person.pendingReviews + person.openHelpRequests > 0) {
-    return { label: "Waiting", dotClass: "bg-amber-500", textClass: "text-amber-700 dark:text-amber-300", barClass: "bg-amber-500" };
+    return {
+      label: "Waiting",
+      badgeClass: "bg-amber-600 text-white dark:bg-amber-500 dark:text-amber-950",
+      barClass: "bg-amber-500",
+    };
   }
   if (person.enrollments.every((row) => row.progressState === "completed")) {
-    return { label: "Completed", dotClass: "bg-primary", textClass: "text-primary", barClass: "bg-primary" };
+    return {
+      label: "Completed",
+      badgeClass: "bg-primary text-primary-foreground",
+      barClass: "bg-primary",
+    };
   }
   if (person.enrollments.every((row) => row.progressState === "not-started")) {
-    return { label: "Not started", dotClass: "bg-muted-foreground/45", textClass: "text-muted-foreground", barClass: "bg-muted-foreground/35" };
+    return {
+      label: "Not started",
+      badgeClass: "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200",
+      barClass: "bg-muted-foreground/35",
+    };
   }
   if (person.enrollments.some((row) => row.attention.some((flag) => flag.kind === "inactive"))) {
-    return { label: "Quiet 7d+", dotClass: "bg-destructive", textClass: "text-destructive", barClass: "bg-destructive" };
+    return {
+      label: "Quiet 7d+",
+      badgeClass: "bg-red-600 text-white dark:bg-red-500",
+      barClass: "bg-destructive",
+    };
   }
-  return { label: "Active", dotClass: "bg-ok", textClass: "text-ok", barClass: "bg-primary" };
+  return {
+    label: "Active",
+    badgeClass: "bg-emerald-600 text-white dark:bg-emerald-500 dark:text-emerald-950",
+    barClass: "bg-primary",
+  };
 }
 
 /** Five-block study signal: immediately shows 0 vs light vs strong effort without faking a 100% goal. */
@@ -94,6 +117,7 @@ export function LearnerList({
   now,
   showCourse,
   fallbackCourse = "your course",
+  courseSlug,
 }: {
   list: MenteeListPage;
   basePath: string;
@@ -103,10 +127,13 @@ export function LearnerList({
   showCourse: boolean;
   /** The course title for rows that do not carry one (a single course's page). */
   fallbackCourse?: string;
+  /** When set on a single-course roster, clicking a learner opens the right-hand slide-over drawer first. */
+  courseSlug?: string;
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<Set<string>>(new Set());
+  const [drawerEnrollmentId, setDrawerEnrollmentId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmNudge, setConfirmNudge] = useState(false);
   const [composer, setComposer] = useState<{ recipients: MessageRecipient[]; oneLearner: boolean } | null>(null);
@@ -124,6 +151,26 @@ export function LearnerList({
     for (const person of list.people) for (const row of person.enrollments) map.set(row.id, recipientOf(row, fallbackCourse));
     return map;
   }, [list.people, fallbackCourse]);
+
+  const drawerLearners = useMemo<DrawerLearnerItem[]>(() => {
+    if (!courseSlug || showCourse) return [];
+    return list.people
+      .map((person) => {
+        const first = person.enrollments[0];
+        if (!first) return null;
+        const st = personState(person);
+        return {
+          enrollmentId: first.id,
+          userId: person.userId,
+          name: person.name,
+          email: person.email,
+          percentComplete: person.averagePercent,
+          statusLabel: st.label,
+          statusBadgeClass: st.badgeClass,
+        };
+      })
+      .filter((item): item is DrawerLearnerItem => item !== null);
+  }, [courseSlug, list.people, showCourse]);
 
   function messageSelected() {
     const recipients = [...selected].map((id) => known.get(id) ?? { enrollmentId: id, name: "a learner", courseTitle: "your course" });
@@ -185,7 +232,7 @@ export function LearnerList({
       {list.people.length ? (
         <div className="overflow-hidden rounded-2xl border bg-card">
           {/* Exact aligned table header with embedded select-all checkbox */}
-          <div className={cn("hidden items-center gap-4 border-b bg-background/70 px-4 py-2.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground lg:grid", ROW_GRID)}>
+          <div className={cn("hidden items-center gap-4 border-b border-border bg-muted/30 px-4 py-2.5 text-xs font-medium text-muted-foreground lg:grid", ROW_GRID)}>
             <div className="flex items-center">
               <Checkbox
                 checked={allOnPage}
@@ -199,13 +246,14 @@ export function LearnerList({
               {selected.size > 0 && selected.size < list.matchingEnrollmentIds.length ? (
                 <button
                   type="button"
-                  className="normal-case font-medium text-primary hover:underline"
+                  className="font-medium text-primary hover:underline"
                   onClick={() => toggleIds(list.matchingEnrollmentIds, true)}
                 >
                   Select all {list.matchingEnrollmentIds.length}
                 </button>
               ) : null}
             </div>
+            <span>Status</span>
             <span>Progress</span>
             <span>Study &amp; activity</span>
             <span className="text-right">Actions</span>
@@ -222,17 +270,16 @@ export function LearnerList({
               const primaryHref = showCourse ? `/learners/${encodeURIComponent(person.userId)}` : first.evaluationHref;
               const nudgeTarget = person.enrollments.find((row) => row.attention.some((flag) => flag.kind === "inactive")) ?? first;
               const totalChapters = person.enrollments.reduce((sum, row) => sum + row.chapterCount, 0);
-              const attentionLabels = [...new Set(person.enrollments.flatMap((row) => row.attention.map((flag) => flag.label)))];
 
               return (
                 <li
                   key={person.userId}
                   className={cn(
-                    "group transition-colors hover:bg-background/75",
+                    "group transition-colors hover:bg-muted/30",
                     checked && "bg-secondary/35 hover:bg-secondary/45",
                   )}
                 >
-                  <div className={cn("grid items-center gap-3 px-4 py-3 lg:gap-4", ROW_GRID)}>
+                  <div className={cn("grid items-center gap-3 px-4 py-3.5 lg:gap-4", ROW_GRID)}>
                     {/* 0. Selection checkbox */}
                     <div className="hidden items-center lg:flex">
                       <Checkbox checked={checked} onCheckedChange={(on) => toggleIds(ids, Boolean(on))} aria-label={`Select ${person.name}`} />
@@ -248,38 +295,47 @@ export function LearnerList({
                         <AvatarFallback className="text-xs font-medium">{person.name.slice(0, 2).toUpperCase()}</AvatarFallback>
                       </Avatar>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
+                        {courseSlug && !showCourse ? (
+                          <button
+                            type="button"
+                            onClick={() => setDrawerEnrollmentId(first.id)}
+                            className="block max-w-full truncate text-left text-sm font-semibold text-foreground hover:text-primary hover:underline"
+                          >
+                            {person.name}
+                          </button>
+                        ) : (
                           <Link
                             href={primaryHref}
-                            className="truncate text-sm font-semibold text-foreground hover:text-primary hover:underline"
+                            className="block truncate text-sm font-semibold text-foreground hover:text-primary hover:underline"
                           >
                             {person.name}
                           </Link>
-                          <span className={cn("inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium", state.textClass)}>
-                            <span className={cn("size-1.5 rounded-full", state.dotClass)} aria-hidden />
-                            {state.label}
-                          </span>
-                        </div>
+                        )}
                         <p className="mt-0.5 truncate text-xs text-muted-foreground">
                           {multiCourse
                             ? `${person.enrollments.length} courses · ${person.email ?? "No email"}`
                             : showCourse && first.course
                               ? `${first.course.title}${first.currentChapter ? ` · ${first.currentChapter}` : ""}`
                               : first.currentChapter
-                                ? `Now on: ${first.currentChapter}`
+                                ? first.currentChapter
                                 : person.email ?? "Not started"}
                         </p>
-                        {attentionLabels.length > 0 ? (
-                          <p className="mt-0.5 flex flex-wrap gap-x-2 text-[11px] font-medium text-amber-700 dark:text-amber-300">
-                            {attentionLabels.map((label) => (
-                              <span key={label}>{label}</span>
-                            ))}
-                          </p>
-                        ) : null}
                       </div>
                     </div>
 
-                    {/* 2. Progress bar + percentage + chapters */}
+                    {/* 2. Clean single Status column (solid filled badge, zero flag clutter) */}
+                    <div className="pl-8 lg:pl-0">
+                      <span
+                        className={cn(
+                          "inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold",
+                          state.badgeClass,
+                        )}
+                      >
+                        {state.label}
+                      </span>
+                    </div>
+
+                    {/* 3. Progress bar + percentage + chapters */}
                     <div className="pl-8 lg:pl-0">
                       <div className="mb-1.5 flex items-baseline justify-between gap-2 text-xs">
                         <span className="font-semibold tabular-nums text-foreground">{person.averagePercent}%</span>
@@ -287,7 +343,7 @@ export function LearnerList({
                           {person.chaptersCompleted}/{totalChapters} chapters
                         </span>
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
                         <div
                           className={cn("h-full rounded-full", state.barClass)}
                           style={{ width: `${Math.max(0, Math.min(100, person.averagePercent))}%` }}
@@ -295,7 +351,7 @@ export function LearnerList({
                       </div>
                     </div>
 
-                    {/* 3. Study effort signal + recency */}
+                    {/* 4. Study effort signal + recency */}
                     <div className="flex items-center gap-2.5 pl-8 lg:pl-0">
                       <StudySignal seconds={person.studySeconds} maxSeconds={maxStudySeconds} />
                       <div className="min-w-0">
@@ -306,15 +362,15 @@ export function LearnerList({
                       </div>
                     </div>
 
-                    {/* 4. Quiet icon actions + direct open chevron */}
-                    <div className="flex items-center justify-end gap-0.5 pl-8 lg:pl-0">
+                    {/* 5. Quick queue badges + row actions + open chevron */}
+                    <div className="flex items-center justify-end gap-1 pl-8 lg:pl-0">
                       {person.pendingReviews > 0 ? (
                         <Link
                           href={`/review?learnerId=${encodeURIComponent(person.userId)}`}
                           title={`${person.pendingReviews} pending review(s)`}
-                          className="inline-flex h-7 items-center gap-1 rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+                          className="inline-flex h-7 items-center gap-1 rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
                         >
-                          <MessageSquareText className="size-3.5" aria-hidden />
+                          <TeachIcon name="reviews" className="size-3.5" />
                           {person.pendingReviews}
                         </Link>
                       ) : null}
@@ -322,9 +378,9 @@ export function LearnerList({
                         <Link
                           href={`/help?learnerId=${encodeURIComponent(person.userId)}`}
                           title={`${person.openHelpRequests} open help thread(s)`}
-                          className="inline-flex h-7 items-center gap-1 rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+                          className="inline-flex h-7 items-center gap-1 rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
                         >
-                          <CircleHelp className="size-3.5" aria-hidden />
+                          <TeachIcon name="help" className="size-3.5" />
                           {person.openHelpRequests}
                         </Link>
                       ) : null}
@@ -389,14 +445,26 @@ export function LearnerList({
                         </details>
                       )}
 
-                      <Link
-                        href={primaryHref}
-                        title={`Open ${person.name}`}
-                        aria-label={`Open ${person.name}`}
-                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors group-hover:text-primary hover:bg-secondary/70"
-                      >
-                        <ChevronRight className="size-4" aria-hidden />
-                      </Link>
+                      {courseSlug && !showCourse ? (
+                        <button
+                          type="button"
+                          onClick={() => setDrawerEnrollmentId(first.id)}
+                          title={`Inspect ${person.name}`}
+                          aria-label={`Inspect ${person.name}`}
+                          className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors group-hover:text-primary hover:bg-secondary/70"
+                        >
+                          <ChevronRight className="size-4" aria-hidden />
+                        </button>
+                      ) : (
+                        <Link
+                          href={primaryHref}
+                          title={`Open ${person.name}`}
+                          aria-label={`Open ${person.name}`}
+                          className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors group-hover:text-primary hover:bg-secondary/70"
+                        >
+                          <ChevronRight className="size-4" aria-hidden />
+                        </Link>
+                      )}
                     </div>
                   </div>
 
@@ -500,6 +568,32 @@ export function LearnerList({
           onSent={(summary) => {
             setNotice(summary);
             if (!composer.oneLearner) setSelected(new Set());
+          }}
+        />
+      ) : null}
+      {courseSlug && !showCourse ? (
+        <LearnerProgressDrawer
+          courseSlug={courseSlug}
+          learners={drawerLearners}
+          activeEnrollmentId={drawerEnrollmentId}
+          returnOrigin="mentees"
+          onSelectEnrollment={(id) => setDrawerEnrollmentId(id)}
+          onClose={() => setDrawerEnrollmentId(null)}
+          onMessageLearner={(learner) => {
+            const target = known.get(learner.enrollmentId) ?? {
+              enrollmentId: learner.enrollmentId,
+              name: learner.name,
+              courseTitle: fallbackCourse,
+            };
+            setComposer({ recipients: [target], oneLearner: true });
+          }}
+          onSendKudos={(learner) => {
+            const target = known.get(learner.enrollmentId) ?? {
+              enrollmentId: learner.enrollmentId,
+              name: learner.name,
+              courseTitle: fallbackCourse,
+            };
+            setKudos({ recipients: [target], bulk: false });
           }}
         />
       ) : null}

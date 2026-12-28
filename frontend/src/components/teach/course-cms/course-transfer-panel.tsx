@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, Loader2, Mail, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { TeachIcon } from "@/components/teach/teach-icons";
 import type { CourseTransferOptions } from "@/shared/api/teach";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { teachActionClass } from "@/components/teach/course-page-header";
 import { inviteCourseTransfer, revokeCourseTransfer, transferCourseToOrganization } from "@/server/actions/course-transfer";
 
 /** Hand an individual course to an organization the owner belongs to, or to another mentor by email. */
@@ -19,67 +20,144 @@ export function CourseTransferPanel({ courseId, courseSlug, options }: { courseI
   const disabled = !options.canTransfer;
 
   return (
-    <section className="space-y-5 rounded-xl border bg-card p-5" aria-labelledby="course-transfer-heading">
-      <div>
-        <h2 id="course-transfer-heading" className="text-lg font-semibold">Hand over this course</h2>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          Sales after the move go to the new owner. Learners keep their progress and access. When you give it to another mentor you stay on as a course creator; in an organization the organization’s admins take over pricing, discounts and earnings.
-        </p>
-      </div>
-      {options.blockedReason ? <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{options.blockedReason}</p> : null}
-      {message ? <p role="status" className="text-sm text-muted-foreground">{message}</p> : null}
+    <section className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card" aria-label="Hand over this course">
+      {options.blockedReason ? (
+        <div className="bg-amber-500/12 px-5 py-3 text-xs leading-relaxed text-amber-900 dark:text-amber-200" role="status">
+          {options.blockedReason}
+        </div>
+      ) : null}
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-3 rounded-lg border p-4">
-          <h3 className="flex items-center gap-2 text-sm font-semibold"><Building2 className="size-4" /> Move into an organization</h3>
-          {options.organizations.length === 0 ? (
-            <p className="text-sm text-muted-foreground">You are not an admin or mentor of any organization yet. Ask an organization admin to invite you as a mentor.</p>
-          ) : (
-            <>
-              <select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={organizationId} onChange={(event) => { setOrganizationId(event.target.value); setConfirmOrg(false); }} disabled={disabled} aria-label="Organization">
-                {options.organizations.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}
-              </select>
-              <label className="flex items-start gap-2 text-sm text-muted-foreground">
-                <input type="checkbox" className="mt-1 size-4" checked={confirmOrg} onChange={(event) => setConfirmOrg(event.target.checked)} disabled={disabled} />
-                I understand the organization will own this course and only its admins can move it back.
-              </label>
-              <Button type="button" disabled={disabled || !confirmOrg || !organizationId || busy !== null} onClick={async () => {
-                setBusy("org"); setMessage("");
+      {message ? (
+        <p role="status" className="px-5 py-3 text-xs text-muted-foreground">
+          {message}
+        </p>
+      ) : null}
+
+      <div className="space-y-3 p-5">
+        <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <TeachIcon name="organizations" className="size-4 text-muted-foreground" />
+          Move into an organization
+        </div>
+        {options.organizations.length === 0 ? (
+          <p className="text-[13px] leading-relaxed text-muted-foreground">
+            You are not an admin or mentor of any organization yet. Ask an organization admin to invite you as a mentor.
+          </p>
+        ) : (
+          <>
+            <select
+              className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              value={organizationId}
+              onChange={(event) => {
+                setOrganizationId(event.target.value);
+                setConfirmOrg(false);
+              }}
+              disabled={disabled}
+              aria-label="Organization"
+            >
+              {options.organizations.map((organization) => (
+                <option key={organization.id} value={organization.id}>
+                  {organization.name}
+                </option>
+              ))}
+            </select>
+            <label className="flex items-start gap-2.5 text-[13px] text-muted-foreground">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 accent-primary"
+                checked={confirmOrg}
+                onChange={(event) => setConfirmOrg(event.target.checked)}
+                disabled={disabled}
+              />
+              I understand the organization will own this course and only its admins can move it back.
+            </label>
+            <button
+              type="button"
+              className={teachActionClass("primary")}
+              disabled={disabled || !confirmOrg || !organizationId || busy !== null}
+              onClick={async () => {
+                setBusy("org");
+                setMessage("");
                 const result = await transferCourseToOrganization({ courseId, courseSlug, organizationId });
                 setBusy(null);
-                if (!result.ok) { setMessage(result.errors.join(" ")); return; }
+                if (!result.ok) {
+                  setMessage(result.errors.join(" "));
+                  return;
+                }
                 router.refresh();
-              }}>{busy === "org" ? <Loader2 className="animate-spin" /> : <Building2 />} Move course</Button>
-            </>
-          )}
-        </div>
+              }}
+            >
+              {busy === "org" ? <Loader2 className="animate-spin" aria-hidden /> : <TeachIcon name="organizations" />}
+              Move course
+            </button>
+          </>
+        )}
+      </div>
 
-        <form className="space-y-3 rounded-lg border p-4" onSubmit={async (event) => {
-          event.preventDefault(); setBusy("email"); setMessage("");
+      <form
+        className="space-y-3 p-5"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          setBusy("email");
+          setMessage("");
           const result = await inviteCourseTransfer({ courseId, courseSlug, email });
           setBusy(null);
-          if (!result.ok) { setMessage(result.errors.join(" ")); return; }
+          if (!result.ok) {
+            setMessage(result.errors.join(" "));
+            return;
+          }
           setMessage(result.emailSent ? "Offer sent. The course moves when they accept." : `Email is not configured. Share this link with them: ${result.url}`);
           setEmail("");
           router.refresh();
-        }}>
-          <h3 className="flex items-center gap-2 text-sm font-semibold"><Mail className="size-4" /> Give to another mentor</h3>
-          <Input type="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="mentor@example.com" aria-label="New owner email" disabled={disabled} />
-          <p className="text-xs text-muted-foreground">They must sign in with this email and accept within 7 days.</p>
-          <Button type="submit" disabled={disabled || busy !== null}>{busy === "email" ? <Loader2 className="animate-spin" /> : <Mail />} Send offer</Button>
-        </form>
-      </div>
+        }}
+      >
+        <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <TeachIcon name="mail" className="size-4 text-muted-foreground" />
+          Give to another mentor
+        </div>
+        <div className="flex flex-col gap-2.5 sm:flex-row">
+          <Input
+            type="email"
+            required
+            maxLength={254}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="mentor@example.com"
+            aria-label="New owner email"
+            disabled={disabled}
+            className="h-9 bg-background text-sm"
+          />
+          <button type="submit" className={teachActionClass("secondary")} disabled={disabled || busy !== null}>
+            {busy === "email" ? <Loader2 className="animate-spin" aria-hidden /> : <TeachIcon name="mail" />}
+            Send offer
+          </button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          They must sign in with this email and accept within 7 days. Learners keep their progress and access.
+        </p>
+      </form>
 
       {options.pending.length ? (
-        <div className="divide-y rounded-lg border">
+        <div className="divide-y divide-border">
           {options.pending.map((offer) => (
-            <div key={offer.id} className="flex items-center justify-between gap-3 p-3 text-sm">
-              <div className="min-w-0"><p className="truncate font-medium">Waiting for {offer.email}</p><p className="text-xs text-muted-foreground">Expires {new Date(offer.expiresAt).toLocaleDateString()}</p></div>
-              <Button type="button" variant="outline" size="sm" onClick={async () => {
-                const result = await revokeCourseTransfer({ courseId, courseSlug, transferId: offer.id });
-                if (!result.ok) { setMessage(result.errors.join(" ")); return; }
-                router.refresh();
-              }}><X /> Cancel</Button>
+            <div key={offer.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
+              <div className="min-w-0">
+                <p className="truncate font-medium text-foreground">Waiting for {offer.email}</p>
+                <p className="text-xs text-muted-foreground">Expires {new Date(offer.expiresAt).toLocaleDateString()}</p>
+              </div>
+              <button
+                type="button"
+                className={teachActionClass("secondary", "h-8 px-2.5 text-xs")}
+                onClick={async () => {
+                  const result = await revokeCourseTransfer({ courseId, courseSlug, transferId: offer.id });
+                  if (!result.ok) {
+                    setMessage(result.errors.join(" "));
+                    return;
+                  }
+                  router.refresh();
+                }}
+              >
+                <TeachIcon name="close" className="size-3.5" /> Cancel
+              </button>
             </div>
           ))}
         </div>

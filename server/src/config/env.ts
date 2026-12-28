@@ -256,7 +256,7 @@ const schema = z.object({
   VOICE_AI_GLOBAL_DAILY_LIMIT: z.coerce.number().int().min(1).max(100_000).default(2_000),
   VOICE_AI_MAX_MINUTES: z.coerce.number().int().min(2).max(20).default(7),
   /** Mock interviews run longer than other voice modes. */
-  VOICE_INTERVIEW_MAX_MINUTES: z.coerce.number().int().min(2).max(30).default(8),
+  VOICE_INTERVIEW_MAX_MINUTES: z.coerce.number().int().min(2).max(30).default(25),
   /** Voice sessions one learner may start per UTC day (keeps the table and the prompts bounded). */
   VOICE_AI_DAILY_SESSIONS_LIMIT: z.coerce.number().int().min(1).max(500).default(40),
   /**

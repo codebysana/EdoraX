@@ -17,7 +17,7 @@ export default async function TeachLayout({ children }: { children: React.ReactN
   const { courses, organizationCourses = [], instructorAccess } = workspace;
 
   return (
-    <div className="min-h-dvh bg-background text-foreground">
+    <div data-surface="operate" className="min-h-dvh bg-background text-foreground">
       <AppActivityTracker />
       <NotificationCenter />
       <AccountSetupPrompt user={user} />

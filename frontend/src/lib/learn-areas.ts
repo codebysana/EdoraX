@@ -73,10 +73,10 @@ export const LEARN_AREAS: readonly LearnArea[] = [
     name: "Puzzles",
     short: "Puzzles",
     href: "/puzzles",
-    status: "coming-soon",
-    tagline: "One new puzzle a day. Solve it, then climb the daily leaderboard.",
+    status: "live",
+    tagline: "A new puzzle every day. Solve it, keep your streak, win the day.",
     summary:
-      "Several kinds of daily puzzles that use what you learn. One a day, the same for everyone, so you can compete with everyone on today's leaderboard.",
+      "Quick daily games for a few minutes of thinking. Everyone gets the same puzzle, each game keeps its own streak, and the fastest solver wins the day.",
     matches: ["/puzzles"],
   },
   {

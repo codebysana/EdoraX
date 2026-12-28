@@ -1,7 +1,7 @@
 import type { CourseDiagnosticsView } from "@/shared/api/teach-diagnostics";
 import { requireTeachSurface } from "@/server/auth/guards";
 import { serverApiFetchCourse } from "@/lib/course-fetch";
-import { CourseInsightsTabs } from "@/components/teach/course-insights-tabs";
+import { CoursePageHeader } from "@/components/teach/course-page-header";
 import { CourseDiagnosticsPanel } from "@/components/teach/diagnostics/course-diagnostics-panel";
 
 export default async function CourseDiagnosticsPage({
@@ -17,22 +17,21 @@ export default async function CourseDiagnosticsPage({
 
   const query = classId ? `?classId=${encodeURIComponent(classId)}` : "";
   const diagnostics = await serverApiFetchCourse<CourseDiagnosticsView>(
-    `/api/v1/teach/courses/${encodeURIComponent(courseSlug)}/diagnostics${query}`,
+    `/api/v1/teach/courses/${encodeURIComponent(courseSlug)}/diagnostics${query}`
   );
 
   return (
     <div className="space-y-7 pb-12">
-      <header className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          {diagnostics.course.title} · Insights
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">Diagnostics</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Pinpoint which chapters and blocks cause drop-offs, repeated attempts, and help requests.
-        </p>
-      </header>
+      <CoursePageHeader
+        breadcrumbs={[
+          { label: diagnostics.course.title, href: `/courses/${diagnostics.course.slug}/reports` },
+          { label: "Insights" },
+          { label: "Where learners struggle" },
+        ]}
+        title="Where learners struggle"
+        description="Pinpoint which lessons and exercises cause drop-offs, repeated attempts, and help requests."
+      />
 
-      <CourseInsightsTabs courseSlug={diagnostics.course.slug} active="diagnostics" />
       <CourseDiagnosticsPanel diagnostics={diagnostics} />
     </div>
   );

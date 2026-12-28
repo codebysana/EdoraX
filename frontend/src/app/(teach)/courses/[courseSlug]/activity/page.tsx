@@ -7,7 +7,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { CourseActivityView } from "@/shared/api/teach";
-import { CourseInsightsTabs } from "@/components/teach/course-insights-tabs";
+import { CoursePageHeader } from "@/components/teach/course-page-header";
+import { withCourseReturn } from "@/lib/course-return-link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { requireTeachSurface } from "@/server/auth/guards";
@@ -28,20 +29,15 @@ export default async function CourseActivityPage({
 
   return (
     <div className="space-y-7 pb-12">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          {course.title} · Insights
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-          Daily activity
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-          A 14-day estimate of learner study time. Treat it as an activity
-          signal. Course progress is based on completed work.
-        </p>
-      </header>
-
-      <CourseInsightsTabs courseSlug={course.slug} active="activity" />
+      <CoursePageHeader
+        breadcrumbs={[
+          { label: course.title, href: `/courses/${course.slug}/reports` },
+          { label: "Insights" },
+          { label: "Daily activity" },
+        ]}
+        title="Daily activity"
+        description="A 14-day estimate of learner study time. Treat it as an activity signal. Course progress is based on completed work."
+      />
 
       {rows.length === 0 ? (
         <div className="flex flex-col items-center rounded-2xl border border-dashed bg-card/50 px-6 py-16 text-center">
@@ -139,7 +135,7 @@ export default async function CourseActivityPage({
                     <tr key={row.enrollmentId} className="group transition-colors hover:bg-muted/30">
                       <td className="sticky left-0 z-10 w-28 min-w-28 bg-card px-3 py-3 transition-colors group-hover:bg-muted/30 sm:w-auto sm:px-6">
                         <Link
-                          href={`/courses/${course.slug}/mentees/${row.enrollmentId}`}
+                          href={withCourseReturn(`/courses/${course.slug}/mentees/${row.enrollmentId}`, "activity")}
                           className="block max-w-[5.5rem] truncate py-1 font-medium underline-offset-2 hover:underline sm:max-w-44 sm:py-0"
                         >
                           {row.label}

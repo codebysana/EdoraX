@@ -21,7 +21,7 @@ export default async function CourseEditPage({
   );
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-8 px-1 pb-16 sm:px-2">
+    <div className="space-y-7 pb-16">
       <CourseHeader course={course} publishError={query.publishError} />
 
       <CurriculumBuilder course={course} looseChapters={looseChapters} />

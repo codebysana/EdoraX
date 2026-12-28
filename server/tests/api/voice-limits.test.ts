@@ -163,7 +163,7 @@ describe("sessions and live calls", () => {
     expect(third.body.message).toMatch(/started a lot of voice sessions/);
   });
 
-  it("keeps other sessions to 7 minutes and mock interviews to 8 minutes", async () => {
+  it("keeps other sessions to 7 minutes and mock interviews to 25 minutes", async () => {
     set("VOICE_AI_DAILY_SESSIONS_LIMIT", 100);
     const seconds = async (extra: Record<string, unknown>) => {
       const res = await start(extra);
@@ -173,9 +173,9 @@ describe("sessions and live calls", () => {
     };
     expect(env.VOICE_AI_MAX_MINUTES).toBe(7);
     expect(await seconds({ maxMinutes: 20 })).toBe(420);
-    expect(env.VOICE_INTERVIEW_MAX_MINUTES).toBe(8);
-    expect(await seconds({ mode: "interview", title: "Mock interview" })).toBe(480);
-    expect(await seconds({ mode: "interview", title: "Mock interview", maxMinutes: 30 })).toBe(480);
+    expect(env.VOICE_INTERVIEW_MAX_MINUTES).toBe(25);
+    expect(await seconds({ mode: "interview", title: "Mock interview" })).toBe(1500);
+    expect(await seconds({ mode: "interview", title: "Mock interview", maxMinutes: 30 })).toBe(1500);
     expect(await seconds({ mode: "scenario", title: "Role play", maxMinutes: 3 })).toBe(180);
   });
 

@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { FileArchive, X } from "lucide-react";
+import { TeachIcon } from "@/components/teach/teach-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { teachActionClass } from "@/components/teach/course-page-header";
 import { ApiError, parseApiResponse } from "@/lib/api-client";
 import type { CourseUpdatePreview, CourseSlugResult, CourseUpdateAction } from "@/shared/api/teach";
 
@@ -66,12 +67,12 @@ export function CourseZipUpdate({ courseId, courseTitle }: { courseId: string; c
   }
 
   return <>
-    <Button type="button" size="lg" variant="outline" onClick={() => { setSuccess(false); setOpen(true); }}><FileArchive className="size-4" aria-hidden />Update from ZIP</Button>
+    <button type="button" className={teachActionClass("secondary")} onClick={() => { setSuccess(false); setOpen(true); }}><TeachIcon name="zip" />Update from ZIP</button>
     {success && <p role="status" className="text-sm text-emerald-600">Course content updated.</p>}
     <dialog ref={dialogRef} onClose={close} onCancel={e => { if (pending) e.preventDefault(); }} aria-labelledby="zip-update-title" className="fixed inset-0 z-50 m-auto max-h-[90vh] w-[min(52rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-2xl border bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-black/60">
       <div className="flex items-start justify-between gap-3 border-b px-5 py-4">
         <div><h2 id="zip-update-title" className="text-lg font-semibold">{preview ? "Review course update" : "Update course from ZIP"}</h2><p className="mt-1 text-sm text-muted-foreground">{courseTitle}</p></div>
-        <button type="button" aria-label="Close" disabled={pending} onClick={close} className="rounded-lg p-2 hover:bg-muted"><X className="size-4" aria-hidden /></button>
+        <button type="button" aria-label="Close" disabled={pending} onClick={close} className="rounded-lg p-2 hover:bg-muted"><TeachIcon name="close" /></button>
       </div>
       {!preview ? <form onSubmit={upload} className="space-y-4 p-5">
         <p className="text-sm text-muted-foreground">Upload a course ZIP with the content you want to change. Omitted content stays as it is. Review the changes before approving.</p>

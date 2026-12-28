@@ -4,6 +4,7 @@ import { serverApiFetch } from "@/lib/api-server";
 import { SITE_URL } from "@/lib/site";
 import { LAB_KINDS, LEARN_AREAS } from "@/lib/learn-areas";
 import { legalPath, publishedLegalPages } from "@/lib/legal";
+import { GAME_IDS } from "@/shared/games/catalog";
 import { LAB_SLUGS } from "@/shared/lab/slugs";
 import { FEATURE_PAGES, featurePath } from "@/components/marketing/edorax/feature-pages";
 import { GUIDES, guidePath } from "@/components/marketing/edorax/guides";
@@ -23,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...LEARN_AREAS.filter((area) => area.href !== "/catalog").map((area) => ({ url: `${SITE_URL}${area.href}`, lastModified, changeFrequency: "weekly" as const, priority: 0.7 })),
     // Only plain paths are listed. Shell collections (/labs/linux) come from the API and are left out here.
     ...LAB_KINDS.filter((kind) => !/[?#]/.test(kind.href)).map((kind) => ({ url: `${SITE_URL}${kind.href}`, lastModified, changeFrequency: "weekly" as const, priority: 0.6 })),
+    ...GAME_IDS.map((id) => ({ url: `${SITE_URL}/puzzles/${id}`, lastModified, changeFrequency: "daily" as const, priority: 0.7 })),
     ...LAB_SLUGS.map((slug) => ({ url: `${SITE_URL}/labs/visual/${slug}`, lastModified, changeFrequency: "monthly" as const, priority: 0.5 })),
   ];
   try {

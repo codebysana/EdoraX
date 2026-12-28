@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, RotateCcw, Trash2, X } from "lucide-react";
+import { TeachIcon } from "@/components/teach/teach-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { teachActionClass } from "@/components/teach/course-page-header";
 import { deleteCourse, restoreCourseToDraft, unpublishCourse } from "@/server/actions/courses";
 import type { CourseBuilderCourse } from "@/shared/api/teach";
 
@@ -90,10 +91,38 @@ export function CourseManagementMenu({ course, chapterCount }: { course: Pick<Co
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        {course.status === "PUBLISHED" && <Button type="button" size="lg" variant="outline" onClick={() => setMode("archive")} disabled={pending}><Archive className="size-4" aria-hidden />{archiveLabel}</Button>}
-        {course.status === "ARCHIVED" && course.enrollmentCount === 0 && <Button type="button" size="lg" variant="outline" onClick={() => void restore()} disabled={pending} loading={pending}><RotateCcw className="size-4" aria-hidden />Move to draft</Button>}
-        <Button type="button" size="lg" variant="destructive" onClick={() => setMode("delete")} disabled={pending}><Trash2 className="size-4" aria-hidden />Delete course</Button>
+      <div className="flex flex-wrap items-center gap-2.5">
+        {course.status === "PUBLISHED" && (
+          <button
+            type="button"
+            className={teachActionClass("secondary")}
+            onClick={() => setMode("archive")}
+            disabled={pending}
+          >
+            <TeachIcon name="archive" />
+            {archiveLabel}
+          </button>
+        )}
+        {course.status === "ARCHIVED" && course.enrollmentCount === 0 && (
+          <button
+            type="button"
+            className={teachActionClass("secondary")}
+            onClick={() => void restore()}
+            disabled={pending}
+          >
+            <TeachIcon name="restore" />
+            {pending ? "Moving..." : "Move to draft"}
+          </button>
+        )}
+        <button
+          type="button"
+          className={teachActionClass("danger")}
+          onClick={() => setMode("delete")}
+          disabled={pending}
+        >
+          <TeachIcon name="trash" />
+          Delete course
+        </button>
         {error && !mode && <p role="alert" className="w-full text-xs text-destructive">{error}</p>}
       </div>
 
@@ -103,7 +132,7 @@ export function CourseManagementMenu({ course, chapterCount }: { course: Pick<Co
             <h2 id="course-management-title" className="text-lg font-semibold">{mode === "delete" ? "Delete course" : archiveLabel}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{course.title}</p>
           </div>
-          <button type="button" onClick={close} disabled={pending} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50" aria-label="Close"><X className="size-4" aria-hidden /></button>
+          <button type="button" onClick={close} disabled={pending} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50" aria-label="Close"><TeachIcon name="close" /></button>
         </div>
         <div className="space-y-4 px-5 py-5">
           {mode === "delete" ? (
@@ -121,8 +150,8 @@ export function CourseManagementMenu({ course, chapterCount }: { course: Pick<Co
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         </div>
         <div className="flex justify-end gap-2 border-t px-5 py-4">
-          <Button type="button" variant="outline" onClick={close} disabled={pending}>Cancel</Button>
-          <Button type="button" variant="destructive" onClick={() => void confirm()} disabled={!canConfirm || pending} loading={pending}>{pending ? "Working…" : mode === "delete" ? "Delete course" : archiveLabel}</Button>
+          <button type="button" className={teachActionClass("secondary")} onClick={close} disabled={pending}>Cancel</button>
+          <Button type="button" size="sm" variant="destructive" className="h-9 rounded-lg px-3.5 text-sm font-medium" onClick={() => void confirm()} disabled={!canConfirm || pending} loading={pending}>{pending ? "Working..." : mode === "delete" ? "Delete course" : archiveLabel}</Button>
         </div>
       </dialog>
     </>

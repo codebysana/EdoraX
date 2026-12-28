@@ -127,6 +127,40 @@ describe("course lifecycle", () => {
     expect(free.status).toBe(204);
   });
 
+  it("saves other settings on a free course that comes from the repository", async () => {
+    const settings = `/api/v1/teach/courses/${createdCourseId}/settings`;
+    const base = {
+      title: "Renamed course", description: "", coverUrl: "", projectGoal: "", difficulty: "", estimatedHours: "",
+      sequential: true, lockScope: "MODULE", autoGradeOpenQuestions: false, pricingType: "FREE", priceDollars: "", currency: "USD",
+    };
+    const stored = () => prisma.course.findUniqueOrThrow({ where: { id: createdCourseId } });
+    await prisma.course.update({
+      where: { id: createdCourseId },
+      data: { repositorySourceHash: "test-hash", pricingType: "FREE", priceCents: 0, currency: "USD", sequential: false, lockScope: "COURSE" },
+    });
+    try {
+      const saved = await request(app).patch(settings).set(mentor()).send(base);
+      expect(saved.status).toBe(204);
+      expect(await stored()).toMatchObject({ sequential: true, lockScope: "MODULE", pricingType: "FREE", priceCents: 0 });
+
+      // The price itself is still limited to what the repository allows.
+      const otherPrice = await request(app).patch(settings).set(mentor()).send({ ...base, pricingType: "PAID", priceDollars: "25" });
+      expect(otherPrice.status).toBe(422);
+      expect(await stored()).toMatchObject({ pricingType: "FREE", priceCents: 0 });
+
+      const standardPrice = await request(app).patch(settings).set(mentor()).send({ ...base, pricingType: "PAID", priceDollars: "10" });
+      expect(standardPrice.status).toBe(204);
+      const madeFree = await request(app).patch(settings).set(mentor()).send(base);
+      expect(madeFree.status).toBe(422);
+      expect(await stored()).toMatchObject({ pricingType: "PAID", priceCents: 1000 });
+    } finally {
+      await prisma.course.update({
+        where: { id: createdCourseId },
+        data: { repositorySourceHash: null, pricingType: "FREE", priceCents: 0, sequential: false, lockScope: "COURSE" },
+      });
+    }
+  });
+
   it("sets the catalog category, accepts course.yaml difficulties and keeps the category when it is omitted", async () => {
     const base = {
       title: "Renamed course", description: "", coverUrl: "", projectGoal: "", estimatedHours: "",

@@ -4,49 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  Activity,
-  ArrowLeft,
-  Award,
-  BarChart3,
-  BookOpenText,
-  Bot,
-  Building2,
-  ChevronsUpDown,
-  CircleHelp,
-  Eye,
-  Flag,
-  Gauge,
-  GraduationCap,
-  Headphones,
-  LayoutDashboard,
-  LibraryBig,
-  Megaphone,
-  Menu,
-  MessageSquareText,
-  Search,
-  Settings2,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  Stethoscope,
-  Users,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { TeachIcon, type TeachIconName } from "@/components/teach/teach-icons";
 import { WorkspaceAccountMenu } from "@/components/workspace/workspace-account-menu";
 import { RoleSwitcher, WorkspaceSwitcher } from "@/components/workspace/workspace-switcher";
 import { Logo } from "@/components/brand/logo";
-import { Badge } from "@/components/ui/badge";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { CourseSwitcherDialog, courseCoverSrc } from "@/components/teach/course-switcher-dialog";
@@ -72,11 +33,13 @@ export type MentorSidebarCourse = {
 type NavItem = {
   label: string;
   href: string;
-  icon: LucideIcon;
+  icon: TeachIconName;
   active: boolean;
   count?: number;
   /** Never fetch ahead: the target changes state when opened. */
   noPrefetch?: boolean;
+  /** Marks a link that leaves course mode to open a workspace-level queue filtered to this course. */
+  leavesCourse?: boolean;
 };
 
 /** Course sub-pages that exist on every course and can be kept when switching courses. */
@@ -133,6 +96,7 @@ export function MentorWorkspaceSidebar({
   const pathname = usePathname();
   const router = useRouter();
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const allKnownCourses = useMemo(
     () => [...courses, ...organizationCourses],
@@ -154,10 +118,10 @@ export function MentorWorkspaceSidebar({
   );
   const inCourseMode = Boolean(activeCourse);
   const courseBase = activeCourse ? `/courses/${activeCourse.slug}` : null;
-  const backHref = activeOrgId ? `/organizations/${encodeURIComponent(activeOrgId)}?tab=courses` : "/workspace";
+  const backHref = activeOrgId ? `/organizations/${encodeURIComponent(activeOrgId)}?tab=courses` : "/courses";
   const backLabel = activeOrgId
-    ? `Back to ${activeOrganization?.name ?? "organization"}`
-    : "Back to workspace";
+    ? activeOrganization?.name ?? "Organization"
+    : "Courses";
   const homeHref = activeOrgId ? `/organizations/${encodeURIComponent(activeOrgId)}` : "/workspace";
 
   useEffect(() => {
@@ -165,11 +129,23 @@ export function MentorWorkspaceSidebar({
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setSwitcherOpen((prev) => !prev);
+      } else if (event.key === "Escape" && mobileNavOpen) {
+        event.preventDefault();
+        setMobileNavOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [mobileNavOpen]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileNavOpen]);
 
   const handleSelectCourse = useCallback(
     (course: MentorSidebarCourse) => {
@@ -187,31 +163,31 @@ export function MentorWorkspaceSidebar({
   const total = (pick: (course: MentorSidebarCourse) => number | undefined) =>
     courses.reduce((sum, course) => sum + (pick(course) ?? 0), 0);
 
-  // ── Mode 1: Workspace navigation (when outside a course) ────────────────────
+  // Mode 1: Workspace navigation (when outside a course)
   const workspaceItems: NavItem[] = [
     {
       label: "Dashboard",
       href: "/workspace",
-      icon: LayoutDashboard,
+      icon: "dashboard",
       active: pathname === "/workspace",
     },
     {
       label: "My courses",
       href: "/courses",
-      icon: LibraryBig,
+      icon: "courses",
       active: pathname === "/courses",
       count: courses.length,
     },
     {
       label: "Courses overview",
       href: "/courses-overview",
-      icon: Gauge,
+      icon: "coursesOverview",
       active: pathname.startsWith("/courses-overview"),
     },
     {
       label: "Audiobooks",
       href: "/workspace/audiobooks",
-      icon: Headphones,
+      icon: "audiobooks",
       active: pathname.startsWith("/workspace/audiobooks"),
     },
     ...(ownsCourses
@@ -219,13 +195,13 @@ export function MentorWorkspaceSidebar({
           {
             label: "Wallet & Payouts",
             href: "/wallet",
-            icon: Wallet,
+            icon: "wallet" as const,
             active: pathname.startsWith("/wallet"),
           },
           {
             label: "Campaigns",
             href: "/campaigns",
-            icon: Sparkles,
+            icon: "campaigns" as const,
             active: pathname.startsWith("/campaigns"),
           },
         ]
@@ -236,114 +212,86 @@ export function MentorWorkspaceSidebar({
     {
       label: "Learners",
       href: "/learners",
-      icon: Users,
+      icon: "learners",
       active: pathname.startsWith("/learners"),
       count: total((course) => course.learnerCount),
     },
     {
       label: "Classes",
       href: "/classes",
-      icon: GraduationCap,
+      icon: "classes",
       active: pathname.startsWith("/classes"),
     },
     {
       label: "Answers to check",
       href: "/review",
-      icon: MessageSquareText,
+      icon: "reviews",
       active: pathname.startsWith("/review"),
       count: total((course) => course.pendingReviews),
     },
     {
       label: helpUiCopy.mentorNav,
       href: "/help",
-      icon: CircleHelp,
+      icon: "help",
       active: pathname.startsWith("/help"),
       count: total((course) => course.openHelpRequests),
     },
     {
       label: "Feedback",
       href: "/feedback",
-      icon: Flag,
+      icon: "feedback",
       active: pathname.startsWith("/feedback"),
       count: total((course) => course.openFeedback ?? 0),
     },
     {
       label: "AI grading",
       href: "/ai-grading",
-      icon: Bot,
+      icon: "aiGrading",
       active: pathname.startsWith("/ai-grading"),
     },
     {
       label: "Organisations",
       href: "/open-organizations",
       noPrefetch: true,
-      icon: Building2,
+      icon: "organizations",
       active: pathname.startsWith("/organizations"),
     },
   ];
 
-  // ── Mode 2: Course navigation (when inside /courses/[slug]/*) ───────────────
-  const courseContentItems: NavItem[] = courseBase
+  // Mode 2: Course navigation (when inside /courses/[slug]/*)
+  // Organized into 4 intent-led groups so every section is 1 click away with zero duplicate top bars.
+  const courseTeachItems: NavItem[] = courseBase
     ? [
         {
           label: "Curriculum",
           href: `${courseBase}/edit`,
-          icon: BookOpenText,
+          icon: "curriculum",
           active: pathname.endsWith("/edit") || pathname.includes("/chapters/"),
           count: activeCourse?.chapterCount,
         },
         {
-          label: "Preview draft",
+          label: "Announcements",
+          href: `${courseBase}/announce`,
+          icon: "announcements",
+          active: pathname.endsWith("/announce"),
+        },
+        {
+          label: "Preview",
           href: `${courseBase}/preview`,
-          icon: Eye,
+          icon: "preview",
           active: pathname.endsWith("/preview"),
         },
       ]
     : [];
 
-  const courseInsightItems: NavItem[] = courseBase
-    ? [
-        {
-          label: "Reports",
-          href: `${courseBase}/reports`,
-          icon: BarChart3,
-          active: pathname.includes("/reports"),
-        },
-        {
-          label: "Diagnostics",
-          href: `${courseBase}/diagnostics`,
-          icon: Stethoscope,
-          active: pathname.includes("/diagnostics"),
-        },
-        {
-          label: "Daily activity",
-          href: `${courseBase}/activity`,
-          icon: Activity,
-          active: pathname.includes("/activity"),
-        },
-        {
-          label: "Scores",
-          href: `${courseBase}/scores`,
-          icon: Award,
-          active: pathname.includes("/scores"),
-        },
-        {
-          label: "Integrity",
-          href: `${courseBase}/integrity`,
-          icon: ShieldAlert,
-          active: pathname.includes("/integrity"),
-        },
-      ]
-    : [];
-
-  const courseManageItems: NavItem[] =
+  const courseLearnerItems: NavItem[] =
     courseBase && activeCourse
       ? [
           {
-            label: "Learners",
+            label: "All learners",
             href: `${courseBase}/mentees`,
-            icon: Users,
-            active: pathname.includes("/mentees"),
+            icon: "learners",
+            active: pathname.includes("/mentees") || pathname.includes("/integrity"),
             count: activeCourse.learnerCount,
           },
           {
@@ -351,239 +299,305 @@ export function MentorWorkspaceSidebar({
             href: activeOrgId
               ? `/organizations/${encodeURIComponent(activeOrgId)}?tab=reviews`
               : `/review?courseId=${encodeURIComponent(activeCourse.id)}`,
-            icon: MessageSquareText,
+            icon: "reviews",
             active: false,
             count: activeCourse.pendingReviews,
+            leavesCourse: true,
           },
           {
             label: helpUiCopy.mentorNav,
             href: activeOrgId
               ? `/organizations/${encodeURIComponent(activeOrgId)}?tab=questions`
               : `/help?courseId=${encodeURIComponent(activeCourse.id)}`,
-            icon: CircleHelp,
+            icon: "help",
             active: false,
             count: activeCourse.openHelpRequests,
-          },
-          {
-            label: "Announce",
-            href: `${courseBase}/announce`,
-            icon: Megaphone,
-            active: pathname.endsWith("/announce"),
-          },
-          {
-            label: "Settings",
-            href: `${courseBase}/settings`,
-            icon: Settings2,
-            active: pathname.endsWith("/settings"),
+            leavesCourse: true,
           },
         ]
       : [];
 
+  const courseInsightItems: NavItem[] = courseBase
+    ? [
+        {
+          label: "Overview",
+          href: `${courseBase}/reports`,
+          icon: "overview",
+          active: pathname.includes("/reports"),
+        },
+        {
+          label: "Where learners struggle",
+          href: `${courseBase}/diagnostics`,
+          icon: "diagnostics",
+          active: pathname.includes("/diagnostics"),
+        },
+        {
+          label: "Learner scores",
+          href: `${courseBase}/scores`,
+          icon: "scores",
+          active: pathname.includes("/scores"),
+        },
+        {
+          label: "Daily activity",
+          href: `${courseBase}/activity`,
+          icon: "activity",
+          active: pathname.includes("/activity"),
+        },
+      ]
+    : [];
+
+  const courseSettingsItems: NavItem[] = courseBase
+    ? [
+        {
+          label: "Course settings",
+          href: `${courseBase}/settings`,
+          icon: "settings",
+          active: pathname.endsWith("/settings"),
+        },
+      ]
+    : [];
+
+  const renderContextBlock = (onNavigate?: () => void) =>
+    inCourseMode && activeCourse ? (
+      <div className="space-y-2">
+        <Link
+          href={backHref}
+          onClick={onNavigate}
+          className="inline-flex max-w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <TeachIcon name="arrowLeft" className="size-3.5" />
+          <span className="truncate">{backLabel}</span>
+        </Link>
+        <button
+          type="button"
+          onClick={() => {
+            onNavigate?.();
+            setSwitcherOpen(true);
+          }}
+          className="group flex w-full items-center gap-2.5 rounded-lg border border-border bg-background p-2 text-left outline-none transition-colors duration-150 hover:border-foreground/25 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={`Switch course, current course ${activeCourse.title}`}
+        >
+          <span className="relative size-8 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
+            <Image
+              unoptimized
+              src={courseCoverSrc(activeCourse)}
+              alt=""
+              fill
+              sizes="32px"
+              className="object-cover"
+            />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13px] font-semibold leading-tight text-foreground">
+              {activeCourse.title}
+            </span>
+            <span className="mt-0.5 block truncate text-[11px] leading-tight text-muted-foreground">
+              {statusLabel(activeCourse.status)} · {activeCourse.learnerCount}{" "}
+              {activeCourse.learnerCount === 1 ? "learner" : "learners"}
+            </span>
+          </span>
+          <TeachIcon name="switcher" className="size-3.5 text-muted-foreground transition-colors group-hover:text-foreground" />
+        </button>
+      </div>
+    ) : (
+      <button
+        type="button"
+        onClick={() => {
+          onNavigate?.();
+          setSwitcherOpen(true);
+        }}
+        className="flex w-full items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-2 text-left text-sm text-muted-foreground outline-none transition-colors duration-150 hover:border-foreground/25 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        aria-label="Jump to a course"
+      >
+        {courses.length > 0 ? (
+          <span className="flex shrink-0 -space-x-1.5" aria-hidden>
+            {courses.slice(0, 3).map((course) => (
+              <span
+                key={course.id}
+                className="relative size-5 overflow-hidden rounded border border-background bg-muted ring-1 ring-border"
+              >
+                <Image
+                  unoptimized
+                  src={courseCoverSrc(course)}
+                  alt=""
+                  fill
+                  sizes="20px"
+                  className="object-cover"
+                />
+              </span>
+            ))}
+          </span>
+        ) : (
+          <TeachIcon name="search" className="size-3.5" />
+        )}
+        <span className="min-w-0 flex-1 truncate text-[13px] font-medium">Jump to course...</span>
+        <kbd className="rounded border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+          ⌘K
+        </kbd>
+      </button>
+    );
+
+  const renderNavGroups = (touch?: boolean, onNavigate?: () => void) =>
+    inCourseMode ? (
+      <>
+        <SidebarGroup label="Teach" items={courseTeachItems} touch={touch} onNavigate={onNavigate} />
+        <SidebarGroup label="Learners" items={courseLearnerItems} touch={touch} onNavigate={onNavigate} />
+        <SidebarGroup label="Insights" items={courseInsightItems} touch={touch} onNavigate={onNavigate} />
+        <SidebarGroup label="Settings" items={courseSettingsItems} touch={touch} onNavigate={onNavigate} />
+      </>
+    ) : (
+      <>
+        <SidebarGroup label="Workspace" items={workspaceItems} touch={touch} onNavigate={onNavigate} />
+        <SidebarGroup label="Teaching" items={teachingItems} touch={touch} onNavigate={onNavigate} />
+      </>
+    );
+
   return (
     <>
       {/* Mobile top bar */}
-      <div className="sticky top-0 z-40 flex h-16 items-center justify-between gap-2 border-b bg-background/95 px-4 backdrop-blur lg:hidden">
-        <Logo size="sm" />
-        <div className="flex items-center gap-1.5">
+      <div className="sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-b border-border bg-background/95 px-3 backdrop-blur sm:px-4 lg:hidden">
+        <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
-            onClick={() => setSwitcherOpen(true)}
-            className="inline-flex h-9 max-w-[11rem] items-center gap-2 rounded-lg border border-border bg-card px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-            aria-label="Switch course"
+            onClick={() => setMobileNavOpen(true)}
+            className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-card text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={inCourseMode ? "Open course navigation" : "Open instructor navigation"}
+            aria-expanded={mobileNavOpen}
+            aria-controls="mobile-teach-drawer"
           >
-            {activeCourse ? (
-              <>
-                <span className="relative size-5 shrink-0 overflow-hidden rounded border border-border bg-muted">
-                  <Image
-                    unoptimized
-                    src={courseCoverSrc(activeCourse)}
-                    alt=""
-                    fill
-                    sizes="20px"
-                    className="object-cover"
-                  />
-                </span>
-                <span className="truncate">{activeCourse.title}</span>
-                <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
-              </>
-            ) : (
-              <>
-                <Search className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="truncate text-muted-foreground">Courses</span>
-              </>
-            )}
+            <TeachIcon name="menu" className="size-5" />
           </button>
+          {activeCourse ? (
+            <button
+              type="button"
+              onClick={() => setSwitcherOpen(true)}
+              className="inline-flex h-10 min-w-0 max-w-[12.5rem] items-center gap-2 rounded-lg border border-border bg-card px-2 text-left text-xs font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="Switch course"
+            >
+              <span className="relative size-5 shrink-0 overflow-hidden rounded border border-border bg-muted">
+                <Image
+                  unoptimized
+                  src={courseCoverSrc(activeCourse)}
+                  alt=""
+                  fill
+                  sizes="20px"
+                  className="object-cover"
+                />
+              </span>
+              <span className="truncate font-semibold">{activeCourse.title}</span>
+              <TeachIcon name="switcher" className="size-3.5 text-muted-foreground" />
+            </button>
+          ) : (
+            <Link href={homeHref} className="inline-flex shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Logo size="sm" />
+            </Link>
+          )}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
           <NotificationBell />
           <WorkspaceSwitcher organizations={organizations} activeOrganizationId={activeOrgId} compact />
-          <RoleSwitcher current="teach" userRole={user.role} instructorAccess={instructorAccess} organization={activeOrganization} compact />
+          <RoleSwitcher
+            current="teach"
+            userRole={user.role}
+            instructorAccess={instructorAccess}
+            organization={activeOrganization}
+            compact
+          />
           <WorkspaceAccountMenu current="teach" user={user} signOutAction={signOutAction} compact />
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <button
-                  type="button"
-                  className="grid size-10 place-items-center rounded-lg border bg-card outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label="Open mentor workspace navigation"
-                />
-              }
-            >
-              <Menu className="size-5" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="max-h-[calc(100dvh-5rem)] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto p-1.5">
-              {inCourseMode ? (
-                <>
-                  <DropdownMenuGroup>
-                    <DropdownMenuItem className="min-h-11 py-2 text-[15px]" onClick={() => router.push(backHref)}>
-                      <ArrowLeft />
-                      <span className="truncate">{backLabel}</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuGroup>
-                  <DropdownMenuSeparator />
-                  <MobileItems label="Content" items={courseContentItems} router={router} />
-                  <DropdownMenuSeparator />
-                  <MobileItems label="Insights" items={courseInsightItems} router={router} />
-                  <DropdownMenuSeparator />
-                  <MobileItems label="Manage" items={courseManageItems} router={router} />
-                </>
-              ) : (
-                <>
-                  <MobileItems label="Teaching" items={teachingItems} router={router} />
-                  <DropdownMenuSeparator />
-                  <MobileItems label="Workspace" items={workspaceItems} router={router} />
-                </>
-              )}
-              {user.role === "ADMIN" ? (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuGroup>
-                    <DropdownMenuItem className="min-h-11 py-2 text-[15px]" onClick={() => router.push("/admin")}>
-                      <ShieldCheck />
-                      <span className="min-w-0 flex-1 truncate">Admin console</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuGroup>
-                </>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
       </div>
 
-      {/* Desktop two-mode sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 border-r bg-card lg:flex lg:flex-col">
-        <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b px-4">
+      {/* Mobile slide-over navigation drawer (mirrors desktop groups 1:1 with 44px touch targets) */}
+      {mobileNavOpen ? (
+        <div
+          id="mobile-teach-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label={inCourseMode ? "Course navigation" : "Instructor workspace navigation"}
+          className="fixed inset-0 z-50 flex lg:hidden"
+        >
+          <div
+            className="fixed inset-0 bg-foreground/30 transition-opacity"
+            aria-hidden
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <div className="relative z-10 flex h-full w-[min(19rem,calc(100vw-2.5rem))] flex-col border-r border-border bg-card">
+            <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
+              <Link
+                href={homeHref}
+                onClick={() => setMobileNavOpen(false)}
+                className="inline-flex outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Logo size="sm" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                className="grid size-10 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label="Close navigation"
+              >
+                <TeachIcon name="close" className="size-5" />
+              </button>
+            </div>
+
+            <div className="shrink-0 border-b border-border p-3">
+              {renderContextBlock(() => setMobileNavOpen(false))}
+            </div>
+
+            <nav
+              aria-label={inCourseMode ? "Course navigation" : "Instructor workspace"}
+              className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3"
+            >
+              {renderNavGroups(true, () => setMobileNavOpen(false))}
+              {user.role === "ADMIN" ? (
+                <div className="border-t border-border pt-3">
+                  <Link
+                    href="/admin"
+                    onClick={() => setMobileNavOpen(false)}
+                    className="flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <TeachIcon name="admin" className="size-4" />
+                    <span className="min-w-0 flex-1 truncate">Admin console</span>
+                  </Link>
+                </div>
+              ) : null}
+            </nav>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Desktop persistent left sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 border-r border-border bg-card lg:flex lg:flex-col">
+        <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-4">
           <Link href={homeHref} className="inline-flex outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Logo size="sm" />
           </Link>
           <NotificationBell />
         </div>
 
-        <div className="shrink-0 border-b p-3">
-          <WorkspaceSwitcher organizations={organizations} activeOrganizationId={activeOrgId} />
-        </div>
+        {!inCourseMode || organizations.length > 0 ? (
+          <div className="shrink-0 border-b border-border px-3 py-2.5">
+            <WorkspaceSwitcher organizations={organizations} activeOrganizationId={activeOrgId} />
+          </div>
+        ) : null}
 
-        {/* Mode-aware top context block */}
-        <div className="shrink-0 border-b p-3">
-          {inCourseMode && activeCourse ? (
-            <div className="space-y-2.5">
-              <Link
-                href={backHref}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-              >
-                <ArrowLeft className="size-3.5 shrink-0" aria-hidden />
-                <span className="truncate">{backLabel}</span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => setSwitcherOpen(true)}
-                className="group block w-full overflow-hidden rounded-xl border border-border bg-background text-left outline-none transition-colors hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label="Switch course"
-              >
-                <div className="relative aspect-[16/8] w-full overflow-hidden border-b border-border bg-muted">
-                  <Image
-                    unoptimized
-                    src={courseCoverSrc(activeCourse)}
-                    alt=""
-                    fill
-                    sizes="216px"
-                    className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
-                  <span className="absolute left-2 top-2 rounded border border-foreground/15 bg-background/95 px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
-                    {statusLabel(activeCourse.status)}
-                  </span>
-                  <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded border border-foreground/15 bg-background/95 px-1.5 py-0.5 text-[10px] font-medium text-foreground">
-                    Switch
-                    <ChevronsUpDown className="size-3 text-muted-foreground" aria-hidden />
-                  </span>
-                </div>
-                <div className="px-2.5 py-2">
-                  <span className="block truncate text-sm font-semibold text-foreground">
-                    {activeCourse.title}
-                  </span>
-                  <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
-                    {activeCourse.learnerCount} {activeCourse.learnerCount === 1 ? "learner" : "learners"} · {activeCourse.chapterCount} ch
-                  </span>
-                </div>
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setSwitcherOpen(true)}
-              className="flex w-full items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-2 text-left text-sm text-muted-foreground outline-none transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label="Jump to a course"
-            >
-              {courses.length > 0 ? (
-                <span className="flex shrink-0 -space-x-1.5" aria-hidden>
-                  {courses.slice(0, 3).map((course) => (
-                    <span
-                      key={course.id}
-                      className="relative size-5 overflow-hidden rounded border border-background bg-muted ring-1 ring-border"
-                    >
-                      <Image
-                        unoptimized
-                        src={courseCoverSrc(course)}
-                        alt=""
-                        fill
-                        sizes="20px"
-                        className="object-cover"
-                      />
-                    </span>
-                  ))}
-                </span>
-              ) : (
-                <Search className="size-3.5 shrink-0" aria-hidden />
-              )}
-              <span className="min-w-0 flex-1 truncate text-[13px] font-medium">
-                Jump to course...
-              </span>
-              <kbd className="rounded border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                ⌘K
-              </kbd>
-            </button>
-          )}
-        </div>
+        <div className="shrink-0 border-b border-border p-3">{renderContextBlock()}</div>
 
-        {/* Mode-aware navigation */}
         <nav
           aria-label={inCourseMode ? "Course navigation" : "Instructor workspace"}
-          className="min-h-0 flex-1 space-y-5 overflow-y-auto p-3"
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3"
         >
-          {inCourseMode ? (
-            <>
-              <SidebarGroup label="Content" items={courseContentItems} />
-              <SidebarGroup label="Insights" items={courseInsightItems} />
-              <SidebarGroup label="Manage" items={courseManageItems} />
-            </>
-          ) : (
-            <>
-              <SidebarGroup label="Workspace" items={workspaceItems} />
-              <SidebarGroup label="Teaching" items={teachingItems} />
-            </>
-          )}
+          {renderNavGroups(false)}
         </nav>
 
-        <div className="shrink-0 space-y-1 border-t p-2">
-          <RoleSwitcher current="teach" userRole={user.role} instructorAccess={instructorAccess} organization={activeOrganization} />
+        <div className="shrink-0 space-y-1 border-t border-border p-2">
+          <RoleSwitcher
+            current="teach"
+            userRole={user.role}
+            instructorAccess={instructorAccess}
+            organization={activeOrganization}
+          />
           <WorkspaceAccountMenu current="teach" user={user} signOutAction={signOutAction} />
         </div>
       </aside>
@@ -601,88 +615,65 @@ export function MentorWorkspaceSidebar({
   );
 }
 
-function SidebarGroup({ label, items }: { label: string; items: NavItem[] }) {
+function SidebarGroup({
+  label,
+  items,
+  touch = false,
+  onNavigate,
+}: {
+  label: string;
+  items: NavItem[];
+  touch?: boolean;
+  onNavigate?: () => void;
+}) {
   return (
     <div>
-      <p className="px-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-        {label}
-      </p>
-      <div className="mt-1.5">
-        <SidebarItems items={items} />
-      </div>
-    </div>
-  );
-}
-
-function SidebarItems({ items }: { items: NavItem[] }) {
-  return (
-    <div className="space-y-0.5">
-      {items.map((item) => {
-        const Icon = item.icon;
-        const classes = cn(
-          "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-          item.active
-            ? "bg-foreground text-background"
-            : "text-muted-foreground hover:bg-muted hover:text-foreground"
-        );
-        return (
+      <p className="px-2.5 text-xs font-medium text-muted-foreground">{label}</p>
+      <div className="mt-1 space-y-0.5">
+        {items.map((item) => (
           <Link
-            key={item.label}
+            key={item.href + item.label}
             href={item.href}
             prefetch={item.noPrefetch ? false : undefined}
             aria-current={item.active ? "page" : undefined}
-            className={classes}
+            onClick={onNavigate}
+            className={cn(
+              "group flex items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring",
+              touch ? "min-h-11 py-2" : "min-h-8 py-1.5",
+              item.active
+                ? "bg-primary/10 font-semibold text-primary"
+                : "font-medium text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+            )}
           >
-            <Icon className="size-4 shrink-0" />
+            <TeachIcon
+              name={item.icon}
+              className={cn(
+                "size-[17px] transition-colors",
+                item.active ? "text-primary" : "text-muted-foreground/85 group-hover:text-foreground"
+              )}
+            />
             <span className="min-w-0 flex-1 truncate">{item.label}</span>
             {item.count !== undefined && item.count > 0 ? (
               <span
                 className={cn(
-                  "min-w-5 rounded-full px-1.5 py-0.5 text-center text-[10px] tabular-nums",
-                  item.active ? "bg-background/15 text-background" : "bg-muted text-muted-foreground"
+                  "min-w-5 rounded-full px-1.5 py-0.5 text-center text-[11px] leading-none tabular-nums",
+                  item.active
+                    ? "bg-primary/15 font-semibold text-primary"
+                    : "bg-muted font-medium text-muted-foreground"
                 )}
               >
                 {item.count > 99 ? "99+" : item.count}
               </span>
+            ) : item.leavesCourse ? (
+              <TeachIcon
+                name="arrowUpRight"
+                className="size-3.5 text-muted-foreground/60 opacity-0 transition-opacity group-hover:opacity-100"
+              />
             ) : null}
           </Link>
-        );
-      })}
+        ))}
+      </div>
     </div>
-  );
-}
-
-function MobileItems({
-  label,
-  items,
-  router,
-}: {
-  label?: string;
-  items: NavItem[];
-  router: ReturnType<typeof useRouter>;
-}) {
-  return (
-    <DropdownMenuGroup>
-      {label ? <DropdownMenuLabel>{label}</DropdownMenuLabel> : null}
-      {items.map((item) => {
-        const Icon = item.icon;
-        return (
-          <DropdownMenuItem
-            key={item.label}
-            className={cn("min-h-11 py-2 text-[15px]", item.active && "bg-accent font-medium")}
-            onClick={() => router.push(item.href)}
-          >
-            <Icon />
-            <span className="min-w-0 flex-1 truncate">{item.label}</span>
-            {item.count !== undefined && item.count > 0 ? (
-              <Badge variant="secondary" className="h-5 min-w-5 justify-center px-1.5 text-[10px]">
-                {item.count > 99 ? "99+" : item.count}
-              </Badge>
-            ) : null}
-          </DropdownMenuItem>
-        );
-      })}
-    </DropdownMenuGroup>
   );
 }
 

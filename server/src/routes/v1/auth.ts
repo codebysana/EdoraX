@@ -7,6 +7,7 @@ import { userRateLimit } from "../../middlewares/rate-limit.js";
 import { validateBody, validateQuery } from "../../middlewares/validate.js";
 import { requireVerified } from "../../middlewares/require-verified.js";
 import * as desktop from "../../controllers/desktop-auth.js";
+import * as webHandoff from "../../controllers/web-handoff.js";
 import { z } from "zod";
 import { authEmailSchema } from "../../shared/lib/auth-validation.js";
 import {
@@ -20,6 +21,7 @@ import {
   magicLinkVerifyQuery,
   resendVerificationBody,
   signupBody,
+  webHandoffQuery,
 } from "../../validations/auth.js";
 
 const router = Router();
@@ -29,6 +31,10 @@ router.post("/desktop/authorize", authenticate, requireVerified,
   validateBody(z.object({ challenge: proof })), desktop.authorize);
 router.post("/desktop/exchange", userRateLimit({ scope: "desktop-exchange", max: 20 }),
   validateBody(z.object({ code: proof, verifier: proof })), desktop.exchange);
+
+// The phone app's session, carried to its lesson page once.
+router.post("/web-handoff", authenticate, requireVerified, userRateLimit({ scope: "web-handoff", max: 60 }), webHandoff.create);
+router.get("/web-handoff", validateQuery(webHandoffQuery), webHandoff.open);
 
 // Credential endpoints are limited per client IP (there is no user yet).
 const emailFromBody = (req: { body: { email?: string } }) => req.body?.email ?? "";

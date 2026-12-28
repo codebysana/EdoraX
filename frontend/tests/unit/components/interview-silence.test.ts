@@ -18,11 +18,11 @@ const base = {
 };
 
 describe("mock interview length", () => {
-  it("leaves enough answers to use the full 8 minutes", () => {
+  it("leaves enough answers to use the full 25 minutes", () => {
     const { defaultMaxMinutes, defaultMaxTurns } = VOICE_MODE_META.interview;
-    expect(defaultMaxMinutes).toBe(8);
+    expect(defaultMaxMinutes).toBe(25);
     // An answer and its follow-up take a bit over a minute.
-    expect(defaultMaxTurns).toBeGreaterThanOrEqual(8);
+    expect(defaultMaxTurns).toBeGreaterThanOrEqual(20);
     expect(defaultMaxTurns).toBeLessThanOrEqual(VOICE_LIMITS.maxTurns);
   });
 });

@@ -380,7 +380,7 @@ model User {
   organizationCourseRequestsReviewed OrganizationCourseRequest[] @relation("OrgCourseRequestReviewer")
   instructorAccessRequest       InstructorAccessRequest?
   instructorAccessReviews       InstructorAccessRequest[] @relation("InstructorAccessReviewer")
-  aiCredential                  AiCredential?
+  aiCredentials                 AiCredential[]
   aiInterviewSessions           AiInterviewSession[]
   voiceSessions                 VoiceSession[]
   learnerQuestions              LearnerQuestion[]
@@ -427,7 +427,10 @@ model User {
 /// associated data); the plaintext key never leaves the server.
 model AiCredential {
   id         String     @id @default(cuid())
-  userId     String     @unique
+  userId     String
+  purpose    String     @default("GENERAL")
+
+  @@unique([userId, purpose])
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   provider   AiProvider @default(OPENROUTER)
   ciphertext String     @db.Text

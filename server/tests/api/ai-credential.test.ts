@@ -83,7 +83,7 @@ describe("learner AI credential", () => {
     const [url] = fetchMock.mock.calls[0]!;
     expect(String(url)).toBe("https://openrouter.ai/api/v1/key");
 
-    const row = await prisma.aiCredential.findUniqueOrThrow({ where: { userId: fx.learner.id } });
+    const row = await prisma.aiCredential.findUniqueOrThrow({ where: { userId_purpose: { userId: fx.learner.id, purpose: "GENERAL" } } });
     expect(JSON.stringify(row)).not.toContain(KEY);
     expect(row.lastFour).toBe("1234");
   });

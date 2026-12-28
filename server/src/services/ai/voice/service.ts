@@ -114,7 +114,7 @@ async function resolveVoiceCredential(userId: string, deps: VoiceServiceDeps, no
   }
 
   if (byokEncryptionAvailable(deps)) {
-    const hasRow = await prisma.aiCredential.findUnique({ where: { userId }, select: { id: true } });
+    const hasRow = await prisma.aiCredential.findUnique({ where: { userId_purpose: { userId, purpose: "GENERAL" } }, select: { id: true } });
     if (hasRow) {
       const loaded = await loadAiKeyForUse(userId, { encryptionKey: deps.encryptionKey });
       return { source: "byok", ...loaded };
@@ -264,7 +264,7 @@ export async function getVoiceStatus(userId: string, deps: VoiceServiceDeps = {}
   const ttsAvailable = await isVoiceTtsAvailable(userId, deps.encryptionKey);
 
   if (byokEncryptionAvailable(deps)) {
-    const cred = await prisma.aiCredential.findUnique({ where: { userId }, select: { id: true, provider: true } });
+    const cred = await prisma.aiCredential.findUnique({ where: { userId_purpose: { userId, purpose: "GENERAL" } }, select: { id: true, provider: true } });
     if (cred) {
       const liveAvailable = env.VOICE_LIVE_ENABLED && (cred.provider === "GEMINI" || Boolean(env.GEMINI_API_KEY));
       return {

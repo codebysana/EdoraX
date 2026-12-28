@@ -125,7 +125,7 @@ export async function isVoiceLiveAvailable(
   if (env.GEMINI_API_KEY) return true;
   const key = encryptionKey !== undefined ? encryptionKey : parseEncryptionKey(env.AI_KEY_ENCRYPTION_KEY);
   if (!key) return false;
-  const row = await prisma.aiCredential.findUnique({ where: { userId }, select: { provider: true } });
+  const row = await prisma.aiCredential.findUnique({ where: { userId_purpose: { userId, purpose: "GENERAL" } }, select: { provider: true } });
   return row?.provider === "GEMINI";
 }
 
@@ -151,7 +151,7 @@ async function resolveLiveGeminiKey(
 ): Promise<{ apiKey: string; reservationIds: string[] }> {
   const key = deps.encryptionKey !== undefined ? deps.encryptionKey : parseEncryptionKey(env.AI_KEY_ENCRYPTION_KEY);
   if (key) {
-    const row = await prisma.aiCredential.findUnique({ where: { userId }, select: { provider: true } });
+    const row = await prisma.aiCredential.findUnique({ where: { userId_purpose: { userId, purpose: "GENERAL" } }, select: { provider: true } });
     if (row?.provider === "GEMINI") {
       const loaded = await loadAiKeyForUse(userId, { encryptionKey: key });
       return { apiKey: loaded.apiKey, reservationIds: [] };

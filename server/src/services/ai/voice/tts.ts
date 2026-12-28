@@ -73,7 +73,7 @@ async function resolveTtsBackend(userId: string, encryptionKey?: Buffer | null):
   const key = encryptionKey !== undefined ? encryptionKey : parseEncryptionKey(env.AI_KEY_ENCRYPTION_KEY);
   if (key) {
     const row = await prisma.aiCredential.findUnique({
-      where: { userId },
+      where: { userId_purpose: { userId, purpose: "GENERAL" } },
       select: { provider: true },
     });
     if (row?.provider === "GEMINI") {
@@ -101,7 +101,7 @@ export async function isVoiceTtsAvailable(userId: string, encryptionKey?: Buffer
   if (isVoiceTtsConfigured()) return true;
   const key = encryptionKey !== undefined ? encryptionKey : parseEncryptionKey(env.AI_KEY_ENCRYPTION_KEY);
   if (!key) return false;
-  const row = await prisma.aiCredential.findUnique({ where: { userId }, select: { provider: true } });
+  const row = await prisma.aiCredential.findUnique({ where: { userId_purpose: { userId, purpose: "GENERAL" } }, select: { provider: true } });
   return row?.provider === "GEMINI";
 }
 

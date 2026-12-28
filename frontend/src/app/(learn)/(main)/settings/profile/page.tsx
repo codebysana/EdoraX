@@ -10,6 +10,7 @@ import { requireVerifiedUser } from "@/server/auth/guards";
 import { serverApiFetch } from "@/lib/api-server";
 import { ProfileForm } from "@/components/auth/profile-form";
 import { PasswordForm } from "@/components/auth/password-form";
+import { InterviewKey } from "@/components/learner/interview-key";
 import { AiKeySettings } from "@/components/learner/ai-key-settings";
 import { VoiceModelSettings } from "@/components/learner/voice-model-settings";
 import { ProfileSettingsHero } from "@/components/auth/profile-settings-hero";
@@ -81,6 +82,7 @@ export default async function ProfileSettingsPage() {
               content: (
                 <div className="space-y-4">
                   <AiKeySettings initial={aiStatus} />
+                  <InterviewKey />
                   <VoiceModelSettings />
                   {gamification && gameFeaturesOn ? <GamificationPreferences initial={gamification} /> : null}
                 </div>

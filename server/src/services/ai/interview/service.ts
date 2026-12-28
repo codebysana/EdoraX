@@ -94,7 +94,7 @@ export async function loadAiInterviewInitialState(
   const configured = serverKeyReady(deps);
   if (!userId) return { configured, hasKey: false, session: null };
   const [credential, active] = await Promise.all([
-    prisma.aiCredential.findUnique({ where: { userId }, select: { id: true } }),
+    prisma.aiCredential.findUnique({ where: { userId_purpose: { userId, purpose: "GENERAL" } }, select: { id: true } }),
     prisma.aiInterviewSession.findFirst({ where: { userId, blockId, status: "ACTIVE" }, orderBy: { createdAt: "desc" } }),
   ]);
   const session =
@@ -135,7 +135,7 @@ export async function startAiInterview(
 ): Promise<AiInterviewSessionView> {
   const { config, learner } = await loadInterviewBlock(input.blockId, input.user);
   if (!serverKeyReady(deps)) throw new AiError("AI_NOT_CONFIGURED");
-  const credential = await prisma.aiCredential.findUnique({ where: { userId: learner.id }, select: { provider: true, model: true } });
+  const credential = await prisma.aiCredential.findUnique({ where: { userId_purpose: { userId: learner.id, purpose: "GENERAL" } }, select: { provider: true, model: true } });
   if (!credential) throw new AiError("AI_KEY_REQUIRED");
 
   // Resume instead of starting a second session after a reload.

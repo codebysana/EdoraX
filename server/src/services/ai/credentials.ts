@@ -6,11 +6,11 @@ import { decryptSecret, encryptSecret, parseEncryptionKey } from "./credential-c
 import { listProviderModels } from "./models.js";
 import { AiError, checkAnthropicKey, checkGeminiKey, checkOpenRouterKey, defaultInterviewModel, type AiProviderName } from "./openrouter.js";
 
-// One AI provider key per learner (OpenRouter, Gemini or Anthropic), stored as
+// One general key plus an optional interview key per learner (OpenRouter, Gemini or Anthropic), stored as
 // AES-256-GCM ciphertext. Status responses expose only the last four
 // characters; the plaintext exists in memory only while a request is made.
 
-type Deps = { encryptionKey?: Buffer | null; fetchImpl?: typeof fetch };
+type Deps = { purpose?: "GENERAL" | "INTERVIEW"; encryptionKey?: Buffer | null; fetchImpl?: typeof fetch };
 
 /** One cheap request that checks the key with its own provider, without spending credit. */
 async function checkKey(provider: AiProviderName, apiKey: string, deps: Deps): Promise<void> {
@@ -47,7 +47,7 @@ function toStatus(configured: boolean, row: CredentialRow | null): AiCredentialS
 const statusSelect = { provider: true, lastFour: true, model: true, updatedAt: true, lastUsedAt: true } as const;
 
 export async function getAiCredentialStatus(userId: string, deps: Deps = {}): Promise<AiCredentialStatus> {
-  const row = await prisma.aiCredential.findUnique({ where: { userId }, select: statusSelect });
+  const row = await prisma.aiCredential.findUnique({ where: { userId_purpose: { userId, purpose: deps.purpose ?? "GENERAL" } }, select: statusSelect });
   return toStatus(serverKey(deps) !== null, row);
 }
 
@@ -60,11 +60,11 @@ export async function saveAiCredential(
   const key = requireServerKey(deps);
   const apiKey = input.apiKey.trim();
   await checkKey(input.provider, apiKey, deps);
-  const encrypted = encryptSecret(apiKey, key, userId);
+  const encrypted = encryptSecret(apiKey, key, deps.purpose === "INTERVIEW" ? "interview:" + userId : userId);
   const data = { ...encrypted, provider: input.provider, lastFour: apiKey.slice(-4), model: input.model ?? null };
   const row = await prisma.aiCredential.upsert({
-    where: { userId },
-    create: { userId, ...data },
+    where: { userId_purpose: { userId, purpose: deps.purpose ?? "GENERAL" } },
+    create: { userId, purpose: deps.purpose ?? "GENERAL", ...data },
     update: { ...data, lastUsedAt: null },
     select: statusSelect,
   });
@@ -73,29 +73,29 @@ export async function saveAiCredential(
 
 export async function updateAiCredentialModel(userId: string, model: string | null, deps: Deps = {}): Promise<AiCredentialStatus> {
   requireServerKey(deps);
-  const existing = await prisma.aiCredential.findUnique({ where: { userId }, select: { id: true } });
+  const existing = await prisma.aiCredential.findUnique({ where: { userId_purpose: { userId, purpose: deps.purpose ?? "GENERAL" } }, select: { id: true } });
   if (!existing) throw new NotFoundError("Save an AI provider key first.", "AI_KEY_REQUIRED");
-  const row = await prisma.aiCredential.update({ where: { userId }, data: { model }, select: statusSelect });
+  const row = await prisma.aiCredential.update({ where: { userId_purpose: { userId, purpose: "GENERAL" } }, data: { model }, select: statusSelect });
   return toStatus(true, row);
 }
 
-export async function deleteAiCredential(userId: string): Promise<void> {
-  await prisma.aiCredential.deleteMany({ where: { userId } });
+export async function deleteAiCredential(userId: string, purpose: "GENERAL" | "INTERVIEW" = "GENERAL"): Promise<void> {
+  await prisma.aiCredential.deleteMany({ where: { userId, purpose } });
 }
 
 /** The plaintext key and model for one request. Never return this from a route. */
 export async function loadAiKeyForUse(userId: string, deps: Deps = {}): Promise<{ provider: AiProviderName; apiKey: string; model: string }> {
   const key = requireServerKey(deps);
-  const row = await prisma.aiCredential.findUnique({ where: { userId } });
+  const row = await prisma.aiCredential.findUnique({ where: { userId_purpose: { userId, purpose: deps.purpose ?? "GENERAL" } } });
   if (!row) throw new AiError("AI_KEY_REQUIRED");
   let apiKey: string;
   try {
-    apiKey = decryptSecret(row, key, userId);
+    apiKey = decryptSecret(row, key, deps.purpose === "INTERVIEW" ? "interview:" + userId : userId);
   } catch {
     // Wrong server key or a tampered row: the learner can fix it by saving the key again.
     throw new AiError("AI_KEY_INVALID", "Your saved key could not be read. Please paste it again in settings.");
   }
-  await prisma.aiCredential.update({ where: { userId }, data: { lastUsedAt: new Date() } });
+  await prisma.aiCredential.update({ where: { userId_purpose: { userId, purpose: deps.purpose ?? "GENERAL" } }, data: { lastUsedAt: new Date() } });
   return { provider: row.provider, apiKey, model: row.model ?? defaultInterviewModel(row.provider) };
 }
 
@@ -112,7 +112,7 @@ export async function listAiModelsForUser(
   requestedProvider?: AiProviderName,
   deps: Deps = {}
 ): Promise<AiModelCatalog> {
-  const row = await prisma.aiCredential.findUnique({ where: { userId } });
+  const row = await prisma.aiCredential.findUnique({ where: { userId_purpose: { userId, purpose: deps.purpose ?? "GENERAL" } } });
   const provider = requestedProvider ?? row?.provider ?? "OPENROUTER";
   let apiKey: string | undefined;
   if (provider !== "OPENROUTER" && row && row.provider === provider) {
@@ -126,4 +126,11 @@ export async function listAiModelsForUser(
     }
   }
   return listProviderModels(provider, { apiKey, fetchImpl: deps.fetchImpl });
+}
+
+/** Dedicated voice credentials must never fall back to a platform or course key. */
+export async function loadInterviewKey(userId: string) {
+  const key = await loadAiKeyForUse(userId, { purpose: "INTERVIEW" });
+  if (key.provider !== "GEMINI") throw new AiError("AI_KEY_REQUIRED");
+  return key.apiKey;
 }

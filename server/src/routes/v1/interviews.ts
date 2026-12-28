@@ -9,6 +9,9 @@ import { userRateLimit } from "../../middlewares/rate-limit.js";
 import { attemptParams, startAttemptBody } from "../../shared/api/interviews.js";
 import { activeAttempt, attemptView, endAttempt, ownedAttempt, startAttempt } from "../../services/ai/interview/attempts.js";
 
+import { deleteAiCredential, getAiCredentialStatus, saveAiCredential, testAiCredential } from "../../services/ai/credentials.js";
+import { aiCredentialSaveBody } from "../../validations/ai.js";
+
 const router = Router();
 router.use(authenticate, requireVerified);
 router.get("/tracks", async (_req, res) => {
@@ -30,5 +33,21 @@ for (const action of ["submit", "cancel"] as const) {
     ok(res, await endAttempt(req.user!.id, String(req.params.id), action));
   });
 }
+
+const voiceKey = { purpose: "INTERVIEW" } as const;
+const keyLimit = userRateLimit({ scope: "interview-key", max: 8, message: "Please wait before checking another key." });
+router.get("/credential", async (req, res) => {
+  ok(res, await getAiCredentialStatus(req.user!.id, voiceKey));
+});
+router.put("/credential", keyLimit, validateBody(aiCredentialSaveBody.pick({ apiKey: true }).strict()), async (req, res) => {
+  ok(res, await saveAiCredential(req.user!.id, { provider: "GEMINI", apiKey: req.body.apiKey }, voiceKey));
+});
+router.post("/credential/test", keyLimit, async (req, res) => {
+  ok(res, await testAiCredential(req.user!.id, voiceKey));
+});
+router.delete("/credential", async (req, res) => {
+  await deleteAiCredential(req.user!.id, "INTERVIEW");
+  ok(res, await getAiCredentialStatus(req.user!.id, voiceKey));
+});
 
 export default router;

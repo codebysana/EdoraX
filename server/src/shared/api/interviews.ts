@@ -1,3 +1,4 @@
+import type { AiInterviewTurn } from "../blocks/ai-interview/schema.js";
 import { z } from "zod";
 
 export const interviewCatalog = z.strictObject({
@@ -12,3 +13,18 @@ export const interviewCatalog = z.strictObject({
   })),
 });
 export type InterviewTrackView = z.infer<typeof interviewCatalog>["tracks"][number];
+
+export const startAttemptBody = z.strictObject({ trackId: z.string().min(1).max(100), requestId: z.uuid() });
+export const attemptParams = z.object({ id: z.string().min(1).max(100) });
+export type StartAttempt = z.infer<typeof startAttemptBody>;
+export type AttemptView = {
+  id: string;
+  trackId: string;
+  status: "ACTIVE" | "FINISHED" | "ABANDONED";
+  reason: string | null;
+  durationSeconds: number;
+  inactivitySeconds: number;
+  expiresAt: number;
+  serverTime: number;
+  transcript: AiInterviewTurn[];
+};

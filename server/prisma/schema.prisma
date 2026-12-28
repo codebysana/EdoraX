@@ -452,6 +452,11 @@ model AiInterviewSession {
   track      InterviewTrack?   @relation(fields: [trackId], references: [id], onDelete: Restrict)
   configuredDurationSeconds Int?
   configuredInactivitySeconds Int?
+  requestId String?
+  endReason String?
+  cancelledAt DateTime?
+  lastUserSpeechAt DateTime?
+  rubricVersion Int?
   status     AiInterviewStatus @default(ACTIVE)
   /// Resume or project text the learner pasted, when the block asks for it.
   context    String?           @db.Text
@@ -469,6 +474,7 @@ model AiInterviewSession {
   updatedAt  DateTime          @updatedAt
   finishedAt DateTime?
 
+  @@unique([userId, requestId])
   @@index([userId, blockId, status])
   @@index([userId, trackId, status, createdAt])
   @@index([trackId])

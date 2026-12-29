@@ -274,6 +274,7 @@ const schema = z.object({
     .string()
     .optional()
     .transform((value) => value !== "false"),
+  GEMINI_INTERVIEW_LIVE_MODEL: z.string().trim().min(1).default("gemini-live-1"),
   GEMINI_LIVE_MODEL: z.string().trim().min(1).default("gemini-3.8-live"),
   VOICE_TTS_PROVIDER: z.enum(["none", "gemini", "openai", "elevenlabs"]).default("none"),
   GEMINI_TTS_MODEL: z.string().trim().min(1).default("gemini-3.8-flash-lite-tts"),

@@ -78,8 +78,11 @@ function buildVoiceCustomVocabulary(title: string, topic: string | null): string
   return vocab;
 }
 
-const LIVE_WS_BASE_URL =
-  "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained";
+export function liveSocketBase(version: "v1alpha" | "v1beta") {
+  return "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage." + version +
+    ".GenerativeService.BidiGenerateContentConstrained";
+}
+const LIVE_WS_BASE_URL = liveSocketBase("v1alpha");
 
 const UPDATE_BOARD_TOOL = {
   name: "update_board",

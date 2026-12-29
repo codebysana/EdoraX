@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import request from "supertest";
-import { expect, it } from "vitest";
+import { saveAiCredential } from "../../src/services/ai/credentials.js";
+import { expect, it, vi } from "vitest";
 import { createApp } from "../../src/app.js";
 import { seedInterviewTracks } from "../../prisma/interview-tracks.js";
 import { prisma } from "../../src/db/prisma.js";
@@ -17,6 +18,9 @@ it("deduplicates starts, scopes ownership, and prevents reopening a cancelled at
     const body = { trackId: track.id, requestId: randomUUID() };
     const post = (suffix = "") => request(app).post(url + suffix).auth(fx.learnerToken, { type: "bearer" });
     await post().send({ ...body, durationSeconds: 9999 }).expect(400);
+    expect((await post().send(body)).status).toBeGreaterThanOrEqual(400);
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 200 }));
+    await saveAiCredential(fx.learner.id, { provider: "GEMINI", apiKey: "test-gemini-interview-key" }, { purpose: "INTERVIEW" });
     const [a, b] = await Promise.all([post().send(body).expect(200), post().send(body).expect(200)]);
     const { id } = a.body.data;
     expect(b.body.data.id).toBe(id);
@@ -28,6 +32,7 @@ it("deduplicates starts, scopes ownership, and prevents reopening a cancelled at
     await post("/" + id + "/submit").expect(409);
     expect((await post().send(body)).body.data.status).toBe("ABANDONED");
   } finally {
+    vi.unstubAllGlobals();
     await fx.cleanup();
   }
 }, 20000);

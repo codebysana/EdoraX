@@ -28,3 +28,15 @@ export type AttemptView = {
   serverTime: number;
   transcript: AiInterviewTurn[];
 };
+
+export const audioPacket = z.strictObject({
+  connection: z.uuid(),
+  sequence: z.int32().nonnegative(),
+  pcm: z.string().max(96000).base64().optional(),
+});
+export type AudioPacket = z.infer<typeof audioPacket>;
+export type VoiceFrame = {
+  audio: string[];
+  listening: boolean;
+  attempt: AttemptView;
+};

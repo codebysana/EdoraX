@@ -24,7 +24,8 @@ const walk = (dir) =>
   });
 
 /** Next.js resolves extension-less relative imports; the server needs the `.js` suffix. */
-const forFrontend = (source) => HEADER + source.replace(/(from\s+["'])(\.{1,2}\/[^"']+)\.js(["'])/g, "$1$2$3");
+// Keep generated contracts stable across Windows and LF checkouts.
+const forFrontend = (source) => HEADER + source.replace(/\r\n/g, "\n").replace(/(from\s+["'])(\.{1,2}\/[^"']+)\.js(["'])/g, "$1$2$3");
 
 const expected = new Map();
 for (const file of walk(SOURCE)) {

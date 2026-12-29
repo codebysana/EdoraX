@@ -431,8 +431,6 @@ model AiCredential {
   id         String     @id @default(cuid())
   userId     String
   purpose    String     @default("GENERAL")
-
-  @@unique([userId, purpose])
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   provider   AiProvider @default(OPENROUTER)
   ciphertext String     @db.Text
@@ -444,6 +442,8 @@ model AiCredential {
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
   lastUsedAt DateTime?
+
+  @@unique([userId, purpose])
 }
 
 /// A block interview or a standalone track attempt. PostgreSQL snapshots timing only for tracks.
@@ -461,6 +461,8 @@ model AiInterviewSession {
   endReason String?
   cancelledAt DateTime?
   lastUserSpeechAt DateTime?
+  voiceLease String?
+  voiceUntil DateTime?
   rubricVersion Int?
   status     AiInterviewStatus @default(ACTIVE)
   /// Resume or project text the learner pasted, when the block asks for it.
@@ -479,6 +481,7 @@ model AiInterviewSession {
   updatedAt  DateTime          @updatedAt
   finishedAt DateTime?
 
+  @@index([voiceUntil])
   @@unique([userId, requestId])
   @@index([userId, blockId, status])
   @@index([userId, trackId, status, createdAt])

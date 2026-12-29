@@ -1,3 +1,4 @@
+import { monitorInterviews } from "./services/ai/interview/relay.js";
 import http from "node:http";
 import { env } from "./config/env.js";
 import { logger } from "./utils/logger.js";
@@ -23,6 +24,7 @@ async function start() {
   server.listen(env.PORT, () => {
     logger.info({ port: env.PORT, env: env.NODE_ENV }, `API listening on http://localhost:${env.PORT}`);
   });
+  const stopInterviews = monitorInterviews();
   const stopRealtime = startRealtime();
   const stopScheduler = startScheduler();
   const stopNotificationWorker = startNotificationWorker();
@@ -32,6 +34,7 @@ async function start() {
     stopScheduler();
     stopNotificationWorker();
     // Ends the open notification streams first: server.close() waits for every open response.
+    stopInterviews();
     stopRealtime();
     server.close(async () => {
       await prisma.$disconnect();

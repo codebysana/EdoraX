@@ -462,3 +462,11 @@ InterviewTrack owns ordered InterviewTopic rows. Track slugs are unique globally
 ## Interview timing
 
 InterviewSettings holds one default row with a 1,500-second duration and 60-second inactivity window. InterviewTrack.durationSeconds overrides duration when set. The PostgreSQL interview_timing function resolves both values for active tracks. A trigger sets immutable configuredDurationSeconds and configuredInactivitySeconds when AiInterviewSession is inserted with a trackId. Each session belongs to exactly one block or track. Existing block sessions keep null timing fields.
+
+## Voice practice
+
+AiCredential is unique per user and purpose. GENERAL keeps the original encrypted provider key. INTERVIEW accepts Gemini only and uses separate authenticated encryption context. Removing either key leaves the other intact.
+
+A standalone AiInterviewSession has a per-user requestId and a rubricVersion. A partial unique index prevents two active track sessions per learner. The voiceLease identifies the worker's connection and voiceUntil bounds its lifetime after a disconnect. lastUserSpeechAt records accepted candidate transcripts. The ordered transcript contains questions and answers, never audio or credentials.
+
+Manual submission uses FINISHED. Expiration, inactivity, disconnection and explicit cancellation use ABANDONED with endReason and cancelledAt. The server calculates expiration from createdAt and configuredDurationSeconds. Block session behavior stays unchanged.

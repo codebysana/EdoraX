@@ -1,3 +1,4 @@
+import { testAiCredential } from "../credentials.js";
 import { prisma } from "../../../db/prisma.js";
 import type { AiInterviewSession } from "../../../generated/prisma/index.js";
 import type { AttemptView, StartAttempt } from "../../../shared/api/interviews.js";
@@ -47,7 +48,9 @@ export async function activeAttempt(userId: string) {
 
 export async function startAttempt(userId: string, input: StartAttempt) {
   const { trackId, requestId } = input;
-  await activeAttempt(userId);
+  const existing = await activeAttempt(userId);
+  const retry = await prisma.aiInterviewSession.findUnique({ where: { userId_requestId: { userId, requestId } } });
+  if (!existing && !retry) await testAiCredential(userId, { purpose: "INTERVIEW" });
   // Serialize starts per learner. The unique indexes also guard retries across workers.
   const row = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
@@ -65,7 +68,7 @@ export async function startAttempt(userId: string, input: StartAttempt) {
     }
     const track = await tx.interviewTrack.findFirst({ where: { id: trackId, isActive: true } });
     if (!track) throw new NotFoundError("Interview track unavailable.");
-    return tx.aiInterviewSession.create({ data: { userId, trackId, requestId, rubricVersion: track.rubricVersion } });
+    return tx.aiInterviewSession.create({ data: { userId, trackId, requestId, voiceUntil: new Date(Date.now() + 30000), rubricVersion: track.rubricVersion } });
   });
   return attemptView(row);
 }

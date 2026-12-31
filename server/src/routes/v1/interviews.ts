@@ -6,14 +6,20 @@ import { ok } from "../../utils/responses.js";
 
 import { validateBody, validateParams } from "../../middlewares/validate.js";
 import { userRateLimit } from "../../middlewares/rate-limit.js";
-import { attemptParams, startAttemptBody } from "../../shared/api/interviews.js";
+import { attemptParams, audioPacket, startAttemptBody } from "../../shared/api/interviews.js";
 import { activeAttempt, attemptView, endAttempt, ownedAttempt, startAttempt } from "../../services/ai/interview/attempts.js";
 
 import { deleteAiCredential, getAiCredentialStatus, saveAiCredential, testAiCredential } from "../../services/ai/credentials.js";
 import { aiCredentialSaveBody } from "../../validations/ai.js";
 
+import { exchangeAudio, flushVoice, stopLearnerVoice, stopVoice } from "../../services/ai/interview/relay.js";
+
 const router = Router();
 router.use(authenticate, requireVerified);
+router.use((_req, res, next) => {
+  res.set("Cache-Control", "private, no-store");
+  next();
+});
 router.get("/tracks", async (_req, res) => {
   ok(res, await listInterviewTracks());
 });
@@ -30,7 +36,11 @@ router.get("/attempts/:id", validateParams(attemptParams), async (req, res) => {
 });
 for (const action of ["submit", "cancel"] as const) {
   router.post("/attempts/:id/" + action, validateParams(attemptParams), async (req, res) => {
-    ok(res, await endAttempt(req.user!.id, String(req.params.id), action));
+    const id = String(req.params.id);
+    await flushVoice(req.user!.id, id);
+    const result = await endAttempt(req.user!.id, id, action);
+    stopVoice(id);
+    ok(res, result);
   });
 }
 
@@ -40,14 +50,21 @@ router.get("/credential", async (req, res) => {
   ok(res, await getAiCredentialStatus(req.user!.id, voiceKey));
 });
 router.put("/credential", keyLimit, validateBody(aiCredentialSaveBody.pick({ apiKey: true }).strict()), async (req, res) => {
-  ok(res, await saveAiCredential(req.user!.id, { provider: "GEMINI", apiKey: req.body.apiKey }, voiceKey));
+  const status = await saveAiCredential(req.user!.id, { provider: "GEMINI", apiKey: req.body.apiKey }, voiceKey);
+  stopLearnerVoice(req.user!.id);
+  ok(res, status);
 });
 router.post("/credential/test", keyLimit, async (req, res) => {
   ok(res, await testAiCredential(req.user!.id, voiceKey));
 });
 router.delete("/credential", async (req, res) => {
   await deleteAiCredential(req.user!.id, "INTERVIEW");
+  stopLearnerVoice(req.user!.id);
   ok(res, await getAiCredentialStatus(req.user!.id, voiceKey));
 });
+
+router.post("/attempts/:id/audio", validateParams(attemptParams), validateBody(audioPacket),
+  userRateLimit({ scope: "interview-audio", max: 240, message: "Too many audio packets." }),
+  async (req, res) => { ok(res, await exchangeAudio(req.user!.id, String(req.params.id), req.body)); });
 
 export default router;

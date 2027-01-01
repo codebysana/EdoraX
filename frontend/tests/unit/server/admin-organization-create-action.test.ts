@@ -10,7 +10,7 @@ vi.mock("next/cache", () => ({ revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("@/lib/api-server", () => ({ serverApiFetch }));
 
-const { createOrganizationAction } = await import("@/server/actions/admin/organizations");
+const { addOrganizationMemberAction, createOrganizationAction } = await import("@/server/actions/admin/organizations");
 
 function form(values: Record<string, string>) {
   const data = new FormData();
@@ -40,5 +40,43 @@ describe("createOrganizationAction", () => {
       createOrganizationAction({ ok: false, message: "" }, form({ name: "Acme", adminEmail: "owner@acme.test" }))
     ).rejects.toThrow("NEXT_REDIRECT");
     expect(serverApiFetch.mock.calls[0][1].json.type).toBeUndefined();
+  });
+});
+
+describe("addOrganizationMemberAction", () => {
+  beforeEach(() => {
+    serverApiFetch.mockReset();
+    revalidatePath.mockClear();
+    serverApiFetch.mockResolvedValue({ organizationId: "org-1", userId: "u-1", email: "user@school.test", role: "MENTOR" });
+  });
+
+  it("posts email and explicitly chosen role to the members endpoint", async () => {
+    for (const role of ["MENTOR", "LEARNER", "ADMIN"] as const) {
+      serverApiFetch.mockReset();
+      serverApiFetch.mockResolvedValue({ organizationId: "org-1", userId: "u-1", email: "user@school.test", role });
+      const res = await addOrganizationMemberAction(
+        { ok: false, message: "" },
+        form({ organizationId: "org-1", email: "user@school.test", role }),
+      );
+      expect(res.ok).toBe(true);
+      expect(serverApiFetch).toHaveBeenCalledWith("/api/v1/admin/organizations/org-1/members", {
+        method: "POST",
+        json: { email: "user@school.test", role },
+      });
+    }
+  });
+
+  it("rejects missing or invalid role without calling the API", async () => {
+    const missing = await addOrganizationMemberAction(
+      { ok: false, message: "" },
+      form({ organizationId: "org-1", email: "user@school.test" }),
+    );
+    expect(missing.ok).toBe(false);
+    const invalid = await addOrganizationMemberAction(
+      { ok: false, message: "" },
+      form({ organizationId: "org-1", email: "user@school.test", role: "OWNER" }),
+    );
+    expect(invalid.ok).toBe(false);
+    expect(serverApiFetch).not.toHaveBeenCalled();
   });
 });

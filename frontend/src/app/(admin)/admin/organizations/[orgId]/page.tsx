@@ -30,7 +30,7 @@ import {
   setCoursesFreeForOrganizationAction,
 } from "@/server/actions/admin/course-org-access";
 import {
-  addOrganizationAdminAction,
+  addOrganizationMemberAction,
   updateOrganizationMemberRoleAction,
   setOrganizationTypeAction,
   removeOrganizationMemberAction,
@@ -187,12 +187,20 @@ export default async function AdminOrganizationDetailPage({
 
       <AdminPanel className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-5">
-          <div><h2 className="font-semibold">Organization access</h2><p className="mt-1 text-sm text-muted-foreground">Assign administrators, change member roles, or remove access. Use Transfer courses to choose which instructor courses become organization-owned.</p></div>
+          <div><h2 className="font-semibold">Organization access</h2><p className="mt-1 text-sm text-muted-foreground">Add existing accounts with an explicit role, change member roles, or remove access. Use Transfer courses to choose which instructor courses become organization-owned.</p></div>
           <div className="flex flex-wrap items-end gap-3">
             {transferableCourses.length > 0 ? <OrganizationCourseTransferDrawer organizationId={org.id} organizationName={org.name} courses={transferableCourses} instructors={members} /> : null}
-            <AdminActionForm action={addOrganizationAdminAction} submitLabel="Assign admin" pendingLabel="Assigning…" className="flex flex-wrap items-end gap-3">
+            <AdminActionForm action={addOrganizationMemberAction} submitLabel="Add member" pendingLabel="Adding…" className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="organizationId" value={org.id} />
-              <label className="space-y-1 text-xs font-medium"><span>Existing account email</span><input name="email" type="email" required placeholder="admin@company.com" className="block h-10 w-64 rounded-lg border border-input bg-background px-3 text-sm" /></label>
+              <label className="space-y-1 text-xs font-medium"><span>Existing account email</span><input name="email" type="email" required placeholder="member@company.com" className="block h-10 w-64 rounded-lg border border-input bg-background px-3 text-sm" /></label>
+              <label className="space-y-1 text-xs font-medium">
+                <span>Role</span>
+                <select name="role" defaultValue="LEARNER" className={cn(adminSelectClassName, "block h-10 w-36")}>
+                  <option value="LEARNER">Learner</option>
+                  <option value="MENTOR">Mentor</option>
+                  <option value="ADMIN">Admin</option>
+                </select>
+              </label>
             </AdminActionForm>
           </div>
         </div>

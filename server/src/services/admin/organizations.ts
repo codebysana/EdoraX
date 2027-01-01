@@ -90,7 +90,12 @@ export async function createOrganization(actor: AdminActor, input: CreateOrganiz
   return { organization, credential };
 }
 
-export async function addOrganizationAdmin(actor: AdminActor, orgId: string, email: string) {
+export async function addOrganizationMember(
+  actor: AdminActor,
+  orgId: string,
+  email: string,
+  role: "ADMIN" | "LEARNER" | "MENTOR",
+) {
   const [organization, target] = await Promise.all([
     prisma.organization.findUnique({ where: { id: orgId }, select: { id: true, name: true } }),
     prisma.user.findFirst({ where: { email: { equals: email.trim().toLowerCase(), mode: "insensitive" } }, select: { id: true, email: true } }),
@@ -99,19 +104,36 @@ export async function addOrganizationAdmin(actor: AdminActor, orgId: string, ema
   if (!target) throw new UnprocessableError("That email does not belong to an existing Edorax account.", "ORGANIZATION_USER_NOT_FOUND");
   await prisma.$transaction(async (tx) => {
     await lockOrganizationMemberships(tx, orgId);
+    const existing = await tx.organizationMember.findUnique({
+      where: { organizationId_userId: { organizationId: orgId, userId: target.id } },
+      select: { role: true },
+    });
+    if (existing?.role === "ADMIN" && role !== "ADMIN") {
+      const otherAdmins = await tx.organizationMember.count({
+        where: { organizationId: orgId, role: "ADMIN", userId: { not: target.id } },
+      });
+      if (otherAdmins === 0) {
+        throw new UnprocessableError("Assign another organization admin before changing the last admin.", "LAST_ORGANIZATION_ADMIN");
+      }
+    }
     await tx.organizationMemberRemoval.deleteMany({ where: { organizationId: orgId, userId: target.id } });
     await tx.organizationMember.upsert({
       where: { organizationId_userId: { organizationId: orgId, userId: target.id } },
-      create: { organizationId: orgId, userId: target.id, role: "ADMIN" },
-      update: { role: "ADMIN" },
+      create: { organizationId: orgId, userId: target.id, role },
+      update: { role },
     });
     await recordAdminAction(tx, {
       actor, action: ADMIN_AUDIT_ACTIONS.ORGANIZATION_ADMIN_ASSIGN, targetType: "Organization", targetId: orgId,
-      summary: `Assigned ${target.email} as an admin of ${organization.name}`,
+      summary: `Assigned ${target.email} as ${role} in ${organization.name}`,
+      metadata: { userId: target.id, role },
     });
-    await tx.organizationAuditEvent.create({ data: { organizationId: orgId, actorId: actor.id, action: "role.assigned", summary: `Platform admin assigned ${target.email} as an organization admin.`, metadata: { userId: target.id, role: "ADMIN" } } });
+    await tx.organizationAuditEvent.create({ data: { organizationId: orgId, actorId: actor.id, action: "role.assigned", summary: `Platform admin assigned ${target.email} as ${role}.`, metadata: { userId: target.id, role } } });
   });
-  return { organizationId: orgId, userId: target.id, email: target.email, role: "ADMIN" as const };
+  return { organizationId: orgId, userId: target.id, email: target.email, role };
+}
+
+export async function addOrganizationAdmin(actor: AdminActor, orgId: string, email: string) {
+  return addOrganizationMember(actor, orgId, email, "ADMIN");
 }
 
 /**

@@ -41,6 +41,7 @@ import {
   createCouponPoolBody,
   createOrganizationBody,
   addOrganizationAdminBody,
+  addOrganizationMemberBody,
   organizationMemberRoleBody,
   organizationTypeBody,
   organizationMemberParams,
@@ -216,6 +217,7 @@ router.patch("/organizations/:orgId/type", validate({ params: orgIdParams, body:
 router.get("/organizations/:orgId/policy-overrides", validateParams(orgIdParams), organizationPolicies.getOrganizationPolicyOverrides);
 router.put("/organizations/:orgId/policy-overrides", validate({ params: orgIdParams, body: organizationPolicyOverrideBody }), organizationPolicies.setOrganizationPolicyOverrides);
 router.post("/organizations/:orgId/admins", validate({ params: orgIdParams, body: addOrganizationAdminBody }), admin.addOrganizationAdmin);
+router.post("/organizations/:orgId/members", validate({ params: orgIdParams, body: addOrganizationMemberBody }), admin.addOrganizationMember);
 router.patch("/organizations/:orgId/members/:userId/role", validate({ params: organizationMemberParams, body: organizationMemberRoleBody }), admin.updateOrganizationMemberRole);
 router.delete("/organizations/:orgId/members/:userId", validateParams(organizationMemberParams), admin.removeOrganizationMember);
 router.post("/organizations/:orgId/courses/:courseId/transfer", validateParams(organizationCourseTransferParams), admin.transferOrganizationCourse);

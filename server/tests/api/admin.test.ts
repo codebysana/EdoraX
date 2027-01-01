@@ -101,15 +101,43 @@ describe("organizations", () => {
     expect(unknown.body.code).toBe("ORGANIZATION_ADMIN_NOT_FOUND");
   });
 
-  it("still accepts the old mentorEmail field while an older web app is deployed", async () => {
+  it("requires an explicit adminEmail on create and rejects legacy mentorEmail alone", async () => {
     const res = await request(app).post("/api/v1/admin/organizations").set(admin()).send({ name: `Legacy ${fx.tag}`, mentorEmail: fx.learner.email });
-    expect(res.status).toBe(201);
-    const orgId = res.body.data.organization.id as string;
+    expect(res.status).toBe(400);
+  });
+
+  it("adds organization members with the explicitly selected role and protects the last admin", async () => {
+    const soleAdminEmail = `sole-admin-${fx.tag}@test.local`;
+    const memberEmail = `role-member-${fx.tag}@test.local`;
+    const [soleAdmin, targetUser] = await Promise.all([
+      prisma.user.create({ data: { email: soleAdminEmail, name: "Sole Admin", role: "MENTEE", emailVerified: new Date() } }),
+      prisma.user.create({ data: { email: memberEmail, name: "Role Member", role: "MENTEE", emailVerified: new Date() } }),
+    ]);
+    const createRes = await request(app).post("/api/v1/admin/organizations").set(admin()).send({ name: `Roles ${fx.tag}`, type: "EDUCATION", adminEmail: soleAdminEmail });
+    expect(createRes.status).toBe(201);
+    const orgId = createRes.body.data.organization.id as string;
     try {
-      const member = await prisma.organizationMember.findUnique({ where: { organizationId_userId: { organizationId: orgId, userId: fx.learner.id } } });
-      expect(member?.role).toBe("ADMIN");
+      const missingRole = await request(app).post(`/api/v1/admin/organizations/${orgId}/members`).set(admin()).send({ email: memberEmail });
+      expect(missingRole.status).toBe(400);
+
+      for (const role of ["MENTOR", "LEARNER", "ADMIN"] as const) {
+        const res = await request(app).post(`/api/v1/admin/organizations/${orgId}/members`).set(admin()).send({ email: memberEmail, role });
+        expect(res.status).toBe(201);
+        expect(res.body.data.role).toBe(role);
+        const saved = await prisma.organizationMember.findUnique({
+          where: { organizationId_userId: { organizationId: orgId, userId: targetUser.id } },
+        });
+        expect(saved?.role).toBe(role);
+      }
+
+      // Remove second admin so soleAdmin is the last admin again, then verify demoting via /members is blocked.
+      await prisma.organizationMember.delete({ where: { organizationId_userId: { organizationId: orgId, userId: targetUser.id } } });
+      const demoteLast = await request(app).post(`/api/v1/admin/organizations/${orgId}/members`).set(admin()).send({ email: soleAdminEmail, role: "MENTOR" });
+      expect(demoteLast.status).toBe(422);
+      expect(demoteLast.body.code).toBe("LAST_ORGANIZATION_ADMIN");
     } finally {
       await prisma.organization.delete({ where: { id: orgId } });
+      await prisma.user.deleteMany({ where: { id: { in: [soleAdmin.id, targetUser.id] } } });
     }
   });
 

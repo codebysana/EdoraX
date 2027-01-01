@@ -36,6 +36,30 @@ export async function createOrganizationAction(
   redirect(credentialRevealUrl(created.organization.id, created.credential));
 }
 
+const ROLE_LABELS: Record<"ADMIN" | "MENTOR" | "LEARNER", string> = {
+  ADMIN: "an admin",
+  MENTOR: "a mentor",
+  LEARNER: "a learner",
+};
+
+export async function addOrganizationMemberAction(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  const organizationId = String(formData.get("organizationId") ?? "");
+  const email = String(formData.get("email") ?? "").trim();
+  const role = String(formData.get("role") ?? "");
+  if (!organizationId || !email) return { ok: false, message: "Enter an account email." };
+  if (role !== "ADMIN" && role !== "MENTOR" && role !== "LEARNER") {
+    return { ok: false, message: "Choose a valid organization role." };
+  }
+  return runAdminAction(async () => {
+    await adminCall(`/api/v1/admin/organizations/${encodeURIComponent(organizationId)}/members`, {
+      method: "POST",
+      json: { email, role },
+    });
+    revalidatePath(`/admin/organizations/${organizationId}`);
+    return `Assigned ${email} as ${ROLE_LABELS[role]} in this organization.`;
+  });
+}
+
 export async function addOrganizationAdminAction(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
   const organizationId = String(formData.get("organizationId") ?? "");
   const email = String(formData.get("email") ?? "").trim();

@@ -1,3 +1,4 @@
+import { prisma } from "../../db/prisma.js";
 import { Router } from "express";
 import { z } from "zod";
 import { authenticate } from "../../middlewares/authenticate.js";
@@ -6,6 +7,7 @@ import { requireAdmin } from "../../middlewares/require-admin.js";
 import { validateBody } from "../../middlewares/validate.js";
 import { ok } from "../../utils/responses.js";
 import { activatePeriod, currentPeriod, subscriptionsEnabled } from "../../services/learning-subscription.js";
+import { interviewRate } from "../../services/ai/interview/funding.js";
 import { creditBalance } from "../../services/gamification/credits.js";
 
 const router = Router();
@@ -14,12 +16,28 @@ async function summary(userId: string) {
   const period = await currentPeriod(userId);
   if (!period) return { active: false };
   const { endsAt, grant, lessonCost, tutorCost } = period;
-  return { active: true, endsAt, grant, lessonCost, tutorCost, balance: await creditBalance(userId) };
+  return { active: true, endsAt, grant, lessonCost, tutorCost, interviewCost: interviewRate(), balance: await creditBalance(userId) };
 }
 
 router.get("/", async (req, res) => {
   res.set("Cache-Control", "private, no-store");
-  ok(res, await summary(req.user!.id));
+  const userId = req.user!.id;
+  const plan = await summary(userId);
+  if (!plan.active) return void ok(res, plan);
+  const entries = await prisma.creditEntry.findMany({
+    where: { userId, source: "subscription" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { createdAt: true, sourceKey: true, amount: true },
+    take: 8,
+  });
+  const labels: Record<string, string> = {
+    grant: "Period grant", lesson: "Lesson AI", tutor: "Live tutor", refund: "Lesson refund",
+    interview: "Mock interview", "interview-refund": "Interview refund",
+  };
+  const activity = entries.map(({ createdAt, sourceKey, amount }) => ({
+    createdAt, amount, label: labels[sourceKey.split(":")[1] ?? ""] ?? "Subscription",
+  }));
+  ok(res, { ...plan, activity });
 });
 
 router.get("/learners/:userId", requireAdmin, async (req, res) => {

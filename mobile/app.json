@@ -2,7 +2,7 @@
   "expo": {
     "name": "Edorax",
     "slug": "edorax",
-    "version": "0.2.3",
+    "version": "0.3.0",
     "scheme": "edorax",
     "orientation": "portrait",
     "userInterfaceStyle": "light",

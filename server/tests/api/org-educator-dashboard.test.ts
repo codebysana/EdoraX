@@ -376,6 +376,9 @@ describe("GET /api/v1/organizations/:organizationId/educator-dashboard", () => {
       organizationName: `Empty Academy ${tag}`,
       kpis: {
         activeCohorts: 0,
+        totalCourses: 0,
+        notStartedEnrollments: 0,
+        inProgressEnrollments: 0,
         totalLearners: 0,
         activeLearners7d: 0,
         completionRatePercent: 0,
@@ -401,6 +404,9 @@ describe("GET /api/v1/organizations/:organizationId/educator-dashboard", () => {
     // 2 certificates total (1 in last 30d), 3 pending reviews, 2 open help threads waiting on mentors.
     expect(data.kpis).toEqual({
       activeCohorts: 2,
+      totalCourses: 2,
+      notStartedEnrollments: 0,
+      inProgressEnrollments: 1,
       totalLearners: 3,
       activeLearners7d: 2,
       completionRatePercent: 67,

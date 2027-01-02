@@ -66,6 +66,14 @@ export interface EducatorOrgAnalyticsBreakdown {
 }
 
 export interface EducatorCohortHealthRow {
+  outcomes?: {
+    totalEnrollments: number;
+    completedEnrollments: number;
+    completionRatePercent: number | null;
+    gradedEnrollments: number;
+    progressDistribution: EducatorDistributionBucket[];
+    scoreDistribution: EducatorDistributionBucket[];
+  };
   id: string;
   name: string;
   teacherName: string;

@@ -341,7 +341,7 @@ export function EducatorAnalyticsPanel({ detail }: { detail: OrganizationDetail 
   const selectedCohort = classFilter !== "all" ? cohorts.find((c) => c.id === classFilter) ?? null : null;
 
   const seriesPoints =
-    selectedCohort?.dailyActivity30d ?? analytics?.dailyActivity30d ?? [];
+    (selectedCohort ? selectedCohort.dailyActivity30d : analytics?.dailyActivity30d) ?? [];
 
   const studyMinutesInWindow = seriesPoints
     .slice(-windowDays)
@@ -349,16 +349,22 @@ export function EducatorAnalyticsPanel({ detail }: { detail: OrganizationDetail 
 
   const classLearnersTotal = selectedCohort
     ? selectedCohort.memberCount
-    : analytics?.summary.classLearners ?? kpis.totalLearners;
+    : kpis.totalLearners;
   const classActive7d = selectedCohort
     ? selectedCohort.activeLearners7d ?? 0
-    : analytics?.summary.classActiveLearners7d ?? kpis.activeLearners7d;
+    : kpis.activeLearners7d;
   const activeRatePct = classLearnersTotal > 0 ? Math.round((classActive7d / classLearnersTotal) * 100) : 0;
 
-  const completionPct = selectedCohort ? selectedCohort.avgProgressPercent : kpis.completionRatePercent;
-  const completionSubtext = selectedCohort
-    ? `${countLabel(selectedCohort.memberCount, "student", "students")} · ${selectedCohort.overdueCount} overdue`
-    : `${analytics?.summary.completedEnrollments ?? 0} of ${analytics?.summary.totalEnrollments ?? 0} enrollments completed`;
+  const breakdown = selectedCohort ? selectedCohort.outcomes : analytics;
+  const totals = selectedCohort ? selectedCohort.outcomes : analytics?.summary;
+  const completionPct = selectedCohort
+    ? selectedCohort.outcomes?.completionRatePercent
+    : totals?.totalEnrollments === 0 ? null : kpis.completionRatePercent;
+  const completionSubtext = !totals
+    ? "Enrollment counts unavailable"
+    : totals.totalEnrollments === 0
+      ? "No confirmed enrollments"
+      : `${totals.completedEnrollments} of ${totals.totalEnrollments} enrollments completed`;
 
   const avgScore = selectedCohort ? selectedCohort.avgScorePercent ?? null : analytics?.summary.avgScorePercent ?? null;
 
@@ -372,18 +378,18 @@ export function EducatorAnalyticsPanel({ detail }: { detail: OrganizationDetail 
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">Academy analytics</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Study velocity, score outcomes, and completion trends across your organization.
+            The day range applies to study activity. Completion and scores cover all confirmed enrollments in the selection.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {cohorts.length > 1 ? (
+          {cohorts.length > 0 ? (
             <ClassFilterDropdown
               value={classFilter}
               allValue="all"
               onChange={setClassFilter}
               classes={classOptions}
-              allTitle="All classes"
+              allTitle="Entire organization"
               allSubtitle={`${classOptions.length} active classes`}
               groupSingular="class"
               groupPlural="classes"
@@ -405,7 +411,7 @@ export function EducatorAnalyticsPanel({ detail }: { detail: OrganizationDetail 
         <KpiCard
           label={`Study time (${windowDays}d)`}
           value={formatMinutes(studyMinutesInWindow)}
-          subtext={selectedCohort ? `In ${selectedCohort.name}` : "Across active cohorts"}
+          subtext={selectedCohort ? `In ${selectedCohort.name}` : "Across the organization"}
           icon={<Clock className="size-4" aria-hidden />}
         />
         <KpiCard
@@ -416,16 +422,20 @@ export function EducatorAnalyticsPanel({ detail }: { detail: OrganizationDetail 
           icon={<Users className="size-4" aria-hidden />}
         />
         <KpiCard
-          label={selectedCohort ? "Class progress" : "Completion rate"}
-          value={`${completionPct}%`}
+          label="Completion rate"
+          value={completionPct == null ? "—" : `${completionPct}%`}
           subtext={completionSubtext}
           icon={<GraduationCap className="size-4" aria-hidden />}
         />
         <KpiCard
           label="Average score"
           value={avgScore !== null ? `${avgScore}%` : "No grades"}
-          badge={kpis.certificatesTotal > 0 ? `${kpis.certificatesTotal} certs` : undefined}
-          subtext={`${kpis.pendingReviews} pending ${kpis.pendingReviews === 1 ? "review" : "reviews"} · ${kpis.certificatesTotal} certificates`}
+          badge={!selectedCohort && kpis.certificatesTotal > 0 ? `${kpis.certificatesTotal} certs` : undefined}
+          subtext={selectedCohort
+            ? selectedCohort.outcomes
+              ? countLabel(selectedCohort.outcomes.gradedEnrollments, "scored enrollment", "scored enrollments")
+              : "Class score details unavailable"
+            : `${kpis.pendingReviews} pending ${kpis.pendingReviews === 1 ? "review" : "reviews"} · ${kpis.certificatesTotal} certificates`}
           icon={<Trophy className="size-4" aria-hidden />}
         />
       </dl>
@@ -436,33 +446,38 @@ export function EducatorAnalyticsPanel({ detail }: { detail: OrganizationDetail 
         onWindowChange={setWindowDays}
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <HorizontalBucketsCard
-          title="Progress stage breakdown"
-          subtitle="Where enrollments stand from start to course completion."
-          buckets={analytics?.progressDistribution ?? []}
-          emptyText="Enroll students into courses to inspect completion stages."
-          toneColor={(label) => {
-            if (label === "Completed") return "#059669";
-            if (label === "Not started") return "#94A3B8";
-            return "#2434E0";
-          }}
-        />
+      {!breakdown ? (
+        <p role="status">Progress and score breakdowns are unavailable for this selection.</p>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <HorizontalBucketsCard
+            title="Progress stage breakdown"
+            subtitle="Where enrollments stand from start to course completion."
+            buckets={breakdown.progressDistribution}
+            emptyText="Enroll students into courses to inspect completion stages."
+            toneColor={(label) => {
+              if (label === "Completed") return "#059669";
+              if (label === "Not started") return "#94A3B8";
+              return "#2434E0";
+            }}
+          />
 
-        <HorizontalBucketsCard
-          title="Assessment score brackets"
-          subtitle="Graded course performance across completed quizzes and exercises."
-          buckets={analytics?.scoreDistribution ?? []}
-          emptyText="Scores appear once students complete graded exercises."
-          toneColor={(label) => {
-            if (label === "90–100%") return "#059669";
-            if (label === "80–89%") return "#2434E0";
-            if (label === "60–79%") return "#D97706";
-            return "#DC2626";
-          }}
-        />
-      </div>
+          <HorizontalBucketsCard
+            title="Assessment score brackets"
+            subtitle="Graded course performance across completed quizzes and exercises."
+            buckets={breakdown.scoreDistribution}
+            emptyText="Scores appear once students complete graded exercises."
+            toneColor={(label) => {
+              if (label === "90–100%") return "#059669";
+              if (label === "80–89%") return "#2434E0";
+              if (label === "60–79%") return "#D97706";
+              return "#DC2626";
+            }}
+          />
+        </div>
+      )}
 
+      <h2 className="text-base font-semibold">Organization-wide comparisons</h2>
       <div className="grid gap-6 lg:grid-cols-2">
         <section aria-label="Cohort progress comparison" className="rounded-2xl border border-border bg-card p-5">
           <div className="flex items-start justify-between gap-3">

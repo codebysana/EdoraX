@@ -13,6 +13,7 @@ import { ForbiddenError, NotFoundError } from "../../utils/errors.js";
 import { CONFIRMED_ENROLLMENT_WHERE, isEnrollmentCompleted } from "../enrollment/lifecycle.js";
 import { WAITING_ON_MENTOR_SELECT, isWaitingOnMentor } from "../teach/help-waiting.js";
 import { requireOrganizationAdmin } from "./members.js";
+import { scorePercentFor, summarizeOutcomes } from "./educator-outcomes.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SEVEN_DAYS_MS = 7 * DAY_MS;
@@ -35,11 +36,6 @@ function roundAverage(values: number[]): number {
 function roundAverageOrNull(values: number[]): number | null {
   if (values.length === 0) return null;
   return roundAverage(values);
-}
-
-function scorePercentFor(enrollment: { totalScore: number; maxScore: number }): number | null {
-  if (enrollment.maxScore <= 0) return null;
-  return Math.max(0, Math.min(100, Math.round((enrollment.totalScore / enrollment.maxScore) * 100)));
 }
 
 function utcDateKey(date: Date): string {
@@ -385,7 +381,6 @@ export async function loadEducatorOrgDashboard(
     const classEnrollments: Array<(typeof enrollments)[number]> = [];
     const cohortEnrollmentIds = new Set<string>();
     const cohortActiveLearners = new Set<string>();
-    const cohortScores: number[] = [];
     let cohortSeconds30d = 0;
 
     for (const member of cls.members) {
@@ -395,8 +390,6 @@ export async function loadEducatorOrgDashboard(
           classEnrollments.push(enrollment);
           cohortEnrollmentIds.add(enrollment.id);
           cohortSeconds30d += seconds30dByEnrollment.get(enrollment.id) ?? 0;
-          const sp = scorePercentFor(enrollment);
-          if (sp !== null) cohortScores.push(sp);
           if (enrollment.lastActiveAt && enrollment.lastActiveAt >= sevenDaysAgo) {
             cohortActiveLearners.add(member.userId);
           }
@@ -438,6 +431,7 @@ export async function loadEducatorOrgDashboard(
       .flatMap(({ dueAt }) => (dueAt && dueAt >= now ? [dueAt] : []))
       .sort((a, b) => a.getTime() - b.getTime())[0];
     const coverUrl = cls.courses.find((entry) => Boolean(entry.course.coverUrl))?.course.coverUrl ?? null;
+    const classOutcomes = summarizeOutcomes(classEnrollments);
     const avgProgressPercent = roundAverage(classEnrollments.map((item) => item.percentComplete));
 
     cohortClassRefMap.set(cls.id, {
@@ -457,7 +451,8 @@ export async function loadEducatorOrgDashboard(
       memberCount: cls.members.length,
       courseCount: cls.courses.length,
       avgProgressPercent,
-      avgScorePercent: roundAverageOrNull(cohortScores),
+      avgScorePercent: classOutcomes.avgScorePercent,
+      outcomes: classOutcomes,
       studyHours30d: Math.round((cohortSeconds30d / 3600) * 10) / 10,
       activeLearners7d: cohortActiveLearners.size,
       overdueCount: overdueLearners.size,

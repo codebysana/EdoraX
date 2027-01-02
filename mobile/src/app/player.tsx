@@ -3,6 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useReducer, useState, type ReactNode } from "react";
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { BookCover } from "@/components/book-cover";
 import { Cover } from "@/components/cover";
 import { Icon, type IconName } from "@/components/icon";
 import { Press } from "@/components/motion";
@@ -34,13 +35,17 @@ export default function PlayerScreen() {
       {Platform.OS === "ios" ? <Stack.Screen options={{ headerLeft: () => <IconButton icon="close" label="Close the player" onPress={() => router.back()} /> }} /> : null}
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.column}>
-          <Cover url={book.coverUrl ?? null} slug={book.course} ratio={Math.max(4 / 3, Math.min(width, pageWidth) / (height * ART))} wide style={styles.art} />
+          {book.audiobook ? (
+            <BookCover {...book.audiobook} title={book.title} style={[styles.book, { width: (height * ART * 2) / 3 }]} />
+          ) : (
+            <Cover url={book.coverUrl ?? null} slug={book.course} ratio={Math.max(4 / 3, Math.min(width, pageWidth) / (height * ART))} wide style={styles.art} />
+          )}
           <View style={styles.words}>
             <T tone="heading" style={styles.white}>
               {track.title}
             </T>
             <T style={styles.soft}>
-              {splitTitle(book.title).name}, {index + 1} of {book.tracks.length}
+              {book.audiobook ? book.title : splitTitle(book.title).name}, {index + 1} of {book.tracks.length}
             </T>
           </View>
           {index + 1 < book.tracks.length ? (
@@ -49,7 +54,7 @@ export default function PlayerScreen() {
                 <T tone="section" role="heading" style={styles.white}>
                   Up next
                 </T>
-                <Pressable role="link" hitSlop={14} onPress={() => router.dismissTo({ pathname: "/course/[slug]/listen", params: { slug: book.course } })} style={({ pressed }) => pressed && { opacity: 0.6 }}>
+                <Pressable role="link" hitSlop={14} onPress={() => router.dismissTo(book.audiobook ? { pathname: "/audiobook/[slug]", params: { slug: book.audiobook.slug } } : { pathname: "/course/[slug]/listen", params: { slug: book.course } })} style={({ pressed }) => pressed && { opacity: 0.6 }}>
                   <T tone="label" style={styles.soft}>
                     All chapters
                   </T>
@@ -81,7 +86,7 @@ export default function PlayerScreen() {
             <SkipButton seconds={SKIP_FORWARD} onPress={player.forward} />
             <IconButton icon="play-skip-forward" label="Next chapter" disabled={index === book.tracks.length - 1} onPress={() => player.jump(index + 1)} />
           </View>
-          <Settings onRead={() => router.dismissTo(hrefFor({ kind: "lesson", course: book.course, chapter: track.chapter }))} />
+          <Settings onRead={book.audiobook ? undefined : () => router.dismissTo(hrefFor({ kind: "lesson", course: book.course, chapter: track.chapter }))} />
         </View>
       </View>
     </SafeAreaView>
@@ -105,8 +110,8 @@ function PlayButton() {
 
 const sleepName = (choice: Sleep) => (choice === "chapter" ? "End of chapter" : `${choice} min`);
 
-/** Speed, sleep timer and the way to the text. The first two open a row to choose from. */
-function Settings({ onRead }: { onRead: () => void }) {
+/** Speed, sleep timer and, for a course, the way to the text. The first two open a row to choose from. */
+function Settings({ onRead }: { onRead?: () => void }) {
   const speed = usePlayer((now) => now.speed);
   const sleep = usePlayer((now) => now.sleep);
   const [open, setOpen] = useState<"speed" | "sleep" | null>(null);
@@ -131,7 +136,7 @@ function Settings({ onRead }: { onRead: () => void }) {
       <View style={styles.row}>
         <Choice icon="speedometer-outline" words={`${speed}x speed`} label={`Speed, ${speed} times`} open={open === "speed"} on={speed !== 1} onPress={() => show("speed")} />
         <Choice icon="moon-outline" words={left ?? (sleep ? "After this one" : "Sleep timer")} label={`Sleep timer, ${left ?? (sleep ? "stops after this chapter" : "off")}`} open={open === "sleep"} on={sleep !== null} onPress={() => show("sleep")} />
-        <Choice icon="book-outline" words="Read it" label="Read this chapter" onPress={onRead} />
+        {onRead ? <Choice icon="book-outline" words="Read it" label="Read this chapter" onPress={onRead} /> : null}
       </View>
       {open === "speed" ? (
         <Options label="Speed">
@@ -260,6 +265,7 @@ const styles = StyleSheet.create({
   foot: { alignItems: "center", paddingHorizontal: gutter, paddingBottom: 12, borderTopWidth: 1, borderTopColor: color.track },
   reach: { gap: 12 },
   art: { marginHorizontal: -gutter },
+  book: { alignSelf: "center", borderColor: color.track },
   white: { color: "#FFFFFF" },
   soft: { color: color.onInk },
   words: { gap: 6 },

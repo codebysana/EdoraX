@@ -59,6 +59,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Edorax" }} />
           <Stack.Screen name="course/[slug]/index" options={{ title: "" }} />
           <Stack.Screen name="course/[slug]/listen" options={{ title: "" }} />
+          <Stack.Screen name="audiobook/[slug]" options={{ title: "" }} />
           <Stack.Screen name="highlights" options={{ title: "Highlights" }} />
           <Stack.Screen name="downloads" options={{ title: "Downloads" }} />
           <Stack.Screen name="activity" options={{ title: "" }} />

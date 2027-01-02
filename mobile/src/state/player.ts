@@ -36,7 +36,7 @@ function phoneSound(): Sound {
         controls = false;
         return player?.clearLockScreenControls();
       }
-      const words = { title: track.title, artist: "Edorax", albumTitle: track.course };
+      const words = { title: track.title, artist: track.artist, albumTitle: track.course };
       // Setting the controls up again makes Android's audio service leave the foreground, and with the screen off it may
       // not come back. Without it the phone cuts the connection in deep sleep, so a new chapter only changes the words.
       if (controls) return get().updateLockScreenMetadata(words);

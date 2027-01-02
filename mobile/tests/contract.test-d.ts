@@ -1,5 +1,6 @@
 // Checked by `pnpm typecheck`, never run. Each line fails to compile when the API's real answer no longer
 // fits the shape the app reads (src/lib/api-types.ts).
+import type { AudiobookListResponse, PublicAudiobook } from "../../server/src/shared/api/audiobooks";
 import type { AuthSession } from "../../server/src/shared/api/auth";
 import type { CourseOverview } from "../../server/src/shared/api/catalog";
 import type { MenteeDashboardViewModel } from "../../server/src/shared/api/learner";
@@ -18,4 +19,6 @@ export type Checks = [
   Fits<GamesHubView, { games: App.Game[] }>,
   Fits<GamificationSummary, App.Gamification>,
   Fits<LeaderboardHubView, App.Leaderboard>,
+  Fits<AudiobookListResponse, { audiobooks: App.Audiobook[] }>,
+  Fits<PublicAudiobook, App.Audiobook>,
 ];

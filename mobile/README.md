@@ -8,6 +8,7 @@ One app for iPhone and Android, for learners. Built with Expo (React Native), SD
 - **Puzzles, mock interviews and tutor calls** open the website's own page inside the app too, without the
   website's menus. The lists, scores and reports around them are the app's own screens.
 - **No server of its own.** It uses the API the website uses, through `https://www.edorax.com/api/v1`.
+- **Listen has two parts:** audiobooks, which are for everyone, and the recordings of the learner's own courses.
 
 ## Run it
 
@@ -33,11 +34,11 @@ open it as a full page.
 The `Mobile app` workflow checks the app on every pull request that changes it, builds an Android file
 (`edorax-android-test` on the run's page, kept for 14 days) and opens it on an emulator. The file is signed
 with the public debug key, so it is for testers only: a store build needs its own key, and a phone with the test
-file must remove it before installing the store one. The You tab shows which build it is, such as `0.2.0 (1a2b3c4)`.
+file must remove it before installing the store one. The You tab shows which build it is, such as `0.3.0 (1a2b3c4)`.
 
 The same run builds a second copy that talks to `e2e/server.mjs`, a small stand-in for Edorax with a made-up learner.
 `e2e/walk.mjs` signs in with it and goes through the app on the emulator: every tab, a lesson, a puzzle, downloads,
-sound with the screen off, no internet, the reminder and large text. Its report and pictures are in
+audiobooks, sound with the screen off, no internet, the reminder and large text. Its report and pictures are in
 `edorax-android-screens`. When only the walk changed, start the workflow by hand with the number of an earlier run,
 and it uses that run's files instead of building again.
 
@@ -79,6 +80,11 @@ files, with `-f steps=scroll`. The emulator has no graphics chip, so compare its
   levels on the website sees none here.
 - **Listening position is saved on the phone, per learner.** The website does the same per browser, so the
   two do not share a position yet.
+- **An audiobook is played and kept like a course's recordings, under an id of its own.** `audiobookId(slug)` in
+  `src/lib/audiobooks.ts` adds a mark that no course name can have, so a book and a course with the same name never share a
+  place or a file. Each chapter is a file named after its own id, because the addresses all end the same.
+- **Book covers are drawn, not loaded.** `src/lib/book-cover.ts` is the website's drawing with the phone's fonts, and
+  `tests/audiobooks.test.ts` fails when the website changes its covers.
 - **A course can be kept on the phone.** One tap saves the audio first, then the lesson text. The rules are in
   `src/lib/downloads.ts`: a cut-off download keeps what arrived and carries on from there, one course downloads at a
   time, and a recording only gets its name once all of it is there. The app has to stay open while it downloads. What was
@@ -139,3 +145,4 @@ These passed on the emulator, which has no battery saver and only one version of
 15. The sleep timer stops the audio while the screen is locked.
 16. Text at the phone's largest size.
 17. The keyboard on an older Android: fields stay in view, without a gap above the keyboard.
+18. A real audiobook plays, goes on to its next chapter with the screen locked, and plays in airplane mode once downloaded.

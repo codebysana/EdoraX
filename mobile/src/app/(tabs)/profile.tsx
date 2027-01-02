@@ -51,7 +51,7 @@ export default function ProfileScreen() {
 
       <Rows>
         <Row title="Highlights and notes" text="Everything you marked in a lesson" front={<Icon name="bookmark" size={22} color={color.cobalt} />} end={go} onPress={() => router.push("/highlights")} />
-        <Row title="Downloads" text={kept === 0 ? "Courses to use without internet" : kept === 1 ? "1 course on this phone" : `${kept} courses on this phone`} front={<Icon name="download-outline" size={22} color={color.cobalt} />} end={go} last onPress={() => router.push("/downloads")} />
+        <Row title="Downloads" text={kept === 0 ? "Courses and audiobooks to use without internet" : `${kept} on this phone`} front={<Icon name="download-outline" size={22} color={color.cobalt} />} end={go} last onPress={() => router.push("/downloads")} />
       </Rows>
 
       {remindersWork ? <DailyReminder /> : null}

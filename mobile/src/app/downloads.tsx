@@ -9,14 +9,14 @@ export default function DownloadsScreen() {
   if (Object.keys(courses).length === 0) {
     return (
       <Screen>
-        <Empty title="No downloads yet" text="Open a course and tap Download. You can then read and listen to it without internet." mood="wave" />
+        <Empty title="No downloads yet" text="Open a course or an audiobook and tap Download. It then works without internet." mood="wave" />
       </Screen>
     );
   }
   return (
     <Screen>
       <SavedCourses />
-      <T tone="small">Open a course to delete it from this phone. Signing out deletes all of them.</T>
+      <T tone="small">Open one to delete it from this phone. Signing out deletes all of them.</T>
     </Screen>
   );
 }

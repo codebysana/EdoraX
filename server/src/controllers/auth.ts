@@ -12,7 +12,8 @@ import { completeAccountSetup as saveAccountSetup } from "../services/auth/accou
 import { signup as createAccount } from "../services/auth/signup.js";
 import { consumeMagicLink, requestMagicLink as sendMagicLink } from "../services/auth/magic-link.js";
 import { serializeSessionUser } from "../services/auth/session.js";
-import { googleConfig, signInWithGoogle } from "../services/auth/google.js";
+import { APP_PROOF, appReturnUrl, createAppCode, exchangeAppCode } from "../services/auth/app-sign-in.js";
+import { findGoogleUser, googleConfig, signInWithGoogle } from "../services/auth/google.js";
 import {
   GOOGLE_FLOW_COOKIE,
   GOOGLE_FLOW_MAX_AGE_MS,
@@ -129,16 +130,31 @@ export async function devLogin(req: Request, res: Response) {
 
 // GET /api/v1/auth/providers — which sign-in buttons the pages show.
 export function providers(_req: Request, res: Response) {
-  ok(res, { google: googleConfig() !== null });
+  const google = googleConfig() !== null;
+  // The phone app looks for googleApp: an API without it would leave the learner signed in on the website instead.
+  ok(res, { google, googleApp: google });
+}
+
+// POST /api/v1/auth/app/exchange: the phone app trades its one-time code for a session.
+export async function exchangeApp(req: Request, res: Response) {
+  const { code, verifier } = req.body as { code: string; verifier: string };
+  res.set("Cache-Control", "no-store");
+  ok(res, authSession(await exchangeAppCode(code, verifier)));
 }
 
 const FLOW_COOKIE_OPTIONS = { httpOnly: true, sameSite: "lax" as const, secure: isProduction, path: GOOGLE_FLOW_PATH };
 
-// GET /api/v1/auth/google?redirectTo= — sends the browser to Google. Sign in and sign up are the same step.
+/** Where a Google sign-in that failed ends: back in the phone app when it started there, else on the login page. */
+const googleErrorUrl = (reason: string, app?: string) => (app ? appReturnUrl({ error: `google-${reason}` }) : `/login?error=google-${reason}`);
+
+// GET /api/v1/auth/google?redirectTo=&app= — sends the browser to Google. Sign in and sign up are the same step.
+// The phone app opens it with `app`, its challenge: then nobody is signed in here and no account is made.
 export function startGoogle(req: Request, res: Response) {
+  const { app } = req.query;
+  if (app !== undefined && (typeof app !== "string" || !APP_PROOF.test(app))) return res.redirect(googleErrorUrl("invalid"));
   const config = googleConfig();
-  if (!config) return res.redirect("/login?error=google-unavailable");
-  const flow = newFlow(safeRedirectTo(req.query.redirectTo as string | undefined));
+  if (!config) return res.redirect(googleErrorUrl("unavailable", app));
+  const flow = newFlow(safeRedirectTo(req.query.redirectTo as string | undefined), app);
   res.cookie(GOOGLE_FLOW_COOKIE, encodeFlow(flow), { ...FLOW_COOKIE_OPTIONS, maxAge: GOOGLE_FLOW_MAX_AGE_MS });
   res.redirect(authorizeUrl(config, flow));
 }
@@ -148,22 +164,27 @@ export async function finishGoogle(req: Request, res: Response) {
   const flow = decodeFlow((req.cookies as Record<string, string> | undefined)?.[GOOGLE_FLOW_COOKIE]);
   res.clearCookie(GOOGLE_FLOW_COOKIE, FLOW_COOKIE_OPTIONS);
 
+  const fail = (reason: string) => res.redirect(googleErrorUrl(reason, flow?.app));
   const config = googleConfig();
-  if (!config) return res.redirect("/login?error=google-unavailable");
+  if (!config) return fail("unavailable");
   const { code, state, error } = req.query as { code?: string; state?: string; error?: string };
-  if (error) return res.redirect("/login?error=google-denied");
-  if (!flow || !code || state !== flow.state) return res.redirect("/login?error=google-invalid");
+  if (error) return fail("denied");
+  if (!flow || !code || state !== flow.state) return fail("invalid");
 
   let result: Awaited<ReturnType<typeof signInWithGoogle>>;
   try {
     const profile = readIdToken(await exchangeCode(config, code, flow.verifier), config, flow.nonce);
+    if (flow.app) {
+      const found = await findGoogleUser(profile, { createAccount: false });
+      return found.ok ? res.redirect(appReturnUrl({ code: await createAppCode(found.user.id, flow.app) })) : fail(found.reason);
+    }
     result = await signInWithGoogle(profile, flow.redirectTo);
   } catch (caught) {
     if (!(caught instanceof GoogleSignInError)) throw caught;
     logger.warn({ message: caught.message }, "[auth] google sign-in failed");
-    return res.redirect("/login?error=google-failed");
+    return fail("failed");
   }
-  if (!result.ok) return res.redirect(`/login?error=google-${result.reason}`);
+  if (!result.ok) return fail(result.reason);
   setSessionCookie(res, result.session.sessionToken, result.session.expires);
   res.redirect(result.redirectTo);
 }

@@ -48,6 +48,14 @@ export function createSessionStore(options: { baseUrl: string; secrets: Secrets;
     },
   });
 
+  const enter = async (answer: AuthSession) => {
+    const user = { id: answer.user.id, email: answer.user.email, name: answer.user.name };
+    token = answer.session.token;
+    // If the phone refuses to save, the learner still gets in and signs in again next time.
+    await secrets.set(KEY, JSON.stringify({ token, expiresAt: answer.session.expiresAt, user })).catch(() => undefined);
+    change({ status: "signed-in", user });
+  };
+
   return {
     api,
     get: () => current,
@@ -65,12 +73,11 @@ export function createSessionStore(options: { baseUrl: string; secrets: Secrets;
     },
     /** Throws the server's error; the sign-in screen decides what it means. */
     async signIn(input: { email: string; password: string; code?: string }) {
-      const answer: AuthSession = await api.signIn(input);
-      const user = { id: answer.user.id, email: answer.user.email, name: answer.user.name };
-      token = answer.session.token;
-      // If the phone refuses to save, the learner still gets in and signs in again next time.
-      await secrets.set(KEY, JSON.stringify({ token, expiresAt: answer.session.expiresAt, user })).catch(() => undefined);
-      change({ status: "signed-in", user });
+      await enter(await api.signIn(input));
+    },
+    /** The end of a Google sign-in. Throws like `signIn`. */
+    async signInWithCode(input: { code: string; verifier: string }) {
+      await enter(await api.exchangeCode(input));
     },
     /** Always signs this phone out, even offline. */
     async signOut() {

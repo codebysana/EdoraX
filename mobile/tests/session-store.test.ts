@@ -63,6 +63,14 @@ describe("signing in and out", () => {
     expect(box.get("edorax.session")).not.toContain("hunter2");
   });
 
+  it("signs in with the code that Google sign-in brought back", async () => {
+    const { store, send, box } = phone();
+    await store.signInWithCode({ code: "c", verifier: "v" });
+    expect(send).toHaveBeenCalledWith("https://x.test/auth/app/exchange", expect.objectContaining({ body: JSON.stringify({ code: "c", verifier: "v" }) }));
+    expect(store.get()).toEqual({ status: "signed-in", user });
+    expect(box.get("edorax.session")).toContain("tok-1");
+  });
+
   it("stays signed out after a refusal", async () => {
     const { store, send } = phone();
     await store.restore();

@@ -52,6 +52,8 @@ function afterFailure(state: SignInState, error: unknown): SignInState {
       return failed(signInStart, "Your organization uses company sign-in, which this app does not support yet. Use edorax.com for now.", "website");
     case "ACCOUNT_SUSPENDED":
       return failed(signInStart, "This account is paused. Contact Edorax support.");
+    case "GOOGLE_NO_ACCOUNT":
+      return failed(signInStart, error.message, "website");
     default:
       return failed(state, error.message);
   }

@@ -1,6 +1,7 @@
 import { isDisposable } from "@isdisposable/js";
 import { env } from "../../config/env.js";
 import { prisma } from "../../db/prisma.js";
+import type { SessionUser } from "../../types/auth.js";
 import { safeRedirectTo } from "../../shared/lib/safe-redirect.js";
 import { trackEvent } from "../analytics/posthog.js";
 import { homeRouteForRole } from "./access-rules.js";
@@ -19,11 +20,11 @@ export function googleConfig(): GoogleConfig | null {
   return { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET, redirectUri: `${env.APP_URL}/api/v1/auth/google/callback` };
 }
 
-export type GoogleSignInResult =
-  | { ok: true; session: { sessionToken: string; expires: Date }; redirectTo: string }
-  | { ok: false; reason: "unverified" | "disposable" | "suspended" | "mfa" | "sso-required" };
+type Refused = { ok: false; reason: "unverified" | "disposable" | "suspended" | "mfa" | "sso-required" | "no-account" };
+export type GoogleSignInResult = { ok: true; session: { sessionToken: string; expires: Date }; redirectTo: string } | Refused;
 
-export async function signInWithGoogle(profile: GoogleProfile, redirectTo?: string): Promise<GoogleSignInResult> {
+/** The account behind a Google profile. The phone app does not make accounts, so it asks without `createAccount`. */
+export async function findGoogleUser(profile: GoogleProfile, { createAccount }: { createAccount: boolean }): Promise<{ ok: true; user: SessionUser } | Refused> {
   if (!profile.emailVerified) return { ok: false, reason: "unverified" };
 
   const linked = await prisma.account.findUnique({
@@ -51,6 +52,8 @@ export async function signInWithGoogle(profile: GoogleProfile, redirectTo?: stri
           accounts: { create: account },
         },
       });
+    } else if (!createAccount) {
+      return { ok: false, reason: "no-account" };
     } else {
       record = await prisma.user.create({
         data: {
@@ -71,6 +74,12 @@ export async function signInWithGoogle(profile: GoogleProfile, redirectTo?: stri
   if (record.totpEnabledAt) return { ok: false, reason: "mfa" };
   if (await isSsoRequired(record)) return { ok: false, reason: "sso-required" };
 
-  const { user, session } = await startSession(toSessionUser(record));
+  return { ok: true, user: toSessionUser(record) };
+}
+
+export async function signInWithGoogle(profile: GoogleProfile, redirectTo?: string): Promise<GoogleSignInResult> {
+  const found = await findGoogleUser(profile, { createAccount: true });
+  if (!found.ok) return found;
+  const { user, session } = await startSession(found.user);
   return { ok: true, session, redirectTo: safeRedirectTo(redirectTo) ?? homeRouteForRole(user.role) };
 }

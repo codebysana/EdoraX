@@ -64,6 +64,10 @@ export function createApi({ baseUrl, token, onSignedOut, fetch: send = fetch, ti
 
   return {
     signIn: (input: { email: string; password: string; code?: string }) => call<AuthSession>("POST", "/auth/login", input),
+    /** Which sign-in buttons work. An older server does not know `googleApp`. */
+    providers: () => call<{ googleApp?: boolean }>("GET", "/auth/providers"),
+    /** Trades the code that Google sign-in brought back for a session. */
+    exchangeCode: (input: { code: string; verifier: string }) => call<AuthSession>("POST", "/auth/app/exchange", input),
     signOut: () => call<unknown>("POST", "/auth/logout", {}),
     me: () => call<{ user: SessionUser }>("GET", "/auth/me"),
     resetPassword: (email: string) => call<unknown>("POST", "/auth/password-reset", { email }),

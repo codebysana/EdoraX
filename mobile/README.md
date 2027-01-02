@@ -59,8 +59,11 @@ files, with `-f steps=scroll`. The emulator has no graphics chip, so compare its
 - **No sign-up, prices or "buy" links in the app.** Google Play does not allow this kind of app to
   link to a purchase, Apple does not outside the US, and an app that creates accounts must also let people
   delete them in it. A course that is not open just says so.
-- **Email and password only.** Google sign-in on iPhone also needs "Sign in with Apple". Someone who joined
-  with Google sets a password from the sign-in screen.
+- **Google sign-in on Android only.** On iPhone it also needs "Sign in with Apple", so there someone who joined with
+  Google sets a password from the sign-in screen. It opens the website's own Google sign-in in the phone's browser, so the app
+  has no Google settings or keys. The browser comes back to `edorax://sign-in` with a one-time code, which only the app that
+  started can use (`POST /auth/app/exchange`). A Google address without an Edorax account is refused, not signed up.
+  The button stays away when the server does not offer this yet.
 - **One session.** The app keeps its session token in the phone's secure storage. Opening a lesson,
   puzzle, interview or tutor asks the API for a one-time code (`POST /auth/web-handoff`), which signs the page
   in to that same session, so signing out ends both. If the server refuses the address, the app falls back to
@@ -122,7 +125,7 @@ the reminder, large text and signing out, on an Android emulator with made-up pa
 5. A puzzle and a quiz of the real website can be answered, and a solved puzzle shows as solved in Practice.
 6. A tutor or interview call hears the learner and can be heard. The microphone needs its own permission.
 7. Marking a sentence in a lesson, then finding it under Highlights.
-8. VoiceOver or TalkBack.
+8. VoiceOver or TalkBack, and "Continue with Google" with a real Google account.
 9. The small vibrations, and that scrolling and opening screens feel quick on an older phone.
 10. Everything on an iPhone: nothing has been tried there yet.
 

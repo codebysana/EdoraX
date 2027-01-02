@@ -87,6 +87,11 @@ router.get("/magic-link/verify", validateQuery(magicLinkVerifyQuery), auth.verif
 
 router.get("/providers", auth.providers);
 router.get("/google", userRateLimit({ scope: "google", max: 20 }), auth.startGoogle);
+// The phone app shares its network's address with other phones, so the limit follows the code and not the address.
+router.post("/app/exchange",
+  validateBody(z.object({ code: proof, verifier: proof })),
+  userRateLimit({ scope: "app-exchange", max: 10, keyFrom: (req: { body: { code?: string } }) => req.body?.code ?? "" }),
+  auth.exchangeApp);
 router.get("/google/callback", userRateLimit({ scope: "google-callback", max: 20 }), auth.finishGoogle);
 
 router.get("/sso", userRateLimit({ scope: "sso", max: 20 }), sso.start);

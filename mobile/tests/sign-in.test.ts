@@ -31,6 +31,7 @@ describe("signing in", () => {
   it.each([
     ["EMAIL_UNVERIFIED", "verify-email"],
     ["SSO_REQUIRED", "website"],
+    ["GOOGLE_NO_ACCOUNT", "website"],
     ["ACCOUNT_SUSPENDED", null],
   ])("explains %s on the password step", (code, help) => {
     const state = fail(code);

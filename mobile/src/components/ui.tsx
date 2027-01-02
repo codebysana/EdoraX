@@ -45,14 +45,16 @@ export function Button({
   busy,
   disabled,
   icon,
+  front,
   lines,
   style,
   ...props
-}: Omit<PressableProps, "children" | "style"> & { label: string; kind?: "primary" | "quiet" | "danger"; busy?: boolean; icon?: IconName; lines?: number; style?: StyleProp<ViewStyle> }) {
+}: Omit<PressableProps, "children" | "style"> & { label: string; kind?: "primary" | "quiet" | "danger"; busy?: boolean; icon?: IconName; /** A mark of its own, where an icon would be. */ front?: ReactNode; lines?: number; style?: StyleProp<ViewStyle> }) {
   return (
     <Press {...props} role="button" aria-busy={busy} disabled={disabled || busy} outer={style} style={[styles.button, buttonLook[kind], disabled && !busy && styles.disabled]}>
       {busy ? <ActivityIndicator color={buttonText[kind].color} /> : null}
       {icon ? <Icon name={icon} size={20} color={buttonText[kind].color} /> : null}
+      {busy ? null : front}
       <Text numberOfLines={lines} style={[styles.buttonText, lines === 1 && styles.oneLine, buttonText[kind]]}>
         {label}
       </Text>

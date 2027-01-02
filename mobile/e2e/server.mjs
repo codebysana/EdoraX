@@ -170,6 +170,7 @@ export function start() {
       if (email !== EMAIL || password !== PASSWORD) return json(401, { success: false, code: "INVALID_CREDENTIALS", message: "That email and password do not match." });
       return json(200, { success: true, data: { user: { id: "u1", email, name: "Sara Khan" }, session: { token: "made-up", expiresAt: "2035-01-01T00:00:00Z" } } });
     }
+    if (url.pathname === "/api/v1/auth/providers") return json(200, { success: true, data: { google: true, googleApp: true } });
     if (url.pathname === "/api/v1/auth/web-handoff" && request.method === "GET") return response.writeHead(302, { Location: url.searchParams.get("redirectTo"), "Set-Cookie": "session=made-up; Path=/; HttpOnly" }).end();
     if (url.pathname.startsWith("/api/v1/")) {
       if (request.headers.authorization !== "Bearer made-up" && !request.headers.cookie?.includes("session=made-up")) return json(401, { success: false, code: "UNAUTHENTICATED", message: "Not signed in" });

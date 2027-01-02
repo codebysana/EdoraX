@@ -59,6 +59,9 @@ status: draft v1
   session and removes trusted devices. MFA stays on.
 - **Known limits:** magic link sign-in does not ask for the authenticator code or the device code.
   Google and SSO sign-in do not ask for the device code.
+- **Google in the phone app** runs in the phone's browser and returns to `edorax://` with a one-time code
+  (stored hashed, one minute, single use). It works only with the verifier kept by the app that started,
+  so another app that catches the address cannot use it. It signs in existing accounts only.
 
 ## Proctored quizzes (browser)
 

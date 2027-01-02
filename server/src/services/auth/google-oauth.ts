@@ -6,8 +6,8 @@ import { createHash, randomBytes } from "node:crypto";
 
 export type GoogleConfig = { clientId: string; clientSecret: string; redirectUri: string };
 
-/** What the start of the flow remembers for the callback, in a short-lived httpOnly cookie. */
-export type GoogleFlow = { state: string; verifier: string; nonce: string; redirectTo?: string };
+/** What the start of the flow remembers for the callback, in a short-lived httpOnly cookie. `app` is the phone app's challenge. */
+export type GoogleFlow = { state: string; verifier: string; nonce: string; redirectTo?: string; app?: string };
 
 export type GoogleProfile = { sub: string; email: string; emailVerified: boolean; name: string | null; picture: string | null };
 
@@ -22,8 +22,8 @@ const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const ISSUERS = new Set(["https://accounts.google.com", "accounts.google.com"]);
 const random = () => randomBytes(32).toString("base64url");
 
-export function newFlow(redirectTo?: string): GoogleFlow {
-  return { state: random(), verifier: random(), nonce: random(), ...(redirectTo ? { redirectTo } : {}) };
+export function newFlow(redirectTo?: string, app?: string): GoogleFlow {
+  return { state: random(), verifier: random(), nonce: random(), ...(redirectTo ? { redirectTo } : {}), ...(app ? { app } : {}) };
 }
 
 export function authorizeUrl(config: GoogleConfig, flow: GoogleFlow): string {
@@ -49,10 +49,10 @@ export function decodeFlow(raw: string | undefined): GoogleFlow | null {
   if (!raw) return null;
   try {
     const value = JSON.parse(Buffer.from(raw, "base64url").toString("utf8")) as Record<string, unknown>;
-    const { state, verifier, nonce, redirectTo } = value;
+    const { state, verifier, nonce, redirectTo, app } = value;
     if (typeof state !== "string" || typeof verifier !== "string" || typeof nonce !== "string") return null;
     if (!state || !verifier || !nonce) return null;
-    return { state, verifier, nonce, ...(typeof redirectTo === "string" ? { redirectTo } : {}) };
+    return { state, verifier, nonce, ...(typeof redirectTo === "string" ? { redirectTo } : {}), ...(typeof app === "string" ? { app } : {}) };
   } catch {
     return null;
   }

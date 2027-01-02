@@ -1,9 +1,11 @@
+import type { AudiobookMark } from "./audiobooks";
 import { lastHeard, readListenState, resumeAt, resumeTarget, savePosition, SKIP_BACK, SKIP_FORWARD, SPEEDS, type ListenState, type Sleep, type Track } from "./listening";
 
 // The listen-along player without its screen or its sound: which chapter plays, from where, and what is
 // remembered. The sound itself comes in as `Sound`, so all of this is tested without a phone.
 
-export type Book = { course: string; title: string; coverUrl?: string | null; tracks: Track[] };
+/** What plays: a course's recordings, or an audiobook. `course` is its id on this phone, which for an audiobook is `audiobookId(slug)`. */
+export type Book = { course: string; title: string; coverUrl?: string | null; tracks: Track[]; audiobook?: AudiobookMark };
 
 export type SoundStatus = { currentTime: number; duration: number; playing: boolean; isLoaded: boolean; isBuffering: boolean; didJustFinish: boolean; error?: unknown };
 
@@ -14,7 +16,7 @@ export type Sound = {
   seekTo(seconds: number): void;
   setSpeed(speed: number): void;
   /** Title and controls on the lock screen. */
-  describe(track: { title: string; course: string } | null): void;
+  describe(track: { title: string; course: string; artist: string } | null): void;
   onStatus(listener: (status: SoundStatus) => void): void;
 };
 
@@ -98,7 +100,7 @@ export function createPlayerStore({ sound, storage, now = Date.now }: { sound: S
     set({ index, position: at, duration: saved?.tracks[next.chapter]?.d || next.minutes * 60, playing: false, waiting: true, error: false });
     sound.load(next.src);
     sound.setSpeed(state.speed);
-    sound.describe({ title: next.title, course: state.book.title });
+    sound.describe({ title: next.title, course: state.book.title, artist: state.book.audiobook?.author ?? "Edorax" });
     // From the top it can start at once, which also keeps the sound going between chapters.
     begun = null;
     if (at === 0) play();

@@ -1,13 +1,16 @@
 import { ApiError } from "./api";
-import type { CourseOverview } from "./api-types";
+import type { Audiobook, CourseOverview } from "./api-types";
+import { audiobookId, markOf, type AudiobookMark } from "./audiobooks";
 import type { Track } from "./listening";
 
-// Courses kept on this phone: what to fetch, what is already here, and what a learner sees meanwhile.
+// Courses and audiobooks kept on this phone: what to fetch, what is already here, and what a learner sees meanwhile.
 // The phone's files come in as `Disk` and the server as `lessonText`, so all of it is tested without a phone.
 //
-//   courses/<learner>/<course>/course.json    the saved course page and what belongs to the download
+//   courses/<learner>/<course>/course.json    the saved course page or book, and what belongs to the download
 //                             /audio/<file>   a recording; it only gets this name once it is complete
 //                             /text-<n>/<chapter>.md
+//
+// An audiobook has a folder of its own, `audiobookId(slug)`, and no text.
 
 export type Disk = {
   read(path: string): Promise<string | null>;
@@ -24,7 +27,8 @@ export type Disk = {
   free(): number | null;
 };
 
-export type Plan = { overview: CourseOverview; tracks: Track[]; chapters: string[]; bytes: number };
+type Parts = { tracks: Track[]; chapters: string[]; bytes: number };
+export type Plan = Parts & ({ overview: CourseOverview; audiobook?: undefined } | { audiobook: Audiobook; overview?: undefined });
 
 type Saved = Plan & {
   version: 1;
@@ -39,8 +43,11 @@ type Saved = Plan & {
 
 export type DownloadStatus = "waiting" | "downloading" | "stopped" | "failed" | "saved";
 export type Download = {
+  /** A course's name, or `audiobookId(slug)`. */
   course: string;
   title: string;
+  /** Set when this is an audiobook. */
+  audiobook?: AudiobookMark;
   coverUrl: string | null;
   status: DownloadStatus;
   bytes: number;
@@ -68,16 +75,22 @@ const CUT_OFF = "The connection was cut off. What has arrived is kept, so you ca
 
 /** Names come from the server and become folder names, so anything unusual is refused. */
 function safe(name: string): string {
-  if (!/^[\w-][\w.-]*$/.test(name)) throw new Error("This course cannot be saved on the phone.");
+  if (!/^(audiobook~)?[\w-][\w.-]*$/.test(name)) throw new Error("This cannot be saved on the phone.");
   return name;
 }
-const fileOf = (src: string) => safe(src.slice(src.lastIndexOf("/") + 1));
+const fileOf = ({ src, file }: Track) => safe(file ?? src.slice(src.lastIndexOf("/") + 1));
+const idOf = (plan: Plan) => (plan.overview ? plan.overview.course.slug : audiobookId(plan.audiobook.slug));
 
 export function planFor(overview: CourseOverview, tracks: Track[]): Plan | null {
   if (overview.access !== "active" || !overview.syllabus) return null;
   const chapters = overview.syllabus.modules.flatMap((module) => module.chapters.filter((chapter) => !chapter.locked).map((chapter) => chapter.slug));
   if (chapters.length === 0) return null;
   return { overview, tracks, chapters, bytes: tracks.reduce((sum, track) => sum + (track.bytes ?? 0), 0) + chapters.length * TEXT_BYTES };
+}
+
+export function planForAudiobook(audiobook: Audiobook, tracks: Track[]): Plan | null {
+  if (tracks.length === 0) return null;
+  return { audiobook, tracks, chapters: [], bytes: tracks.reduce((sum, track) => sum + (track.bytes ?? 0), 0) };
 }
 
 /** Lessons and recordings that opened, or changed, since the download. */
@@ -99,7 +112,7 @@ function readSaved(raw: string | null): Saved | null {
   if (!raw) return null;
   try {
     const saved = JSON.parse(raw) as Saved;
-    return saved.version === 1 && saved.overview?.syllabus && Array.isArray(saved.tracks) && Array.isArray(saved.chapters) ? saved : null;
+    return saved.version === 1 && (saved.overview?.syllabus || saved.audiobook?.slug) && Array.isArray(saved.tracks) && Array.isArray(saved.chapters) ? saved : null;
   } catch {
     return null;
   }
@@ -199,8 +212,8 @@ export function createDownloads(options: {
   };
 
   function describe(course: string, record: Saved, status: DownloadStatus, bytes: number) {
-    const { title, coverUrl } = record.overview.course;
-    const entry: Download = { course, title, coverUrl, status, bytes, total: record.bytes, chapters: record.chapters.length, recordings: record.tracks.length, without: record.without, problem: null };
+    const about = record.overview ? { title: record.overview.course.title, coverUrl: record.overview.course.coverUrl } : { title: record.audiobook.title, coverUrl: null, audiobook: markOf(record.audiobook) };
+    const entry: Download = { course, ...about, status, bytes, total: record.bytes, chapters: record.chapters.length, recordings: record.tracks.length, without: record.without, problem: null };
     set({ ...state, courses: { ...state.courses, [course]: entry } });
   }
 
@@ -217,9 +230,9 @@ export function createDownloads(options: {
     const text = await disk.list(`${at}/text-${record.round}`);
     let bytes = 0;
     for (const track of record.tracks) {
-      const found = audio[fileOf(track.src)];
+      const found = audio[fileOf(track)];
       if (found === undefined) continue;
-      recordings.set(track.src, disk.uri(`${at}/audio/${fileOf(track.src)}`));
+      recordings.set(track.src, disk.uri(`${at}/audio/${fileOf(track)}`));
       bytes += found;
     }
     const texts = new Set(Object.keys(text));
@@ -258,7 +271,7 @@ export function createDownloads(options: {
 
     const free = disk.free();
     const needed = Math.max(0, record.bytes - bytes);
-    if (free !== null && free < needed + SPARE) throw new Halt(`Not enough room on this phone. The course needs ${size(needed)} more, and ${size(free)} is free.`);
+    if (free !== null && free < needed + SPARE) throw new Halt(`Not enough room on this phone. The ${record.overview ? "course" : "book"} needs ${size(needed)} more, and ${size(free)} is free.`);
 
     const partial = new Map<string, number>();
     let shown = 0;
@@ -272,7 +285,7 @@ export function createDownloads(options: {
     const worker = async () => {
       for (let track = missing.shift(); track; track = missing.shift()) {
         const { src } = track;
-        const path = `${at}/audio/${fileOf(src)}`;
+        const path = `${at}/audio/${fileOf(track)}`;
         const arrived = await patiently(signal, () => disk.fetch(src, path, { signal, onBytes: (got) => (partial.set(src, got), progress()) }).then(() => true)).catch(unlessGone);
         partial.delete(src);
         bytes += track.bytes ?? 0;
@@ -308,7 +321,7 @@ export function createDownloads(options: {
   /** After an update, the old recordings and the old text go. */
   async function tidy(course: string, record: Saved) {
     const at = folder(course);
-    const wanted = new Set(record.tracks.map((track) => fileOf(track.src)));
+    const wanted = new Set(record.tracks.map(fileOf));
     for (const name of Object.keys(await disk.list(`${at}/audio`))) {
       if (wanted.has(name)) continue;
       const path = `${at}/audio/${name}`;
@@ -448,17 +461,17 @@ export function createDownloads(options: {
     /** Starts a download, or brings a finished one up to date. */
     start: (plan: Plan) =>
       inTurn(async () => {
-        const course = plan.overview.course.slug;
-        if (!learner || plan.overview.access !== "active") return;
+        const course = idOf(plan);
+        if (!learner || (plan.overview && plan.overview.access !== "active")) return;
         await halt(course);
         const before = saved.get(course);
         const round = before ? before.round + (before.savedAt === null ? 0 : 1) : 1;
-        const record: Saved = { version: 1, overview: plan.overview, tracks: plan.tracks, chapters: plan.chapters, bytes: plan.bytes, round, savedAt: null, without: 0, going: true };
+        const record: Saved = { version: 1, ...plan, round, savedAt: null, without: 0, going: true };
         describe(course, record, "waiting", state.courses[course]?.bytes ?? 0);
         try {
           await keep(course, record);
         } catch {
-          return show(course, { status: "failed", problem: "This phone could not save the course. Check that it has free room." });
+          return show(course, { status: "failed", problem: `This phone could not save the ${plan.overview ? "course" : "book"}. Check that it has free room.` });
         }
         enqueue(course);
       }),
@@ -493,14 +506,15 @@ export function createDownloads(options: {
       if (overview.access !== "active" || !overview.syllabus) return downloads.remove(course);
       await inTurn(async () => {
         const current = saved.get(course);
-        if (learner && current) await keep(course, { ...current, overview });
+        if (learner && current?.overview) await keep(course, { ...current, overview });
       });
     },
 
     overview: (course: string): CourseOverview | null => saved.get(course)?.overview ?? null,
+    audiobook: (slug: string): Audiobook | null => saved.get(audiobookId(slug))?.audiobook ?? null,
     tracks: (course: string): Track[] | null => saved.get(course)?.tracks ?? null,
     newIn: (plan: Plan): number => {
-      const record = saved.get(plan.overview.course.slug);
+      const record = saved.get(idOf(plan));
       return record ? newSince(record, plan) : 0;
     },
     /** The phone's own copy of a recording. */

@@ -1,4 +1,4 @@
-import type { AuthSession, BoardCategory, ChapterDownload, CourseOverview, Dashboard, Game, Gamification, Highlight, Leaderboard, SessionUser, VoiceSession } from "./api-types";
+import type { Audiobook, AuthSession, BoardCategory, ChapterDownload, CourseOverview, Dashboard, Game, Gamification, Highlight, Leaderboard, SessionUser, VoiceSession } from "./api-types";
 
 export class ApiError extends Error {
   constructor(
@@ -75,6 +75,8 @@ export function createApi({ baseUrl, token, onSignedOut, fetch: send = fetch, ti
     course: (slug: string) => call<CourseOverview>("GET", `/courses/${encodeURIComponent(slug)}/overview`),
     /** A lesson to keep on the phone. Asking for it does not start the lesson or mark anything as seen. */
     chapterDownload: (course: string, chapter: string) => call<ChapterDownload>("GET", `/courses/${encodeURIComponent(course)}/chapters/${encodeURIComponent(chapter)}/download`),
+    audiobooks: () => call<{ audiobooks: Audiobook[] }>("GET", "/audiobooks"),
+    audiobook: (slug: string) => call<Audiobook>("GET", `/audiobooks/${encodeURIComponent(slug)}`),
     games: () => call<{ games: Game[] }>("GET", "/games"),
     voiceSessions: () => call<{ sessions: VoiceSession[] }>("GET", "/voice/sessions?limit=20"),
     leaderboard: (category: BoardCategory) => call<Leaderboard>("GET", `/learner/leaderboards?category=${category}&scope=global`),

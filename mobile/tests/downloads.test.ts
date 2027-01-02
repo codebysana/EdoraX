@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ApiError, OFFLINE } from "../src/lib/api";
-import type { CourseOverview } from "../src/lib/api-types";
-import { createDownloads, newSince, orSaved, planFor, size, statusIn, TEXT_BYTES, type Disk } from "../src/lib/downloads";
+import type { Audiobook, CourseOverview } from "../src/lib/api-types";
+import { audiobookId, bookFromAudiobook } from "../src/lib/audiobooks";
+import { createDownloads, newSince, orSaved, planFor, planForAudiobook, size, statusIn, TEXT_BYTES, type Disk } from "../src/lib/downloads";
 import type { Track } from "../src/lib/listening";
 
 const track = (chapter: string, version = 1): Track => ({ chapter, title: chapter, module: "One", minutes: 5, src: `https://audio.test/net/${chapter}.v${version}.mp3`, bytes: 1000 });
@@ -80,8 +81,8 @@ beforeEach(async () => {
 });
 const start = async (plan = planOf()) => {
   await store.start(plan);
-  await settled(store, plan.overview.course.slug);
-  return store.get().courses[plan.overview.course.slug]!;
+  await settled(store, plan.overview!.course.slug);
+  return store.get().courses[plan.overview!.course.slug]!;
 };
 
 describe("what a download holds", () => {
@@ -414,4 +415,84 @@ it("finds the status in what each phone says about a refused address", () => {
   expect(statusIn("response has status 503")).toBe(503);
   expect(statusIn("server returned HTTP 404")).toBe(404);
   expect(statusIn("The network connection was lost.")).toBeNull();
+});
+
+describe("an audiobook", () => {
+  const audiobook = (ids = ["t1", "t2"], slug = "net"): Audiobook => ({
+    slug,
+    title: "Out Loud",
+    description: null,
+    authorName: "Sara Khan",
+    category: "TECH",
+    totalSeconds: 600,
+    tracks: ids.map((id, at) => ({ id, title: id, position: at + 1, durationSeconds: 300, bytes: 1000, src: `/api/v1/audiobooks/${slug}/tracks/${id}/audio` })),
+  });
+  const planOfBook = (ids?: string[], slug?: string) => planForAudiobook(audiobook(ids, slug), bookFromAudiobook(audiobook(ids, slug), "https://edorax.test").tracks)!;
+  const id = audiobookId("net");
+  const startBook = async (plan = planOfBook()) => {
+    await store.start(plan);
+    await settled(store, id);
+    return store.get().courses[id]!;
+  };
+
+  it("keeps every chapter in a file of its own, and asks for no lesson text", async () => {
+    expect(await startBook()).toMatchObject({ status: "saved", bytes: 2000, total: 2000, recordings: 2, title: "Out Loud", audiobook: { slug: "net", author: "Sara Khan", label: "Tech" } });
+    expect(p.names()).toEqual([`courses/u1/${id}/audio/t1.mp3`, `courses/u1/${id}/audio/t2.mp3`, `courses/u1/${id}/course.json`]);
+    expect(p.asked).toEqual([]);
+    expect(store.recording("https://edorax.test/api/v1/audiobooks/net/tracks/t2/audio")).toBe(`file:///courses/u1/${id}/audio/t2.mp3`);
+    expect(store.audiobook("net")).toMatchObject({ slug: "net", authorName: "Sara Khan" });
+  });
+
+  it("never shares anything with a course of the same name", async () => {
+    await start();
+    await startBook();
+    expect(store.overview("net")?.course.title).toBe("Networking");
+    expect(store.overview(id)).toBeNull();
+    await store.remove("net");
+    expect(store.get().courses[id]?.status).toBe("saved");
+    expect(p.names().every((name) => name.startsWith(`courses/u1/${id}/`))).toBe(true);
+    await start();
+    await store.remove(id);
+    expect(store.get().courses.net?.status).toBe("saved");
+    expect(store.audiobook("net")).toBeNull();
+  });
+
+  it("is still there after the app was closed, and goes with signing out", async () => {
+    await startBook();
+    const again = p.make();
+    await again.open("u1");
+    expect(again.get().courses[id]).toMatchObject({ status: "saved", audiobook: { slug: "net" } });
+    expect(again.audiobook("net")?.tracks).toHaveLength(2);
+    await again.clear();
+    expect(p.names()).toEqual([]);
+  });
+
+  it("carries on from the chapter where it was cut off", async () => {
+    p.onFetch = async (url) => {
+      if (url.includes("/t2/")) throw offline();
+    };
+    expect(await startBook()).toMatchObject({ status: "failed" });
+    p.onFetch = async () => undefined;
+    p.fetched.length = 0;
+    store.resume(id);
+    await settled(store, id);
+    expect(p.fetched).toEqual(["https://edorax.test/api/v1/audiobooks/net/tracks/t2/audio"]);
+    expect(store.get().courses[id]?.status).toBe("saved");
+  });
+
+  it("says when there is not enough room, and what is new", async () => {
+    p.room = 1000;
+    expect((await startBook()).problem).toMatch(/^Not enough room on this phone\. The book needs /);
+    p.room = null;
+    store.resume(id);
+    await settled(store, id);
+    expect(store.newIn(planOfBook())).toBe(0);
+    expect(store.newIn(planOfBook(["t1", "t2", "t3"]))).toBe(1);
+  });
+
+  it("has nothing to keep without chapters, and refuses a strange name", async () => {
+    expect(planForAudiobook(audiobook([]), [])).toBeNull();
+    await expect(store.start(planOfBook(["t1"], "../up"))).resolves.toBeUndefined();
+    expect(p.names()).toEqual([]);
+  });
 });

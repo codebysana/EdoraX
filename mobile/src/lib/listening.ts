@@ -1,10 +1,11 @@
 import type { SyllabusModule } from "./api-types";
+import type { AudiobookMark } from "./audiobooks";
 
 // Listen-along audio: which recording belongs to a chapter, and where to pick it up again.
 // The rules match the website (frontend/src/lib/narration.ts and audiobooks.ts).
 
-/** `bytes` is the size of the recording, when the list says it. */
-export type Track = { chapter: string; title: string; module: string; minutes: number; src: string; bytes?: number };
+/** `bytes` is the size of the recording, when the list says it. `file` is its name on the phone, when its address does not end in one. */
+export type Track = { chapter: string; title: string; module: string; minutes: number; src: string; bytes?: number; file?: string };
 /** Position and length in seconds, and whether it was heard to the end. */
 export type TrackState = { p: number; d: number; done?: boolean };
 /** Saved per course on this phone: the chapter heard last, when, and every chapter's position. */
@@ -89,15 +90,15 @@ export function readListenState(raw: string | null): ListenState | null {
   }
 }
 
-/** What a learner heard last, in any course: enough to offer it again before anything has loaded. */
-export type LastHeard = { course: string; courseTitle: string; coverUrl: string | null; title: string; position: number; duration: number };
+/** What a learner heard last, in any course or audiobook: enough to offer it again before anything has loaded. */
+export type LastHeard = { course: string; audiobook?: AudiobookMark; courseTitle: string; coverUrl: string | null; title: string; position: number; duration: number };
 
 /** After a chapter's end that is the next chapter. After the last one there is nothing to carry on with. */
-export function lastHeard(book: { course: string; title: string; coverUrl?: string | null; tracks: readonly Track[] }, index: number, position: number, duration: number): LastHeard | null {
+export function lastHeard(book: { course: string; title: string; coverUrl?: string | null; audiobook?: AudiobookMark; tracks: readonly Track[] }, index: number, position: number, duration: number): LastHeard | null {
   const over = duration > 0 && position >= duration - 3;
   const track = book.tracks[over ? index + 1 : index];
   if (!track) return null;
-  return { course: book.course, courseTitle: book.title, coverUrl: book.coverUrl ?? null, title: track.title, position: over ? 0 : Math.max(0, Math.floor(position)), duration: over || duration <= 0 ? track.minutes * 60 : Math.floor(duration) };
+  return { course: book.course, ...(book.audiobook ? { audiobook: book.audiobook } : {}), courseTitle: book.title, coverUrl: book.coverUrl ?? null, title: track.title, position: over ? 0 : Math.max(0, Math.floor(position)), duration: over || duration <= 0 ? track.minutes * 60 : Math.floor(duration) };
 }
 
 export function readLastHeard(raw: string | null): LastHeard | null {
@@ -106,7 +107,9 @@ export function readLastHeard(raw: string | null): LastHeard | null {
     const value = record(JSON.parse(raw));
     if (!value || typeof value.course !== "string" || typeof value.courseTitle !== "string" || typeof value.title !== "string") return null;
     if (typeof value.position !== "number" || typeof value.duration !== "number") return null;
-    return { course: value.course, courseTitle: value.courseTitle, coverUrl: typeof value.coverUrl === "string" ? value.coverUrl : null, title: value.title, position: value.position, duration: value.duration };
+    const mark = record(value.audiobook);
+    if (mark && (typeof mark.slug !== "string" || typeof mark.author !== "string" || typeof mark.label !== "string")) return null;
+    return { course: value.course, ...(mark ? { audiobook: mark as AudiobookMark } : {}), courseTitle: value.courseTitle, coverUrl: typeof value.coverUrl === "string" ? value.coverUrl : null, title: value.title, position: value.position, duration: value.duration };
   } catch {
     return null;
   }

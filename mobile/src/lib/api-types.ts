@@ -121,3 +121,14 @@ export type CourseOverview = {
 
 /** The part of a downloaded lesson the app keeps. No content means the lesson is not open yet. */
 export type ChapterDownload = { lesson: { content: { source: string } | null } };
+
+/** A book made to be heard. `src` is a path on the website that plays without signing in. */
+export type Audiobook = {
+  slug: string;
+  title: string;
+  description: string | null;
+  authorName: string;
+  category: string;
+  totalSeconds: number;
+  tracks: { id: string; title: string; position: number; durationSeconds: number; bytes: number; src: string }[];
+};

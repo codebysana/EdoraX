@@ -1,14 +1,14 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { LiveDot } from "@/components/dot";
 import { ListGhost } from "@/components/ghosts";
 import { Fill } from "@/components/motion";
+import { PageTabs } from "@/components/page-tabs";
 import { Screen } from "@/components/screen";
 import { color, font, gutter, touch } from "@/components/theme";
 import { Button, Empty, Link, Notice, ProgressBar, Rows, Section, Stale, T } from "@/components/ui";
 import type { BoardCategory, BoardEntry, Gamification, League } from "@/lib/api-types";
 import { chase, place, tierName } from "@/lib/progress";
-import { feel } from "@/state/feel";
 import { api } from "@/state/session";
 import { useLoad } from "@/state/use-load";
 
@@ -58,16 +58,7 @@ export default function RanksScreen() {
       {data ? <Stale error={error} onRetry={reload} /> : null}
       {problem ? <Notice tone="error">{problem}</Notice> : null}
 
-      {/* Three names share one line, so they only grow as far as they fit. */}
-      <View role="tablist" aria-label="Leaderboard" style={styles.tabs}>
-        {BOARDS.map(({ id, label }) => (
-          <Pressable key={id} role="tab" aria-selected={id === category} onPress={() => (feel.tick(), setCategory(id))} style={[styles.tab, id === category && styles.tabOn]}>
-            <T tone="label" maxFontSizeMultiplier={1.4} style={id === category ? styles.tabOnText : { color: color.muted }}>
-              {label}
-            </T>
-          </Pressable>
-        ))}
-      </View>
+      <PageTabs label="Leaderboard" tabs={BOARDS} now={category} onPick={setCategory} />
 
       {!data ? (
         error ? (
@@ -226,10 +217,6 @@ function Growth({ you }: { you: Gamification }) {
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
-  tabs: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -gutter, paddingHorizontal: gutter - 12, borderBottomWidth: 1, borderBottomColor: color.line, marginTop: -12 },
-  tab: { minHeight: touch, paddingHorizontal: 12, justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent", marginBottom: -1 },
-  tabOn: { borderBottomColor: color.cobalt },
-  tabOnText: { color: color.ink, fontFamily: font.bold },
   league: { marginHorizontal: -gutter, marginTop: -28, padding: gutter, paddingVertical: 24, gap: 12, backgroundColor: color.ink },
   leagueTop: { flexDirection: "row", alignItems: "center", gap: 16 },
   white: { color: "#FFFFFF" },

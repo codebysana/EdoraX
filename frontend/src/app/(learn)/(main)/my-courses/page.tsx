@@ -39,7 +39,7 @@ export default async function MenteeCoursesPage({
         <p className="mt-4 text-base text-muted-foreground">
           Teach a class?{" "}
           <Link href="/organizations" className="font-bold text-primary underline-offset-4 hover:underline">
-            Create an organisation.
+            See how to get an organisation.
           </Link>
         </p>
       )}

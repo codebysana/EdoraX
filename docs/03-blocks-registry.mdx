@@ -50,28 +50,34 @@ chapter it can be answered inline; in quiz-chapter mode its answer is held until
 the quiz at the end.
 
 ```mdx
-<Quiz id="01J8..." type="single">
-  In a multi-vendor system, who owns the product inventory record?
-  <Option correct>The vendor</Option>
-  <Option>The platform</Option>
-  <Option>The customer</Option>
-  <Explanation>
-    Vendors own their catalog. The platform owns the *order*, which may
-    span multiple vendors' inventory.
-  </Explanation>
-</Quiz>
+<Quiz
+  id="01J8..."
+  quizType="single"
+  prompt="In a multi-vendor system, who owns the product inventory record?"
+  options={[{"id":"a","label":"The vendor"},{"id":"b","label":"The platform"},{"id":"c","label":"The customer"}]}
+  correctOptionIds={["a"]}
+  explanation="Vendors own their catalog. The platform owns the order, which may span multiple vendors' inventory."
+/>
 ```
 
-- Types: `single`, `multiple`, `true-false`.
+Every setting is a prop. Child tags such as `<Option>` or `<Explanation>` are not components, so a
+chapter that uses them fails to publish.
+
+- Types (`quizType`): `single`, `multiple`, `true-false`.
 - Auto-graded on submission. Regular chapters reveal feedback immediately after the block is
   submitted; quiz-chapter mode reveals feedback after the final quiz submission.
-- Config: `options[]`, `correctOptionIds[]`, `explanation`, `allowRetry` (default `true`), `shuffle`
-  (default `false`).
+- Config: `prompt`, `options[]` (`id`, `label`), `correctOptionIds[]`, `explanation`, `allowRetry`
+  (default `true`).
 - Completion: answered (correctness recorded but does not block by default).
 - Reports: per-block correct rate; flags blocks where >50% of the cohort got it wrong ("confusing
   content" signal — see [`06-reports.mdx`](06-reports.mdx)).
 
-## `<Test>` — MCQ assessment
+## `<Test>` — MCQ assessment (not built yet)
+
+> **Not implemented.** `TEST` exists in the Prisma schema, but there is no block definition for it
+> (`server/src/shared/blocks/definitions.ts`) and `<Test>` / `<Question>` are not in the component
+> allowlist, so a chapter using them fails to publish. The design below is the plan. For graded
+> questions today, use a quiz-mode chapter of `<Quiz>` blocks.
 
 A gated, multi-question assessment. Higher stakes than a quiz.
 
@@ -101,32 +107,37 @@ A gated, multi-question assessment. Higher stakes than a quiz.
 The mentee has to go read something and confirm it.
 
 ```mdx
-<MustRead id="01J8..." url="https://stripe.com/docs/connect" minSeconds={60}>
-  Stripe Connect — read the "Separate charges and transfers" section.
-  <Checkpoint>I understand how funds are split between vendors.</Checkpoint>
-</MustRead>
+<MustRead
+  id="01J8..."
+  title="Stripe Connect: separate charges and transfers"
+  url="https://stripe.com/docs/connect"
+  description="Read how funds are split between vendors before the next chapter."
+  source="Stripe docs"
+  readMinutes={8}
+/>
 ```
 
-- Renders as a card: title, source link (opens in new tab), and a checkbox.
-- `minSeconds` — the checkbox stays disabled for N seconds after the link is opened. **Honest-effort
-  nudge, not enforcement** — be explicit with users that this is an honor system, not surveillance.
-- Optional `<Checkpoint>` — the checkbox label becomes an attestation statement instead of "I read
-  this".
-- Optional `requireNote` — mentee must write one takeaway sentence, turning it into a light open
-  question.
-- Completion: checked (+ note submitted if required).
-- Reports: read/unread, time-to-check, note content.
+- Renders as a card: title, description, source link (opens in a new tab), and a confirm button.
+- Config: `title`, `description`, `url` (required); `source`, `readMinutes`, `required` (default
+  `true`) optional.
+- Completion: the learner confirms they read it. It is an honour system, not tracking.
+- Not built yet: a minimum reading time, an attestation label, or a required takeaway note.
+- Completion counts toward chapter progress like any other required block.
 
 ## `<OpenQuestion>` — free-text answer (mentor-reviewed or LLM-graded)
 
 Default path is human review. Quiz `type: short` fences may opt into instant BYOK LLM grading.
 
 ```mdx
-<OpenQuestion id="01J8..." minWords={80} rubric="Mentions vendor payouts, order splitting, and inventory ownership.">
-  Explain how you would model an order that contains items from three
-  different vendors. What happens if one vendor cancels?
-</OpenQuestion>
+<OpenQuestion
+  id="01J8..."
+  prompt="Explain how you would model an order that contains items from three different vendors. What happens if one vendor cancels?"
+  minWords={80}
+  rubric="Mentions vendor payouts, order splitting, and inventory ownership."
+/>
 ```
+
+The question goes in `prompt`, not between the tags.
 
 - Markdown-capable textarea, autosaves a draft, explicit submit.
 - Config: `minWords`, `maxWords?`, `rubric` (mentor-only), `sampleAnswer?` (server-only),

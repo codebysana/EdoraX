@@ -1,19 +1,10 @@
 import Link from "next/link";
-import {
-  Activity,
-  CalendarDays,
-  Clock3,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
 import type { CourseActivityView } from "@/shared/api/teach";
-import { CoursePageHeader } from "@/components/teach/course-page-header";
-import { withCourseReturn } from "@/lib/course-return-link";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { TeachIcon } from "@/components/teach/teach-icons";
+import { CoursePageHeader, teachActionClass } from "@/components/teach/course-page-header";
+import { CourseActivityGrid } from "@/components/teach/insights/course-activity-grid";
 import { requireTeachSurface } from "@/server/auth/guards";
 import { serverApiFetchCourse } from "@/lib/course-fetch";
-import { formatStudyHours } from "@/lib/format-study-duration";
 
 export default async function CourseActivityPage({
   params,
@@ -22,213 +13,51 @@ export default async function CourseActivityPage({
 }) {
   const { courseSlug } = await params;
   await requireTeachSurface();
-  const { course, days, rows, metrics, hasActivity } =
-    await serverApiFetchCourse<CourseActivityView>(
-      `/api/v1/teach/courses/${encodeURIComponent(courseSlug)}/activity`,
-    );
+  const activity = await serverApiFetchCourse<CourseActivityView>(
+    `/api/v1/teach/courses/${encodeURIComponent(courseSlug)}/activity`
+  );
+  const { course, rows } = activity;
 
   return (
-    <div className="space-y-7 pb-12">
+    <div className="w-full space-y-6 pb-16">
       <CoursePageHeader
         breadcrumbs={[
           { label: course.title, href: `/courses/${course.slug}/reports` },
-          { label: "Insights" },
-          { label: "Daily activity" },
+          { label: "Insights", href: `/courses/${course.slug}/reports` },
+          { label: "Daily activity grid" },
         ]}
-        title="Daily activity"
-        description="A 14-day estimate of learner study time. Treat it as an activity signal. Course progress is based on completed work."
+        title="Daily activity grid"
+        description="A 14-day per-learner breakdown of estimated study minutes. Use Overview for the cohort trend."
+        actions={
+          <Link
+            href={`/courses/${encodeURIComponent(course.slug)}/reports`}
+            className={teachActionClass("secondary")}
+          >
+            <TeachIcon name="arrowLeft" />
+            Back to Overview
+          </Link>
+        }
       />
 
       {rows.length === 0 ? (
-        <div className="flex flex-col items-center rounded-2xl border border-dashed bg-card/50 px-6 py-16 text-center">
-          <span className="grid size-12 place-items-center rounded-2xl border bg-background">
-            <Activity className="size-5 text-muted-foreground" />
+        <div className="flex flex-col items-center rounded-xl border border-dashed bg-card/50 px-6 py-16 text-center">
+          <span className="grid size-12 place-items-center rounded-xl border bg-background text-muted-foreground">
+            <TeachIcon name="activity" className="size-5" />
           </span>
-          <h2 className="mt-4 text-base font-semibold">
-            No learners to track yet
-          </h2>
+          <h2 className="mt-4 text-base font-semibold">No learners to track yet</h2>
           <p className="mt-1 max-w-sm text-sm leading-6 text-muted-foreground">
-            Activity appears after learners enroll and begin working through the
-            course.
+            Activity appears after learners enroll and begin working through the course.
           </p>
           <Link
-            href={`/courses/${course.slug}/mentees`}
-            className={cn(buttonVariants({ size: "lg" }), "mt-5")}
+            href={`/courses/${encodeURIComponent(course.slug)}/mentees`}
+            className={teachActionClass("primary", "mt-5")}
           >
             Invite learners
           </Link>
         </div>
       ) : (
-        <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <ActivityMetric
-              icon={Users}
-              label="Active learners"
-              value={`${metrics.activeLearners}/${metrics.learnerCount}`}
-              detail="Active in the last 7 days"
-            />
-            <ActivityMetric
-              icon={Clock3}
-              label="Estimated study time"
-              value={formatStudyHours(metrics.totalSeconds)}
-              detail="Across the last 14 days"
-            />
-            <ActivityMetric
-              icon={Activity}
-              label="Estimated average per learner"
-              value={formatStudyHours(metrics.averageSeconds)}
-              detail="Across this period"
-            />
-            <ActivityMetric
-              icon={CalendarDays}
-              label="Estimated today"
-              value={formatStudyHours(metrics.todaySeconds)}
-              detail="Recorded in UTC"
-            />
-          </div>
-
-          <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-            <div className="flex flex-col gap-3 border-b px-5 py-4 sm:flex-row sm:items-end sm:justify-between sm:px-6">
-              <div>
-                <h2 className="text-base font-semibold">Learner activity</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Each cell shows active study minutes for that UTC day.
-                </p>
-              </div>
-              <ActivityLegend />
-            </div>
-            {/* The newest days are on the right. A right-to-left scroll box opens at that end, so a phone
-                shows this week first; the table itself still reads left to right. */}
-            <div className="overflow-x-auto [direction:rtl]">
-              <table className="w-full min-w-[900px] text-sm [direction:ltr]">
-                <thead>
-                  <tr className="border-b bg-muted/30 text-left text-xs text-muted-foreground">
-                    <th className="sticky left-0 z-10 w-28 min-w-28 bg-muted/95 px-3 py-3 font-medium backdrop-blur sm:w-auto sm:min-w-44 sm:px-6">
-                      Learner
-                    </th>
-                    {days.map((day) => (
-                      <th
-                        key={day}
-                        className="px-1.5 py-3 text-center font-normal"
-                      >
-                        <span className="block text-[10px] uppercase tracking-wide">
-                          {new Date(`${day}T12:00:00Z`).toLocaleDateString(
-                            undefined,
-                            { weekday: "short" },
-                          )}
-                        </span>
-                        <span className="mt-0.5 block font-medium text-foreground">
-                          {new Date(`${day}T12:00:00Z`).toLocaleDateString(
-                            undefined,
-                            { month: "numeric", day: "numeric" },
-                          )}
-                        </span>
-                      </th>
-                    ))}
-                    <th className="sticky right-0 min-w-14 bg-muted/95 px-2 py-3 text-right font-medium backdrop-blur sm:min-w-20 sm:px-4">
-                      Total
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {rows.map((row) => (
-                    <tr key={row.enrollmentId} className="group transition-colors hover:bg-muted/30">
-                      <td className="sticky left-0 z-10 w-28 min-w-28 bg-card px-3 py-3 transition-colors group-hover:bg-muted/30 sm:w-auto sm:px-6">
-                        <Link
-                          href={withCourseReturn(`/courses/${course.slug}/mentees/${row.enrollmentId}`, "activity")}
-                          className="block max-w-[5.5rem] truncate py-1 font-medium underline-offset-2 hover:underline sm:max-w-44 sm:py-0"
-                        >
-                          {row.label}
-                        </Link>
-                        {row.email && row.email !== row.label ? (
-                          <span className="hidden max-w-44 truncate text-xs text-muted-foreground sm:block">{row.email}</span>
-                        ) : null}
-                      </td>
-                      {days.map((day, index) => {
-                        const seconds = row.seconds[index] ?? 0;
-                        const minutes = Math.round(seconds / 60);
-                        return (
-                          <td key={day} className="px-1.5 py-3 text-center">
-                            <span
-                              className={cn(
-                                "inline-grid size-9 place-items-center rounded-lg text-[11px] font-medium tabular-nums",
-                                activityCellClass(seconds),
-                              )}
-                              title={`${day}: ${formatStudyHours(seconds)}`}
-                              aria-label={`${day}, ${formatStudyHours(seconds)}`}
-                            >
-                              {seconds > 0 ? minutes : "—"}
-                            </span>
-                          </td>
-                        );
-                      })}
-                      <td className="sticky right-0 min-w-14 whitespace-nowrap bg-card px-2 py-3 text-right text-xs font-medium tabular-nums transition-colors group-hover:bg-muted/30 sm:min-w-20 sm:px-4">
-                        {formatStudyHours(row.totalSeconds)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          {!hasActivity ? (
-            <div className="rounded-xl border border-dashed bg-muted/20 p-6 text-center text-sm text-muted-foreground">
-              No study sessions were recorded in this 14-day window. The
-              enrolled learners remain visible so you can follow up directly.
-            </div>
-          ) : null}
-        </>
+        <CourseActivityGrid activity={activity} />
       )}
     </div>
   );
-}
-
-function ActivityMetric({
-  icon: Icon,
-  label,
-  value,
-  detail,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-  detail: string;
-}) {
-  return (
-    <div className="rounded-2xl border bg-card p-4 shadow-sm">
-      <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-        <Icon className="size-4" /> {label}
-      </div>
-      <p className="mt-3 text-2xl font-semibold tracking-tight tabular-nums">
-        {value}
-      </p>
-      <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
-    </div>
-  );
-}
-
-function ActivityLegend() {
-  return (
-    <div
-      className="flex items-center gap-1.5 text-[11px] text-muted-foreground"
-      aria-label="Activity intensity legend"
-    >
-      <span>Less</span>
-      <span className="size-3 rounded-sm bg-muted" />
-      <span className="size-3 rounded-sm bg-foreground/10" />
-      <span className="size-3 rounded-sm bg-foreground/25" />
-      <span className="size-3 rounded-sm bg-foreground/50" />
-      <span className="size-3 rounded-sm bg-foreground" />
-      <span>More</span>
-    </div>
-  );
-}
-
-function activityCellClass(seconds: number): string {
-  if (seconds <= 0) return "bg-muted/60 text-muted-foreground/60";
-  if (seconds < 15 * 60) return "bg-foreground/10 text-foreground";
-  if (seconds < 30 * 60) return "bg-foreground/20 text-foreground";
-  if (seconds < 60 * 60) return "bg-foreground/50 text-background";
-  return "bg-foreground text-background";
 }

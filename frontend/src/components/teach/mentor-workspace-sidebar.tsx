@@ -329,25 +329,13 @@ export function MentorWorkspaceSidebar({
           label: "Overview",
           href: `${courseBase}/reports`,
           icon: "overview",
-          active: pathname.includes("/reports"),
+          active: pathname.includes("/reports") || pathname.includes("/activity"),
         },
         {
           label: "Where learners struggle",
           href: `${courseBase}/diagnostics`,
           icon: "diagnostics",
-          active: pathname.includes("/diagnostics"),
-        },
-        {
-          label: "Learner scores",
-          href: `${courseBase}/scores`,
-          icon: "scores",
-          active: pathname.includes("/scores"),
-        },
-        {
-          label: "Daily activity",
-          href: `${courseBase}/activity`,
-          icon: "activity",
-          active: pathname.includes("/activity"),
+          active: pathname.includes("/diagnostics") || pathname.includes("/scores"),
         },
       ]
     : [];

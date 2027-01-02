@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeAddResult, emailsIn } from "@/components/classes/add-learners-dialog";
+import { countUniqueLearners, describeAddResult, emailsIn } from "@/components/classes/add-learners-dialog";
 
 describe("emailsIn", () => {
   it("finds every distinct email in pasted text, lower-cased", () => {
@@ -8,6 +8,20 @@ describe("emailsIn", () => {
 
   it("returns nothing for text without emails", () => {
     expect(emailsIn("Ada, Ben")).toEqual([]);
+  });
+});
+
+describe("countUniqueLearners", () => {
+  const ada = { userId: "u1", name: "Ada", email: "Ada@School.edu" };
+  const ben = { userId: "u2", name: "Ben", email: null };
+
+  it("deduplicates a learner who is both picked and pasted by email", () => {
+    expect(countUniqueLearners([ada, ben], ["ada@school.edu", "cara@school.edu"])).toBe(3);
+  });
+
+  it("counts picked learners and pasted emails when there is no overlap", () => {
+    expect(countUniqueLearners([ben], ["cara@school.edu"])).toBe(2);
+    expect(countUniqueLearners([], [])).toBe(0);
   });
 });
 

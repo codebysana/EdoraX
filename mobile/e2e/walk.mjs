@@ -123,7 +123,7 @@ await step("Learn", async () => {
   await sleep(1000);
   picture("learn-end");
 });
-for (const [name, words] of [["Practice", "Two Dozen"], ["Listen", "Networking"], ["Ranks", "Hamza"], ["You", "Highlights and notes"]]) {
+for (const [name, words] of [["Practice", "Two Dozen"], ["Listen", "Signals, Out Loud"], ["Ranks", "Hamza"], ["You", "Highlights and notes"]]) {
   await step(name, async () => {
     await tab(name);
     await find(words);
@@ -310,6 +310,110 @@ await step("the small player can be put away once it is paused", async () => {
   must(!(look() ?? []).some((node) => node.words.includes("Open the player")), "It is still there");
   must(!media()?.playing, "It still plays");
 });
+/** A made-up audiobook. Found by its author, whom nothing else on a page names. It has the name of the Networking course on the server. */
+const AUTHOR = "Omar Farooq";
+/** What the Networking course offers to carry on with. */
+async function courseResume() {
+  await home();
+  await tab("Listen");
+  await tap("Courses");
+  await find("Networking");
+  picture("listen-courses");
+  await tap("Networking");
+  return (await find("Resume: ")).words;
+}
+let courseWas = "";
+await step("an audiobook: its page, and its sound", async () => {
+  courseWas = await courseResume();
+  await home();
+  await tab("Listen");
+  await find(AUTHOR);
+  await sleep(1000);
+  picture("audiobooks");
+  await tap(AUTHOR);
+  await find("Start listening");
+  await find("Chapter 3, 1 min", { scroll: true });
+  await sleep(800);
+  picture("audiobook");
+  await tap("Start listening");
+  await sleep(5000);
+  const now = media();
+  must(now?.playing, `It does not play: ${now?.raw}`);
+  must(now.words.includes("The first signal"), `The lock screen says: ${now.words}`);
+  return now.words;
+});
+await step("an audiobook keeps its place after the app was closed", async () => {
+  key(127);
+  await sleep(1500);
+  await tap("Play Noise on the line", { scroll: true });
+  await sleep(9000);
+  key(127);
+  await sleep(1500);
+  const before = media()?.position ?? 0;
+  must(before > 4, `It only got to ${before}s`);
+  await home();
+  await tab("Listen");
+  picture("audiobooks-started");
+  await tap(AUTHOR);
+  await find("Resume: Noise on the line");
+  await find("stopped at", { scroll: true });
+  picture("audiobook-resume");
+  await tap("Resume: Noise on the line");
+  await sleep(4000);
+  const after = media();
+  key(127);
+  must(after?.words.includes("Noise on the line"), `It plays: ${after?.words}`);
+  must(after.position >= before - 1, `It was at ${before}s, and began again at ${after.position}s`);
+  return `from ${before}s to ${after.position}s`;
+});
+await step("an audiobook in the player goes on to the next chapter by itself", async () => {
+  await sleep(1500);
+  await tap("Open the player");
+  await find("2 of 3");
+  picture("audiobook-player");
+  must(!(look() ?? []).some((node) => node.words.includes("Read this chapter")), "It offers a text, and a book has none");
+  await tap("Forward 30 seconds");
+  key(126);
+  await sleep(26_000);
+  key(127);
+  await sleep(1500);
+  await find("3 of 3");
+  key(4);
+  await sleep(1000);
+});
+await step("the course with the same name kept its own place", async () => {
+  const now = await courseResume();
+  must(courseWas && now === courseWas, `It said "${courseWas}" before the book, and "${now}" after`);
+  return now;
+});
+await step("an audiobook on the phone plays without internet", async () => {
+  const kept = () => shell(`ls -R /data/data/${APP}/files/courses`).split(/\r?\n/).filter((name) => /^networking-t\d\.mp3$/.test(name)).length;
+  const courses = recordings();
+  await home();
+  await tab("Listen");
+  await tap(AUTHOR);
+  await tap("Download, about", { scroll: true });
+  await find("On this phone", { seconds: 60 });
+  picture("audiobook-downloaded");
+  must(kept() === 3, `${kept()} of its 3 chapters are on the phone`);
+  must(recordings() === courses + 3, `There were ${courses} recordings, and now ${recordings()}`);
+  offline();
+  close();
+  open();
+  await sleep(6000);
+  await tab("Listen");
+  await find("On this phone", { seconds: 40 });
+  await sleep(1000);
+  picture("offline-audiobooks");
+  await tap("Signals, Out Loud", { scroll: true });
+  await tap("Play The first signal", { scroll: true, seconds: 40 });
+  await sleep(4000);
+  const now = media();
+  picture("offline-audiobook");
+  key(127);
+  online();
+  must(now?.playing && now.words.includes("The first signal"), `It plays: ${now?.raw}`);
+});
 await step("without internet: the course, its text and its sound", async () => {
   offline();
   close();
@@ -360,6 +464,20 @@ for (const scale of ["1.3", "2.0"]) {
     picture(`letters-${scale}-ranks-lower`);
     off.push(...cutOff("the lower half of Ranks"));
     await tab("Listen");
+    await tap(AUTHOR, { scroll: true });
+    await sleep(2500);
+    picture(`letters-${scale}-audiobook`);
+    off.push(...cutOff("an audiobook"));
+    swipe(0.5);
+    await sleep(900);
+    picture(`letters-${scale}-audiobook-lower`);
+    off.push(...cutOff("the lower half of an audiobook"));
+    await home();
+    await tab("Listen");
+    await tap("Courses", { scroll: true });
+    await sleep(900);
+    picture(`letters-${scale}-listen-courses`);
+    off.push(...cutOff("the courses in Listen"));
     await tap("Communication", { scroll: true });
     await sleep(2500);
     picture(`letters-${scale}-course-audio`);

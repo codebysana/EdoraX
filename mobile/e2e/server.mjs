@@ -83,6 +83,23 @@ sound.write("data", 36);
 sound.writeUInt32LE(SECONDS * RATE, 40);
 const recordings = { version: 1, chapters: Object.fromEntries(chapters.map(({ slug }) => [slug, { file: `${slug}.mp3`, minutes: SECONDS / 60, bytes: sound.length }])) };
 
+/** Books that play without signing in. The first has the name of a course on purpose: the two must never share a place or a file. */
+const audiobook = (slug, title, authorName, category, names) => ({
+  slug,
+  title,
+  description: `A made-up book about ${names[0].toLowerCase()}, for people who would rather listen than read.`,
+  authorName,
+  category,
+  publishedAt: "2026-12-30T10:00:00Z",
+  totalSeconds: names.length * SECONDS,
+  tracks: names.map((name, index) => ({ id: `${slug}-t${index + 1}`, title: name, position: index + 1, durationSeconds: SECONDS, bytes: sound.length, src: `/api/v1/audiobooks/${slug}/tracks/${slug}-t${index + 1}/audio` })),
+});
+const audiobooks = [
+  audiobook("networking", "Signals, Out Loud", "Omar Farooq", "TECH", ["The first signal", "Noise on the line", "A clear answer"]),
+  audiobook("rest-and-focus", "Rest & Focus", "Zainab Haider", "SOFT_SKILLS", ["Why rest works", "An hour of focus"]),
+  audiobook("cloud-stories", "Designing Cloud Systems, Told as Stories: What Breaks First", "Bilal Siddiqui", "CLOUD_DEVOPS", ["One server", "Two servers"]),
+];
+
 const page = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font:18px sans-serif;margin:24px"><h1>${title}</h1>${body}</body></html>`;
 
 /** A field near the foot of the screen, where the keyboard comes up. */
@@ -156,6 +173,16 @@ function answer(method, url) {
   return undefined;
 }
 
+/** The recording, or the part of it that a player asks for. */
+async function play(request, response) {
+  await sleep(pace.recording);
+  const range = /bytes=(\d+)-(\d*)/.exec(request.headers.range ?? "");
+  if (!range) return response.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": sound.length, "Accept-Ranges": "bytes" }).end(sound);
+  const from = Number(range[1]);
+  const to = range[2] ? Number(range[2]) : sound.length - 1;
+  return response.writeHead(206, { "Content-Type": "audio/mpeg", "Content-Length": to - from + 1, "Content-Range": `bytes ${from}-${to}/${sound.length}` }).end(sound.subarray(from, to + 1));
+}
+
 export function start() {
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, `http://localhost:${PORT}`);
@@ -172,6 +199,13 @@ export function start() {
     }
     if (url.pathname === "/api/v1/auth/providers") return json(200, { success: true, data: { google: true, googleApp: true } });
     if (url.pathname === "/api/v1/auth/web-handoff" && request.method === "GET") return response.writeHead(302, { Location: url.searchParams.get("redirectTo"), "Set-Cookie": "session=made-up; Path=/; HttpOnly" }).end();
+    if (url.pathname === "/api/v1/audiobooks") return json(200, { success: true, data: { audiobooks } });
+    const [, bookSlug, trackId] = /^\/api\/v1\/audiobooks\/([^/]+)(?:\/tracks\/([^/]+)\/audio)?$/.exec(url.pathname) ?? [];
+    if (bookSlug) {
+      const book = audiobooks.find(({ slug }) => slug === bookSlug);
+      if (!book || (trackId && !book.tracks.some(({ id }) => id === trackId))) return json(404, { success: false, code: "NOT_FOUND", message: "Audiobook not found" });
+      return trackId ? play(request, response) : json(200, { success: true, data: book });
+    }
     if (url.pathname.startsWith("/api/v1/")) {
       if (request.headers.authorization !== "Bearer made-up" && !request.headers.cookie?.includes("session=made-up")) return json(401, { success: false, code: "UNAUTHENTICATED", message: "Not signed in" });
       const data = answer(request.method, url);
@@ -188,14 +222,7 @@ export function start() {
     const cover = /^\/cover\/(\d+)-(\d+)x(\d+)\.png$/.exec(url.pathname);
     if (cover) return send(200, "image/png", png(Number(cover[2]), Number(cover[3]), Number(cover[1])));
     if (url.pathname.endsWith("/manifest.json")) return json(200, recordings);
-    if (url.pathname.endsWith(".mp3")) {
-      await sleep(pace.recording);
-      const range = /bytes=(\d+)-(\d*)/.exec(request.headers.range ?? "");
-      if (!range) return response.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": sound.length, "Accept-Ranges": "bytes" }).end(sound);
-      const from = Number(range[1]);
-      const to = range[2] ? Number(range[2]) : sound.length - 1;
-      return response.writeHead(206, { "Content-Type": "audio/mpeg", "Content-Length": to - from + 1, "Content-Range": `bytes ${from}-${to}/${sound.length}` }).end(sound.subarray(from, to + 1));
-    }
+    if (url.pathname.endsWith(".mp3")) return play(request, response);
     const lesson = /^\/courses\/([^/]+)\/c(\d+)$/.exec(url.pathname);
     if (lesson) return send(200, "text/html", page(chapters[lesson[2]].title, `<p>The lesson as the website shows it.</p><p><a href="/courses/${lesson[1]}/c${Number(lesson[2]) + 1}">Next lesson</a></p><p><a href="/courses/${lesson[1]}/checkout">Buy more</a></p>${low("Your words")}`));
     if (url.pathname.startsWith("/puzzles/") || url.pathname === "/voice" || url.pathname === "/mock-interviews") return send(200, "text/html", page("A page of the website", `<p>${url.pathname}</p>${low("Your answer")}`));

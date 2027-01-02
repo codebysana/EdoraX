@@ -1,3 +1,4 @@
+import { hasFullCompletion } from "./completion.js";
 import type { Certificate, Prisma } from "../../generated/prisma/index.js";
 import { env } from "../../config/env.js";
 import { prisma } from "../../db/prisma.js";
@@ -147,7 +148,7 @@ export async function certificateEligibility(
 ): Promise<CertificateEligibility & { evidence: CertificateEvidence[] }> {
   if (!settings) return { offered: false, eligible: false, missing: [], evidence: [] };
   const missing: string[] = [];
-  if (!enrollment.completedAt && enrollment.percentComplete < 100) missing.push("Finish every chapter in the track.");
+  if (!hasFullCompletion(enrollment)) missing.push("Complete all required chapters and activities to reach 100%.");
 
   const skipped = await unchosenVersionChapters(enrollment);
   const capstones = await prisma.block.findMany({
@@ -245,7 +246,7 @@ export async function issueCertificateAutomatically(enrollmentId: string): Promi
     where: { id: enrollmentId },
     include: { certificate: true, user: { select: { id: true, name: true, email: true } }, course: { select: { id: true, slug: true, title: true, certificate: true, certificateTemplate: true, organizationId: true, mentor: { select: { name: true } } } } },
   });
-  if (!enrollment?.user || enrollment.certificate || (!enrollment.completedAt && enrollment.percentComplete < 100)) return;
+  if (!enrollment?.user || enrollment.certificate || !hasFullCompletion(enrollment)) return;
   const platform = await getPlatformCertificateSettings();
   const settings = settingsFor(enrollment.course, platform, await academyIssuer(enrollment.course.organizationId));
   if (!settings) return;

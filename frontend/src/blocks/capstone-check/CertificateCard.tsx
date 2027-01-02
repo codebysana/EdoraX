@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Award } from "lucide-react";
+import { Award, LockKeyhole } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
@@ -83,9 +83,15 @@ export function CertificateCard({ courseSlug }: { courseSlug: string }) {
       ) : state.eligibility.eligible ? (
         <p className="text-sm text-muted-foreground">Your certificate is being prepared. Refresh this page in a moment.</p>
       ) : (
-        <ul className="list-disc space-y-1 pl-5 text-sm leading-6 text-muted-foreground">
-          {state.eligibility.missing.map((item) => <li key={item}>{item}</li>)}
-        </ul>
+        <div className="space-y-2 rounded-lg border bg-muted/40 p-3" role="status">
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <LockKeyhole className="size-4" aria-hidden />
+            Certificate locked
+          </p>
+          <ul className="list-disc space-y-1 pl-5 text-sm leading-6 text-muted-foreground">
+            {state.eligibility.missing.map((item, index) => <li key={index}>{item}</li>)}
+          </ul>
+        </div>
       )}
       <RewardCelebrationDialog reward={celebration} onClose={() => setCelebration(null)} />
     </section>

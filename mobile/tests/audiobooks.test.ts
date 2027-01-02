@@ -136,6 +136,12 @@ describe("the same covers and words as the website", () => {
     expect(svg).toContain('font-family="DMSans_500Medium"');
     expect(svg).not.toMatch(/font-weight|style=/);
   });
+  // The phone's drawing library shows "&amp;" as it stands, and a "<" would begin a tag.
+  it("writes special letters as they are read", () => {
+    const svg = coverForPhone({ ...inputs[2]!, title: 'Ask "Why" & Wait' });
+    expect(svg).toContain(">A & B ‹C></text>");
+    expect(svg).not.toMatch(/&(amp|lt|gt|quot);/);
+  });
   it("calls the categories the same", () => {
     const source = readFileSync(new URL("../../frontend/src/lib/course-categories.ts", import.meta.url), "utf8");
     const theirs = [...source.matchAll(/value: "(\w+)",\s+param: "[^"]+",\s+label: "([^"]+)"/g)].map(([, value, label]) => [value, label]);

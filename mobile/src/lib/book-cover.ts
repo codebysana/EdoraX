@@ -134,5 +134,8 @@ const FAMILIES: Record<string, string> = { "heading 700": font.heading, "body 70
 
 /** The same cover for the phone's drawing library. Each weight is a font of its own here, so the weight itself goes. */
 export function coverForPhone(input: CoverInput): string {
-  return coverSvg(input, { fonts: { heading: "heading", body: "body" } }).replace(/style="font-family:(heading|body)"([^>]*?) font-weight="(\d+)"/g, (_, family: string, between: string, weight: string) => `font-family="${FAMILIES[`${family} ${weight}`]}"${between}`);
+  const svg = coverSvg(input, { fonts: { heading: "heading", body: "body" } });
+  // It also shows "&amp;" and the like as they stand, and has no way to write a "<".
+  const plain = svg.replace(/&lt;/g, "‹").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+  return plain.replace(/style="font-family:(heading|body)"([^>]*?) font-weight="(\d+)"/g, (_, family: string, between: string, weight: string) => `font-family="${FAMILIES[`${family} ${weight}`]}"${between}`);
 }

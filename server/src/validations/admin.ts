@@ -72,14 +72,19 @@ export type AdminProfileBody = z.infer<typeof adminProfileBody>;
 export const adminPasswordBody = changePasswordBody;
 export type AdminPasswordBody = z.infer<typeof adminPasswordBody>;
 
+// The first person runs the organization, so an explicit adminEmail is required.
 export const createOrganizationBody = z.object({
   name: z.string().trim().min(2).max(120),
   slug: z.string().trim().max(64).optional(),
   type: z.enum(["COMPANY", "EDUCATION"]).default("COMPANY"),
-  mentorEmail: email,
+  adminEmail: email,
 });
 export type CreateOrganizationBody = z.infer<typeof createOrganizationBody>;
 export const addOrganizationAdminBody = z.object({ email });
+export const addOrganizationMemberBody = z.object({
+  email,
+  role: z.enum(["ADMIN", "LEARNER", "MENTOR"]),
+});
 export const organizationMemberRoleBody = z.object({
   role: z.enum(["ADMIN", "LEARNER", "MENTOR"]),
   moveCoursesToOrganization: z.boolean().optional().default(false),

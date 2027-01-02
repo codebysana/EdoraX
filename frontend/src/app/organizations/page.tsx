@@ -78,7 +78,7 @@ export default async function OrganizationsPage() {
             <Building2 className="size-5 text-muted-foreground" aria-hidden />
           </span>
           <h2 className="mt-4 text-base font-semibold">You are not in an organisation yet</h2>
-          <p className="mt-1 max-w-sm text-sm leading-6 text-muted-foreground">An Edorax platform admin creates organizations and assigns the first mentor. You can join when they send you an invite or enable your verified email domain.</p>
+          <p className="mt-1 max-w-sm text-sm leading-6 text-muted-foreground">An Edorax platform admin creates organizations and assigns the first admin. You can join when they send you an invite or enable your verified email domain.</p>
           <Link href="/dashboard" className={buttonVariants({ size: "sm", variant: "outline", className: "mt-5" })}>
             Back to personal account
           </Link>

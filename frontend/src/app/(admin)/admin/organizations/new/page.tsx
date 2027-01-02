@@ -52,9 +52,9 @@ export default function NewOrganizationPage() {
             <p className="text-xs text-muted-foreground">Company is the default and keeps everything internal. Use Education for a school, university, academy or instructor-led program that sells courses or teaches its own students. You can change this later.</p>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="mentorEmail">First organization mentor email</Label>
-            <Input id="mentorEmail" name="mentorEmail" type="email" required placeholder="mentor@company.com" />
-            <p className="text-xs text-muted-foreground">The mentor must already have an Edorax account. They will be added to this organization immediately.</p>
+            <Label htmlFor="adminEmail">First organization admin email</Label>
+            <Input id="adminEmail" name="adminEmail" type="email" required placeholder="owner@company.com" aria-describedby="adminEmail-hint" />
+            <p id="adminEmail-hint" className="text-xs text-muted-foreground">This person must already have an Edorax account. They join as the organization&apos;s admin: they can invite people, manage roles and run classes.</p>
           </div>
         </AdminActionForm>
       </AdminPanel>

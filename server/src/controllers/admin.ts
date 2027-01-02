@@ -141,6 +141,10 @@ export async function getOrganization(req: Request, res: Response) {
   ok(res, await organizations.getOrganization(param(req, "orgId")));
 }
 
+export async function addOrganizationMember(req: Request, res: Response) {
+  created(res, await organizations.addOrganizationMember(req.user!, param(req, "orgId"), req.body.email, req.body.role));
+}
+
 export async function addOrganizationAdmin(req: Request, res: Response) {
   created(res, await organizations.addOrganizationAdmin(req.user!, param(req, "orgId"), req.body.email));
 }

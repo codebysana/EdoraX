@@ -68,7 +68,7 @@ describe("/api/v1/admin access", () => {
 
 describe("organizations", () => {
   it("creates a tenant with a one-time credential and a unique slug", async () => {
-    const res = await request(app).post("/api/v1/admin/organizations").set(admin()).send({ name: `Org ${fx.tag}`, mentorEmail: fx.learner.email });
+    const res = await request(app).post("/api/v1/admin/organizations").set(admin()).send({ name: `Org ${fx.tag}`, type: "EDUCATION", adminEmail: fx.learner.email });
     expect(res.status).toBe(201);
     createdOrgId = res.body.data.organization.id;
     expect(res.body.data.organization.slug).toBe(`org-${fx.tag}`);
@@ -76,7 +76,7 @@ describe("organizations", () => {
     expect(res.body.data.credential.secret.length).toBeGreaterThan(20);
 
     // A requested slug that is already taken gets a numeric suffix.
-    const duplicate = await request(app).post("/api/v1/admin/organizations").set(admin()).send({ name: "Duplicate", slug: org.organization.slug, mentorEmail: fx.learner.email });
+    const duplicate = await request(app).post("/api/v1/admin/organizations").set(admin()).send({ name: "Duplicate", slug: org.organization.slug, adminEmail: fx.learner.email });
     expect(duplicate.status).toBe(201);
     duplicateOrgId = duplicate.body.data.organization.id;
     expect(duplicate.body.data.organization.slug).toBe(`${org.organization.slug}-2`);
@@ -85,17 +85,60 @@ describe("organizations", () => {
     const row = list.body.data.organizations.find((o: { id: string }) => o.id === createdOrgId);
     expect(row).toMatchObject({ accessKey: res.body.data.credential.accessKey, allocationCount: 0, enrollmentCount: 0 });
 
-    // The first mentor is the person who runs the organization, so an account for them must exist.
+    // The first person runs the organization, so they join as its admin (an account for them must exist),
+    // and the type chosen on the form is kept.
     const member = await prisma.organizationMember.findUnique({
       where: { organizationId_userId: { organizationId: createdOrgId, userId: fx.learner.id } },
     });
-    expect(member?.role).toBe("MENTOR");
+    expect(member?.role).toBe("ADMIN");
+    expect((await prisma.organization.findUnique({ where: { id: createdOrgId }, select: { type: true } }))?.type).toBe("EDUCATION");
+    expect((await prisma.organization.findUnique({ where: { id: duplicateOrgId }, select: { type: true } }))?.type).toBe("COMPANY");
 
-    expect((await request(app).post("/api/v1/admin/organizations").set(admin()).send({ name: "x", mentorEmail: fx.learner.email })).status).toBe(400);
-    expect((await request(app).post("/api/v1/admin/organizations").set(admin()).send({ name: `No mentor ${fx.tag}` })).status).toBe(400);
-    const unknown = await request(app).post("/api/v1/admin/organizations").set(admin()).send({ name: `Ghost ${fx.tag}`, mentorEmail: `nobody-${fx.tag}@test.local` });
+    expect((await request(app).post("/api/v1/admin/organizations").set(admin()).send({ name: "x", adminEmail: fx.learner.email })).status).toBe(400);
+    expect((await request(app).post("/api/v1/admin/organizations").set(admin()).send({ name: `No admin ${fx.tag}` })).status).toBe(400);
+    const unknown = await request(app).post("/api/v1/admin/organizations").set(admin()).send({ name: `Ghost ${fx.tag}`, adminEmail: `nobody-${fx.tag}@test.local` });
     expect(unknown.status).toBe(422);
-    expect(unknown.body.code).toBe("ORGANIZATION_MENTOR_NOT_FOUND");
+    expect(unknown.body.code).toBe("ORGANIZATION_ADMIN_NOT_FOUND");
+  });
+
+  it("requires an explicit adminEmail on create and rejects legacy mentorEmail alone", async () => {
+    const res = await request(app).post("/api/v1/admin/organizations").set(admin()).send({ name: `Legacy ${fx.tag}`, mentorEmail: fx.learner.email });
+    expect(res.status).toBe(400);
+  });
+
+  it("adds organization members with the explicitly selected role and protects the last admin", async () => {
+    const soleAdminEmail = `sole-admin-${fx.tag}@test.local`;
+    const memberEmail = `role-member-${fx.tag}@test.local`;
+    const [soleAdmin, targetUser] = await Promise.all([
+      prisma.user.create({ data: { email: soleAdminEmail, name: "Sole Admin", role: "MENTEE", emailVerified: new Date() } }),
+      prisma.user.create({ data: { email: memberEmail, name: "Role Member", role: "MENTEE", emailVerified: new Date() } }),
+    ]);
+    const createRes = await request(app).post("/api/v1/admin/organizations").set(admin()).send({ name: `Roles ${fx.tag}`, type: "EDUCATION", adminEmail: soleAdminEmail });
+    expect(createRes.status).toBe(201);
+    const orgId = createRes.body.data.organization.id as string;
+    try {
+      const missingRole = await request(app).post(`/api/v1/admin/organizations/${orgId}/members`).set(admin()).send({ email: memberEmail });
+      expect(missingRole.status).toBe(400);
+
+      for (const role of ["MENTOR", "LEARNER", "ADMIN"] as const) {
+        const res = await request(app).post(`/api/v1/admin/organizations/${orgId}/members`).set(admin()).send({ email: memberEmail, role });
+        expect(res.status).toBe(201);
+        expect(res.body.data.role).toBe(role);
+        const saved = await prisma.organizationMember.findUnique({
+          where: { organizationId_userId: { organizationId: orgId, userId: targetUser.id } },
+        });
+        expect(saved?.role).toBe(role);
+      }
+
+      // Remove second admin so soleAdmin is the last admin again, then verify demoting via /members is blocked.
+      await prisma.organizationMember.delete({ where: { organizationId_userId: { organizationId: orgId, userId: targetUser.id } } });
+      const demoteLast = await request(app).post(`/api/v1/admin/organizations/${orgId}/members`).set(admin()).send({ email: soleAdminEmail, role: "MENTOR" });
+      expect(demoteLast.status).toBe(422);
+      expect(demoteLast.body.code).toBe("LAST_ORGANIZATION_ADMIN");
+    } finally {
+      await prisma.organization.delete({ where: { id: orgId } });
+      await prisma.user.deleteMany({ where: { id: { in: [soleAdmin.id, targetUser.id] } } });
+    }
   });
 
   it("keeps an instructor's courses personal unless an admin explicitly moves them", async () => {

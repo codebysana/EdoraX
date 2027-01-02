@@ -197,9 +197,8 @@ export async function buildLearnerModuleCompletionResolver(params: {
         (dueModule.contentKey ? releaseModules.find((m) => m.key === dueModule.contentKey) : undefined);
 
       if (matched) {
-        const done =
-          matched.chapters.length > 0 &&
-          matched.chapters.every((ch) => isChapterCompleted(dueModule.courseId, ch));
+        if (matched.chapters.length === 0) return null;
+        const done = matched.chapters.every((ch) => isChapterCompleted(dueModule.courseId, ch));
         return { title: matched.title, done };
       }
 
@@ -213,8 +212,8 @@ export async function buildLearnerModuleCompletionResolver(params: {
     }
 
     const chapters = liveChaptersByModule.get(dueModule.id) ?? [];
-    const done =
-      chapters.length > 0 && chapters.every((ch) => isChapterCompleted(dueModule.courseId, ch));
+    if (chapters.length === 0) return null;
+    const done = chapters.every((ch) => isChapterCompleted(dueModule.courseId, ch));
     return { title: dueModule.title, done };
   };
 }

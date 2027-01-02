@@ -13,18 +13,30 @@ const app = createApp();
 let fx: Awaited<ReturnType<typeof createCourseFixture>>;
 let teacherToken = "";
 let classId = "";
+let emptyModuleId = "";
+let draftModuleId = "";
 
 const teacher = () => ({ Authorization: `Bearer ${teacherToken}` });
 
 beforeAll(async () => {
   fx = await createCourseFixture();
   teacherToken = (await createSession(fx.mentor.id)).sessionToken;
-  await prisma.module.create({ data: { courseId: fx.course.id, title: "Part 1", order: 0 } });
+  const empty = await prisma.module.create({ data: { courseId: fx.course.id, title: "Part 1", order: 0 } });
+  emptyModuleId = empty.id;
   const drafts = await prisma.module.create({ data: { courseId: fx.course.id, title: "Drafts only", order: 2 } });
+  draftModuleId = drafts.id;
   await prisma.chapter.create({ data: { courseId: fx.course.id, moduleId: drafts.id, slug: "draft-chapter", title: "Draft", order: 3, source: "# Draft" } });
   const created = await request(app).post("/api/v1/teach/classes").set(teacher()).send({ name: "Empty module class", courseIds: [fx.course.id] });
   classId = created.body.data.id;
   await prisma.teachingClassMember.create({ data: { classId, userId: fx.learner.id } });
+  const dueAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  await prisma.teachingClassDueDate.createMany({
+    data: [
+      { classId, moduleId: emptyModuleId, dueAt },
+      { classId, moduleId: fx.chapterA.moduleId!, dueAt },
+      { classId, moduleId: draftModuleId, dueAt },
+    ],
+  });
 });
 
 afterAll(async () => {
@@ -43,6 +55,13 @@ describe("modules with nothing in them", () => {
     const res = await request(app).get(`/api/v1/teach/classes/${classId}`).set(teacher());
     expect(res.status).toBe(200);
     expect(res.body.data.courses[0].modules.map((module: { title: string }) => module.title)).toEqual(["Module 1"]);
+  });
+
+  it("are left out of the learner's My Classes due dates even when saved earlier", async () => {
+    const res = await request(app).get("/api/v1/classes").set({ Authorization: `Bearer ${fx.learnerToken}` });
+    expect(res.status).toBe(200);
+    const joined = res.body.data.classes.find((item: { id: string }) => item.id === classId);
+    expect(joined?.courses[0]?.dueDates.map((due: { title: string }) => due.title)).toEqual(["Module 1"]);
   });
 
   it("are left out of the gradebook", async () => {

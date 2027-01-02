@@ -1,3 +1,4 @@
+import { summarizeProgress } from "./educator-progress.js";
 import type {
   EducatorCohortHealthRow,
   EducatorCourseSnapshotRow,
@@ -18,14 +19,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const SEVEN_DAYS_MS = 7 * DAY_MS;
 const THIRTY_DAYS_MS = 30 * DAY_MS;
 const SERIES_DAYS = 30;
-
-function isCompletedEnrollment(enrollment: {
-  status: string;
-  lifecycle: string;
-  completedAt: Date | null;
-}): boolean {
-  return enrollment.status === "COMPLETED" || enrollment.lifecycle === "COMPLETED" || enrollment.completedAt !== null;
-}
 
 function roundAverage(values: number[]): number {
   if (values.length === 0) return 0;
@@ -318,19 +311,11 @@ export async function loadEducatorOrgDashboard(
   const allLearnerIds = new Set<string>(classMemberIds);
   const activeLearnerIds = new Set<string>();
   const classActiveLearnerIds = new Set<string>();
-  let completedEnrollmentCount = 0;
+  const { counts: progressCounts, inProgress, rate: completionRatePercent } = summarizeProgress(enrollments);
   let totalPendingReviews = 0;
   let studySeconds7d = 0;
   let studySeconds30d = 0;
 
-  const progressCounts = {
-    notStarted: 0,
-    q1: 0,
-    q2: 0,
-    q3: 0,
-    q4: 0,
-    completed: 0,
-  };
   const scoreCounts = {
     s90: 0,
     s80: 0,
@@ -349,18 +334,9 @@ export async function loadEducatorOrgDashboard(
         }
       }
     }
-    const done = isCompletedEnrollment(enrollment);
-    if (done) completedEnrollmentCount += 1;
     totalPendingReviews += enrollment.pendingReviews;
     studySeconds7d += seconds7dByEnrollment.get(enrollment.id) ?? 0;
     studySeconds30d += seconds30dByEnrollment.get(enrollment.id) ?? 0;
-
-    if (done || enrollment.percentComplete >= 100) progressCounts.completed += 1;
-    else if (enrollment.percentComplete <= 0) progressCounts.notStarted += 1;
-    else if (enrollment.percentComplete <= 25) progressCounts.q1 += 1;
-    else if (enrollment.percentComplete <= 50) progressCounts.q2 += 1;
-    else if (enrollment.percentComplete <= 75) progressCounts.q3 += 1;
-    else progressCounts.q4 += 1;
 
     const scorePct = scorePercentFor(enrollment);
     if (scorePct !== null) {
@@ -374,8 +350,6 @@ export async function loadEducatorOrgDashboard(
 
   const certificatesTotal = certificates.length;
   const certificates30d = certificates.filter((cert) => cert.issuedAt >= thirtyDaysAgo).length;
-  const completionRatePercent =
-    enrollments.length > 0 ? Math.round((completedEnrollmentCount / enrollments.length) * 100) : 0;
 
   // Cohort / class health cards.
   const allOverdueClassLearners = new Set<string>();
@@ -617,7 +591,7 @@ export async function loadEducatorOrgDashboard(
   const courses: EducatorCourseSnapshotRow[] = [...courseMap.values()]
     .map((course) => {
       const courseEnrollments = enrollmentsByCourse.get(course.id) ?? [];
-      const completedCount = courseEnrollments.filter(isCompletedEnrollment).length;
+      const completedCount = courseEnrollments.filter(isEnrollmentCompleted).length;
       const courseScores = courseEnrollments
         .map(scorePercentFor)
         .filter((value): value is number => value !== null);
@@ -647,6 +621,7 @@ export async function loadEducatorOrgDashboard(
     { label: "26–50%", count: progressCounts.q2 },
     { label: "51–75%", count: progressCounts.q3 },
     { label: "76–99%", count: progressCounts.q4 },
+    { label: "100% without completion", count: progressCounts.pending },
     { label: "Completed", count: progressCounts.completed },
   ];
 
@@ -663,6 +638,9 @@ export async function loadEducatorOrgDashboard(
     generatedAt: now.toISOString(),
     kpis: {
       activeCohorts: classes.length,
+      totalCourses: courseMap.size,
+      notStartedEnrollments: progressCounts.notStarted,
+      inProgressEnrollments: inProgress,
       totalLearners: allLearnerIds.size,
       activeLearners7d: activeLearnerIds.size,
       completionRatePercent,
@@ -683,7 +661,7 @@ export async function loadEducatorOrgDashboard(
         classActiveLearners7d: classActiveLearnerIds.size,
         overdueLearners: allOverdueClassLearners.size,
         totalEnrollments: enrollments.length,
-        completedEnrollments: completedEnrollmentCount,
+        completedEnrollments: progressCounts.completed,
       },
       dailyActivity30d: buildDailySeries(now, SERIES_DAYS, dailyActivityRows, enrollmentUserMap),
       progressDistribution,

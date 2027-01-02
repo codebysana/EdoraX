@@ -3,6 +3,10 @@
 
 export interface EducatorOrgDashboardKpis {
   activeCohorts: number;
+  /** Distinct owned and active-class courses before ranking. */
+  totalCourses?: number;
+  notStartedEnrollments?: number;
+  inProgressEnrollments?: number;
   totalLearners: number;
   activeLearners7d: number;
   completionRatePercent: number;

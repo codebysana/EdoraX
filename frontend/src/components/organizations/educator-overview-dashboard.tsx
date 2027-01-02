@@ -91,7 +91,12 @@ export function EducatorOverviewDashboard({ detail }: { detail: OrganizationDeta
     );
   }
 
-  const { kpis, cohorts, instructors, courses } = data;
+  const { kpis, cohorts, instructors } = data;
+  const summary = data.analytics?.summary;
+  const totalEnrollments = summary?.totalEnrollments;
+  const completedEnrollments = summary?.completedEnrollments;
+  const hasBreakdown = summary && kpis.notStartedEnrollments != null && kpis.inProgressEnrollments != null;
+  const completionLabel = totalEnrollments !== 0 ? `${kpis.completionRatePercent}%` : "—";
   const baseHref = organizationHref(detail.id);
   const waitingTotal = kpis.pendingReviews + kpis.openHelpThreads;
 
@@ -118,7 +123,11 @@ export function EducatorOverviewDashboard({ detail }: { detail: OrganizationDeta
       : {
           eyebrow: "Academy status",
           title: "All cohorts are running smoothly",
-          body: `${kpis.completionRatePercent}% course completion across ${countLabel(kpis.totalLearners, "learner", "learners")} with ${countLabel(kpis.certificatesTotal, "certificate", "certificates")} issued.`,
+          body: !summary
+            ? "Enrollment breakdown unavailable."
+            : totalEnrollments
+            ? `${completedEnrollments} of ${totalEnrollments} enrollments completed (${completionLabel}).`
+            : "No confirmed enrollments yet.",
           primaryLabel: "Manage classes",
           primaryHref: `${baseHref}?tab=classes`,
           secondaryLabel: "View instructors",
@@ -209,13 +218,13 @@ export function EducatorOverviewDashboard({ detail }: { detail: OrganizationDeta
           <div>
             <p className="text-xs font-medium text-muted-foreground">Completion rate</p>
             <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-foreground">
-              {kpis.completionRatePercent}%
+              {completionLabel}
             </p>
             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
               <div className="h-full rounded-full bg-[#2434E0]" style={{ width: `${kpis.completionRatePercent}%` }} />
             </div>
             <p className="mt-1.5 text-xs text-muted-foreground">
-              {countLabel(kpis.certificatesTotal, "certificate", "certificates")} · {countLabel(courses.length, "course", "courses")}
+              {countLabel(kpis.certificatesTotal, "certificate", "certificates")}{kpis.totalCourses != null && ` · ${countLabel(kpis.totalCourses, "course", "courses")}`}
             </p>
           </div>
           <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary group-hover:underline">
@@ -241,6 +250,31 @@ export function EducatorOverviewDashboard({ detail }: { detail: OrganizationDeta
           </span>
         </Link>
       </section>
+
+      {hasBreakdown && (
+        <section aria-label="Enrollment progress" className="rounded-2xl border border-border bg-card p-5">
+          <h2 className="font-semibold">Enrollment progress</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {summary.totalEnrollments
+              ? `${countLabel(summary.totalEnrollments, "confirmed enrollment", "confirmed enrollments")} · Each student counts once per enrolled course.`
+              : "No confirmed enrollments yet."}
+          </p>
+          {summary.totalEnrollments > 0 && (
+            <dl className="mt-4 grid gap-4 sm:grid-cols-3">
+              {[
+                { label: "Not started", value: kpis.notStartedEnrollments },
+                { label: "In progress", value: kpis.inProgressEnrollments },
+                { label: "Completed", value: completedEnrollments },
+              ].map(({ label, value }) => (
+                <div key={label} className="rounded-xl bg-muted/50 p-4">
+                  <dt className="text-sm text-muted-foreground">{label}</dt>
+                  <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </section>
+      )}
 
       <section aria-label="Active cohorts snapshot" className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

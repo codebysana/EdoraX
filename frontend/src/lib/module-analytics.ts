@@ -182,6 +182,11 @@ export function aggregateModuleDiagnostics(
   return rows;
 }
 
+function moduleScoreGroupKey(ch: CourseScoreReportChapter, fallbackTitle: string): string {
+  const pos = /^(\d+)\./.exec(ch.label.trim())?.[1];
+  return pos ? `pos:${pos}` : `title:${fallbackTitle}`;
+}
+
 /**
  * Groups chapter score rows into module-first summaries while explicitly flagging
  * any chapter whose average falls below `attentionBelow`.
@@ -193,18 +198,19 @@ export function aggregateModuleScores(
 ): ModuleScoreRow[] {
   if (chapters.length === 0) return [];
 
-  const groups = new Map<string, CourseScoreReportChapter[]>();
+  const groups = new Map<string, { moduleTitle: string; chapters: CourseScoreReportChapter[] }>();
   for (const ch of chapters) {
     const title = ch.moduleTitle?.trim() || "General";
-    const list = groups.get(title);
-    if (list) list.push(ch);
-    else groups.set(title, [ch]);
+    const key = moduleScoreGroupKey(ch, title);
+    const group = groups.get(key);
+    if (group) group.chapters.push(ch);
+    else groups.set(key, { moduleTitle: title, chapters: [ch] });
   }
 
   const rows: ModuleScoreRow[] = [];
   let idx = 0;
 
-  for (const [moduleTitle, list] of groups.entries()) {
+  for (const [groupKey, { moduleTitle, chapters: list }] of groups.entries()) {
     const distribution = Array.from({ length: 10 }, () => 0);
     const tagMap = new Map<string, { key: string; label: string; count: number }>();
     let totalCount = 0;
@@ -240,7 +246,7 @@ export function aggregateModuleScores(
     const tags = [...tagMap.values()].sort((a, b) => b.count - a.count);
 
     rows.push({
-      moduleKey: `${idx}:${moduleTitle}`,
+      moduleKey: groupKey,
       moduleTitle,
       order: idx++,
       chapterCount: list.length,

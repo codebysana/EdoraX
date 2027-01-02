@@ -145,4 +145,39 @@ describe("aggregateModuleScores", () => {
     expect(modules[0]!.weakChapters[0]!.chapterTitle).toBe("Escrow ledger");
     expect(modules[0]!.tags[0]!.key).toBe("confusing");
   });
+
+  it("keeps two modules with the same title separate by their label position", () => {
+    const chapters: CourseScoreReportChapter[] = [
+      {
+        chapterId: "c1",
+        moduleTitle: "Practice",
+        title: "Warm-up",
+        label: "01.01",
+        count: 4,
+        average: 9.0,
+        distribution: [0, 0, 0, 0, 0, 0, 0, 0, 4, 0],
+        tags: [{ key: "clear", label: "Clear", count: 3 }],
+      },
+      {
+        chapterId: "c2",
+        moduleTitle: "Practice",
+        title: "Final drill",
+        label: "04.01",
+        count: 2,
+        average: 5.5,
+        distribution: [0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+        tags: [{ key: "too_hard", label: "Too hard", count: 2 }],
+      },
+    ];
+
+    const modules = aggregateModuleScores(chapters, 7, "course");
+    expect(modules).toHaveLength(2);
+    expect(modules[0]!.moduleKey).toBe("pos:01");
+    expect(modules[0]!.average).toBe(9.0);
+    expect(modules[0]!.weakChapters).toHaveLength(0);
+    expect(modules[1]!.moduleKey).toBe("pos:04");
+    expect(modules[1]!.average).toBe(5.5);
+    expect(modules[1]!.weakChapters).toHaveLength(1);
+    expect(modules[1]!.tags[0]!.key).toBe("too_hard");
+  });
 });

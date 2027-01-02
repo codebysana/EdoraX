@@ -1,10 +1,12 @@
-import { NARRATION_URL } from "@/lib/config";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { bookFromAudiobook, heardSoFar } from "@/lib/audiobooks";
+import { NARRATION_URL, WEB_URL } from "@/lib/config";
 import { ApiError } from "@/lib/api";
 import { openCourses } from "@/lib/courses";
 import { orSaved } from "@/lib/downloads";
-import { tracksFor } from "@/lib/listening";
-import type { Book } from "@/lib/player-store";
-import type { CourseOverview, DashboardCourse } from "@/lib/api-types";
+import { readListenState, tracksFor, type ListenState } from "@/lib/listening";
+import { listenKey, type Book } from "@/lib/player-store";
+import type { Audiobook, CourseOverview, DashboardCourse } from "@/lib/api-types";
 import { downloads } from "./downloads";
 import { player } from "./player";
 import { api, session } from "./session";
@@ -49,7 +51,7 @@ export function courseFor(slug: string): Promise<{ data: CourseOverview; offline
 /** Asks again about each saved course that is missing from the learner's list. Asking takes away what is not theirs any more. */
 export function checkSaved(courses: readonly DashboardCourse[]) {
   const theirs = new Set(openCourses(courses).map((course) => course.slug));
-  for (const slug of Object.keys(downloads.get().courses)) if (!theirs.has(slug)) void courseFor(slug).catch(() => undefined);
+  for (const { course, audiobook } of Object.values(downloads.get().courses)) if (!audiobook && !theirs.has(course)) void courseFor(course).catch(() => undefined);
 }
 
 export async function hasAudio(course: string): Promise<boolean> {
@@ -70,6 +72,28 @@ export async function playCourse(slug: string): Promise<boolean> {
   const now = session.get();
   if (now.status !== "signed-in") return false;
   const book = await bookFor((await courseFor(slug)).data);
+  if (book.tracks.length === 0) return false;
+  await player.open(now.user.id, book);
+  return true;
+}
+
+/** An audiobook: the server's, or the one saved with a download when there is no internet. */
+export const audiobookFor = (slug: string) => orSaved(api.audiobook(slug), () => downloads.audiobook(slug));
+
+/** Where this learner is in an audiobook, on this phone. */
+export async function placeIn(audiobook: Audiobook): Promise<ListenState | null> {
+  const now = session.get();
+  if (now.status !== "signed-in") return null;
+  return readListenState(await AsyncStorage.getItem(listenKey(now.user.id, bookFromAudiobook(audiobook, WEB_URL).course)).catch(() => null));
+}
+
+export const heardOf = async (audiobook: Audiobook) => heardSoFar(bookFromAudiobook(audiobook, WEB_URL).tracks, await placeIn(audiobook));
+
+/** Plays an audiobook from where the learner stopped. False when there is nothing to play. */
+export async function playAudiobook(slug: string): Promise<boolean> {
+  const now = session.get();
+  if (now.status !== "signed-in") return false;
+  const book = bookFromAudiobook((await audiobookFor(slug)).data, WEB_URL);
   if (book.tracks.length === 0) return false;
   await player.open(now.user.id, book);
   return true;

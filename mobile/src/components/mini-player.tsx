@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { splitTitle } from "@/lib/courses";
 import { feel } from "@/state/feel";
 import { player, usePlayer } from "@/state/player";
-import { Cover } from "./cover";
+import { PlayingCover } from "./book-cover";
 import { Icon } from "./icon";
 import { color, touch } from "./theme";
 import { T } from "./ui";
@@ -21,13 +21,13 @@ export function MiniPlayer() {
     <View style={styles.bar}>
       <Heard />
       <Pressable role="button" aria-label={`Open the player: ${track.title}`} onPress={() => router.push("/player")} style={({ pressed }) => [styles.open, pressed && { opacity: 0.7 }]}>
-        <Cover url={book.coverUrl ?? null} slug={book.course} ratio={1} style={styles.cover} />
+        <PlayingCover book={book} height={46} />
         <View style={styles.title}>
         <T tone="label" numberOfLines={1} style={styles.light}>
           {track.title}
         </T>
         <T tone="small" numberOfLines={1} style={styles.soft}>
-          {error ? "Could not play. Tap play to try again." : splitTitle(book.title).name}
+          {error ? "Could not play. Tap play to try again." : book.audiobook ? book.title : splitTitle(book.title).name}
         </T>
         </View>
       </Pressable>
@@ -53,7 +53,6 @@ const styles = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "center", backgroundColor: color.ink, minHeight: 64 },
   progress: { position: "absolute", top: 0, left: 0, height: 3, backgroundColor: color.marker },
   open: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 12, paddingVertical: 9 },
-  cover: { width: 46, borderRadius: 3 },
   title: { flex: 1 },
   button: { width: touch + 16, minHeight: 64, alignItems: "center", justifyContent: "center" },
   away: { width: touch, marginLeft: -8 },

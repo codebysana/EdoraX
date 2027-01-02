@@ -4,11 +4,11 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { listenLength, readLastHeard, type LastHeard } from "@/lib/listening";
 import { lastHeardKey } from "@/lib/player-store";
-import { playCourse } from "@/state/books";
+import { playAudiobook, playCourse } from "@/state/books";
 import { feel } from "@/state/feel";
 import { usePlayer } from "@/state/player";
 import { useSession } from "@/state/session";
-import { Cover } from "./cover";
+import { PlayingCover } from "./book-cover";
 import { Icon } from "./icon";
 import { Fill, Press } from "./motion";
 import { color, radius } from "./theme";
@@ -31,17 +31,17 @@ export function CarryOnListening() {
   if (!last || book) return null;
 
   const left = Math.max(60, last.duration - last.position);
-  async function play(course: string) {
+  async function play({ course, audiobook }: LastHeard) {
     feel.press();
     setStarting(true);
-    const started = await playCourse(course).catch(() => false);
+    const started = await (audiobook ? playAudiobook(audiobook.slug) : playCourse(course)).catch(() => false);
     setStarting(false);
     // Its page says what is wrong, for example that there is no connection.
-    if (!started) router.push({ pathname: "/course/[slug]/listen", params: { slug: course } });
+    if (!started) router.push(audiobook ? { pathname: "/audiobook/[slug]", params: { slug: audiobook.slug } } : { pathname: "/course/[slug]/listen", params: { slug: course } });
   }
   return (
-    <Press role="button" aria-label={`Carry on listening: ${last.title}, ${last.courseTitle}`} disabled={starting} onPress={() => void play(last.course)} style={styles.card}>
-      <Cover url={last.coverUrl} slug={last.course} ratio={1} style={styles.cover} />
+    <Press role="button" aria-label={`Carry on listening: ${last.title}, ${last.courseTitle}`} disabled={starting} onPress={() => void play(last)} style={styles.card}>
+      <PlayingCover book={{ ...last, title: last.courseTitle }} height={COVER} />
       <View style={styles.words}>
         <T tone="small" style={styles.soft}>
           {last.position > 0 ? `Carry on listening, ${listenLength(left / 60)} left` : `Next to listen to, ${listenLength(left / 60)}`}
@@ -63,7 +63,6 @@ const EDGE = 12;
 
 const styles = StyleSheet.create({
   card: { flexDirection: "row", alignItems: "center", gap: GAP, padding: EDGE, borderRadius: radius, backgroundColor: color.ink },
-  cover: { width: COVER, borderRadius: 3 },
   words: { flex: 1, gap: 4 },
   light: { color: "#FFFFFF" },
   soft: { color: color.onInk, fontSize: 13, lineHeight: 18 },

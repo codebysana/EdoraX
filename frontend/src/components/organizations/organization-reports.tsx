@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronDown, Download, Search } from "lucide-react";
-import { Dot } from "@/components/brand/dot";
+import { CalendarClock, Check, ChevronDown, Download, FileSpreadsheet, RefreshCw, Search, X } from "lucide-react";
+import { ReducedMotionConfig } from "@animate-ui/react/utils/motion";
+import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
 import type {
   OrganizationDetail,
   OrganizationReportRow,
   OrganizationReportStatus,
 } from "@/shared/api/organizations";
+import { CourseFilterDropdown, FilterDropdown, StatusSwatch } from "./company-dashboard-primitives";
 
 const STATUS_OPTIONS: Array<{ value: "" | OrganizationReportStatus; label: string }> = [
   { value: "", label: "All statuses" },
@@ -40,37 +43,32 @@ const FALLBACK_ENROLLMENT_LABELS: Record<string, string> = {
 
 const DATE_FORMATTER = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
-const CONTROL_CLASS =
-  "h-9 rounded-md border border-border bg-background px-2.5 text-sm text-foreground outline-none transition-colors focus-visible:border-primary";
-
 type RowVisualState = {
   bucket: OrganizationReportStatus;
   label: string;
-  dotClass: string | null;
-  textClass: string;
+  tone: "ok" | "cobalt" | "danger" | "neutral";
 };
 
 function classifyRow(row: OrganizationReportRow): RowVisualState {
   if (row.completedAt !== null || row.enrollment === "COMPLETED") {
-    return { bucket: "completed", label: "Completed", dotClass: "bg-foreground", textClass: "text-foreground" };
+    return { bucket: "completed", label: "Completed", tone: "ok" };
   }
   if (row.overdueModules > 0) {
-    return { bucket: "overdue", label: "Overdue", dotClass: null, textClass: "text-destructive" };
+    return { bucket: "overdue", label: "Overdue", tone: "danger" };
   }
   if (
     row.enrollment === "NOT_ENROLLED" ||
     (row.progressPercent === 0 && !row.lastActiveAt && row.enrollment === "ACTIVE")
   ) {
-    return { bucket: "not_started", label: "Not started", dotClass: "bg-muted-foreground/40", textClass: "text-muted-foreground" };
+    return { bucket: "not_started", label: "Not started", tone: "neutral" };
   }
   if (row.enrollment === "ACTIVE") {
-    return { bucket: "in_progress", label: "In progress", dotClass: "bg-primary", textClass: "text-foreground" };
+    return { bucket: "in_progress", label: "In progress", tone: "cobalt" };
   }
   return {
     bucket: "not_started",
     label: FALLBACK_ENROLLMENT_LABELS[row.enrollment] ?? "Not started",
-    dotClass: "bg-muted-foreground/40",
-    textClass: "text-muted-foreground",
+    tone: "neutral",
   };
 }
 
@@ -90,7 +88,7 @@ function buildReportQueryString(filters: {
 }
 
 function formatDate(iso: string | null): string {
-  return iso ? DATE_FORMATTER.format(new Date(iso)) : "-";
+  return iso ? DATE_FORMATTER.format(new Date(iso)) : "—";
 }
 
 function formatStudyTime(seconds: number): string {
@@ -139,69 +137,77 @@ function WeeklyScheduleCard({
   }
 
   return (
-    <div className="rounded-xl border border-border bg-card">
+    <section aria-label="Weekly report schedule" className="rounded-xl border border-border bg-card">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/30"
+        className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-muted/25"
       >
-        <div>
-          <span className="block text-sm font-medium text-foreground">Weekly report schedule</span>
-          <span className="block text-xs text-muted-foreground">
-            Send a weekly summary email to your inbox.
-          </span>
+        <div className="flex items-center gap-3">
+          <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-primary">
+            <CalendarClock className="size-4" aria-hidden />
+          </div>
+          <div>
+            <span className="block text-sm font-semibold text-foreground">Weekly report digest</span>
+            <span className="block text-xs text-muted-foreground">
+              Automatically email a weekly training progress summary to your inbox.
+            </span>
+          </div>
         </div>
         <ChevronDown
-          className={`size-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
+          className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")}
           aria-hidden
         />
       </button>
 
       {open ? (
-        <div className="border-t border-border px-4 py-3.5">
+        <div className="border-t border-border bg-muted/20 px-5 py-4">
           <div className="flex flex-wrap items-end gap-3">
-            <label className="space-y-1 text-xs font-medium text-muted-foreground">
-              <span>Email</span>
+            <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
+              <span className="block">Recipient email</span>
               <input
-                className={`${CONTROL_CLASS} block w-60`}
+                className="h-9 w-64 rounded-md border border-input bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/30"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="reports@company.com"
               />
             </label>
-            <label className="space-y-1 text-xs font-medium text-muted-foreground">
-              <span>Day of week</span>
-              <select
-                className={`${CONTROL_CLASS} block w-36`}
+            <div className="space-y-1.5 text-xs font-medium text-muted-foreground">
+              <span className="block">Delivery day</span>
+              <FilterDropdown
+                ariaLabel="Day of week"
                 value={dayOfWeek}
-                onChange={(e) => setDayOfWeek(e.target.value)}
-              >
-                {DAYS_OF_WEEK.map((day, index) => (
-                  <option key={day} value={index}>{day}</option>
-                ))}
-              </select>
-            </label>
-            <button
+                onChange={setDayOfWeek}
+                className="w-36"
+                options={DAYS_OF_WEEK.map((day, index) => ({
+                  value: String(index),
+                  label: day,
+                }))}
+              />
+            </div>
+            <Button
               type="button"
+              size="sm"
+              loading={saving}
               disabled={!email || saving}
               onClick={() => void save()}
-              className="inline-flex h-9 items-center rounded-md border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+              className="h-9 px-4 text-xs"
             >
-              {saving ? "Saving..." : "Save schedule"}
-            </button>
+              Save schedule
+            </Button>
             {saved ? (
-              <span role="status" className="inline-flex items-center gap-1 text-xs font-medium text-foreground">
-                <Check className="size-3.5 text-primary" aria-hidden />
+              <span role="status" className="inline-flex h-9 items-center gap-1.5 text-xs font-medium text-ok">
+                <Check className="size-3.5" aria-hidden />
                 Weekly report scheduled.
               </span>
             ) : null}
           </div>
-          {error ? <p role="alert" className="mt-2 text-xs text-destructive">{error}</p> : null}
+          {error ? <p role="alert" className="mt-2.5 text-xs text-destructive">{error}</p> : null}
         </div>
       ) : null}
-    </div>
+    </section>
   );
 }
 
@@ -215,6 +221,7 @@ export function OrganizationReports({ detail }: { detail: OrganizationDetail }) 
   const [status, setStatus] = useState<"" | OrganizationReportStatus>("");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 250);
@@ -230,7 +237,7 @@ export function OrganizationReports({ detail }: { detail: OrganizationDetail }) 
     [teamId, courseId, status, search],
   );
 
-  const requestKey = `${detail.id}|${queryString}`;
+  const requestKey = `${detail.id}|${queryString}|${reloadTick}`;
   const loading = loadedKey !== requestKey;
   const activeFetchError = fetchError?.key === requestKey ? fetchError.message : null;
 
@@ -307,6 +314,7 @@ export function OrganizationReports({ detail }: { detail: OrganizationDetail }) 
   const isCompany = detail.type === "COMPANY";
   const groupLabel = isCompany ? "Team" : "Class";
   const groupLabelPlural = isCompany ? "teams" : "classes";
+  const memberColumnLabel = isCompany ? "Employee" : "Student";
 
   function clearFilters() {
     setTeamId("");
@@ -317,237 +325,332 @@ export function OrganizationReports({ detail }: { detail: OrganizationDetail }) 
   }
 
   return (
-    <section aria-label="Reports" className="space-y-4">
-      <div>
-        <h2 className="text-lg font-semibold tracking-tight text-foreground">
-          {isCompany ? "Team training reports" : "Learner reports"}
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Progress, scores, overdue modules, and study time by{" "}
-          {isCompany ? "employee, team, and" : "learner, class, and"} course.
-          {detail.viewerRole === "MENTOR"
-            ? ` Showing only ${groupLabelPlural} you ${isCompany ? "lead" : "teach"}.`
-            : ""}
-        </p>
-      </div>
-
-      <dl
-        aria-label="Report summary"
-        className="grid grid-cols-2 divide-y divide-border rounded-xl border border-border bg-card sm:grid-cols-4 sm:divide-x sm:divide-y-0"
-      >
-        <div className="px-4 py-3.5">
-          <dt className="text-xs font-medium text-muted-foreground">Enrollments</dt>
-          <dd className="mt-1 flex items-baseline gap-2">
-            <span className="text-xl font-semibold tabular-nums text-foreground">{summary.total}</span>
-            <span className="text-xs tabular-nums text-muted-foreground">{summary.completed} completed</span>
-          </dd>
-        </div>
-
-        <div className="px-4 py-3.5">
-          <dt className="text-xs font-medium text-muted-foreground">Avg progress</dt>
-          <dd className="mt-1 flex items-center gap-2.5">
-            <span className="text-xl font-semibold tabular-nums text-foreground">
-              {summary.total > 0 ? `${summary.avgProgress}%` : "-"}
+    <ReducedMotionConfig>
+      <section aria-label="Reports" className="space-y-6">
+        {/* Compact utility header */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              {isCompany ? "Reports" : "Learner reports"}
+            </h2>
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-xs text-muted-foreground tabular-nums">
+              <StatusSwatch
+                tone={
+                  loadedKey === null
+                    ? "neutral"
+                    : summary.overdue > 0
+                      ? "danger"
+                      : summary.total > 0
+                        ? "ok"
+                        : "neutral"
+                }
+              />
+              {loadedKey === null
+                ? "Loading report"
+                : `${summary.total} ${summary.total === 1 ? "row" : "rows"} · ${summary.completed} completed`}
             </span>
-            {summary.total > 0 ? (
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>
-                <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${summary.avgProgress}%` }} />
-              </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => setReloadTick((tick) => tick + 1)}
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshCw className={cn("size-3.5 text-muted-foreground", loading && "animate-spin")} aria-hidden />
+              <span>Refresh</span>
+            </button>
+            {detail.policy.effective.csvExportsEnabled ? (
+              <a
+                href={csvHref}
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                <Download className="size-3.5" aria-hidden />
+                <span>Export CSV</span>
+              </a>
             ) : null}
-          </dd>
+          </div>
         </div>
 
-        <div className="px-4 py-3.5">
-          <dt className="text-xs font-medium text-muted-foreground">Avg score</dt>
-          <dd className="mt-1 text-xl font-semibold tabular-nums text-foreground">
-            {summary.avgScore !== null ? `${summary.avgScore}%` : "-"}
-          </dd>
-        </div>
-
-        <div className="px-4 py-3.5">
-          <dt className="text-xs font-medium text-muted-foreground">Overdue</dt>
-          <dd className={`mt-1 text-xl font-semibold tabular-nums ${summary.overdue > 0 ? "text-destructive" : "text-foreground"}`}>
-            {summary.overdue}
-          </dd>
-        </div>
-      </dl>
-
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
-        <div className="relative min-w-[180px] flex-1">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <input
-            type="search"
-            aria-label="Search members"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name or email"
-            className={`${CONTROL_CLASS} w-full pl-8`}
-          />
-        </div>
-
-        <select
-          aria-label={groupLabel}
-          value={teamId}
-          onChange={(e) => setTeamId(e.target.value)}
-          className={`${CONTROL_CLASS} w-full sm:w-40`}
+        {/* Unified 4-column hairline summary strip */}
+        <dl
+          aria-label="Report summary"
+          className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-4"
         >
-          <option value="">All {groupLabelPlural}</option>
-          {accessibleClasses.map((team) => (
-            <option key={team.id} value={team.id}>{team.name}</option>
-          ))}
-        </select>
+          <div className="border-b border-r border-border px-5 py-4 lg:border-b-0">
+            <dt className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <StatusSwatch tone={summary.total > 0 ? "cobalt" : "neutral"} className="size-1.5" /> Enrollments
+            </dt>
+            <dd className="mt-1.5 flex items-baseline gap-2">
+              <span className="text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+                {loadedKey === null ? "—" : summary.total}
+              </span>
+              {loadedKey !== null ? (
+                <span className="text-xs tabular-nums text-muted-foreground">{summary.completed} completed</span>
+              ) : null}
+            </dd>
+          </div>
 
-        <select
-          aria-label="Course"
-          value={courseId}
-          onChange={(e) => setCourseId(e.target.value)}
-          className={`${CONTROL_CLASS} w-full sm:w-44`}
-        >
-          <option value="">All courses</option>
-          {courseOptions.map((course) => (
-            <option key={course.id} value={course.id}>{course.title}</option>
-          ))}
-        </select>
+          <div className="border-b border-border px-5 py-4 lg:border-b-0 lg:border-r">
+            <dt className="text-xs font-medium text-muted-foreground">Average progress</dt>
+            <dd className="mt-1.5 flex items-center gap-3">
+              <span className="text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+                {loadedKey === null || summary.total === 0 ? "—" : `${summary.avgProgress}%`}
+              </span>
+              {summary.total > 0 ? (
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+                  <div
+                    className={cn("h-full rounded-full", summary.avgProgress >= 100 ? "bg-ok" : "bg-primary")}
+                    style={{ width: `${summary.avgProgress}%` }}
+                  />
+                </div>
+              ) : null}
+            </dd>
+          </div>
 
-        <select
-          aria-label="Status"
-          value={status}
-          onChange={(e) => setStatus(e.target.value as "" | OrganizationReportStatus)}
-          className={`${CONTROL_CLASS} w-full sm:w-36`}
-        >
-          {STATUS_OPTIONS.map((opt) => (
-            <option key={opt.value || "all"} value={opt.value}>{opt.label}</option>
-          ))}
-        </select>
+          <div className="border-r border-border px-5 py-4">
+            <dt className="text-xs font-medium text-muted-foreground">Average score</dt>
+            <dd className="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+              {summary.avgScore !== null ? `${summary.avgScore}%` : "—"}
+            </dd>
+          </div>
 
-        {hasFilters ? (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-          >
-            Clear
-          </button>
+          <div className="px-5 py-4">
+            <dt className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <StatusSwatch tone={summary.overdue > 0 ? "danger" : "ok"} className="size-1.5" /> Overdue
+            </dt>
+            <dd
+              className={cn(
+                "mt-1.5 text-2xl font-semibold tabular-nums tracking-tight",
+                summary.overdue > 0 ? "text-destructive" : "text-foreground",
+              )}
+            >
+              {loadedKey === null ? "—" : summary.overdue}
+            </dd>
+          </div>
+        </dl>
+
+        {activeFetchError ? (
+          <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+            {activeFetchError}
+          </div>
         ) : null}
 
-        {detail.policy.effective.csvExportsEnabled ? (
-        <a
-          href={csvHref}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 sm:ml-auto"
-        >
-          <Download className="size-3.5" aria-hidden />
-          Export CSV
-        </a>
-        ) : null}
-      </div>
+        {/* Unified report workspace card */}
+        <section aria-label="Progress report table" className="rounded-xl border border-border bg-card p-5">
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">
+              {isCompany ? "Team training breakdown" : "Learner progress breakdown"}
+            </h3>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Progress, scores, overdue modules, and study time by{" "}
+              {isCompany ? "employee, team, and course." : "learner, class, and course."}
+              {detail.viewerRole === "MENTOR"
+                ? ` Showing only ${groupLabelPlural} you ${isCompany ? "lead" : "teach"}.`
+                : ""}
+            </p>
+          </div>
 
-      {activeFetchError ? <p role="alert" className="text-sm text-destructive">{activeFetchError}</p> : null}
+          {/* Single-row 36px aligned filter bar (all Base UI dropdowns) */}
+          <div className="mt-4 flex flex-wrap items-center gap-2.5">
+            <div className="relative min-w-[180px] flex-1 sm:max-w-[260px]">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
+              <input
+                type="text"
+                role="searchbox"
+                aria-label="Search members"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search name or email..."
+                className="h-9 w-full rounded-md border border-input bg-background pr-8 pl-8 text-xs text-foreground placeholder:text-muted-foreground outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/30"
+              />
+              {search ? (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Clear search"
+                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-3.5" aria-hidden />
+                </button>
+              ) : null}
+            </div>
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
-        <table className="w-full table-fixed text-left text-sm">
-          <thead className="border-b border-border bg-muted/30 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-            <tr>
-              <th className="w-[24%] px-3 py-3 font-semibold">Student</th>
-              <th className="w-[24%] px-3 py-3 font-semibold">{groupLabel} &amp; Course</th>
-              <th className="w-[15%] px-3 py-3 font-semibold whitespace-nowrap">Status</th>
-              <th className="w-[14%] px-3 py-3 font-semibold whitespace-nowrap">Progress</th>
-              <th className="w-[10%] px-3 py-3 text-right font-semibold whitespace-nowrap">Score</th>
-              <th className="w-[13%] px-3 py-3 text-right font-semibold whitespace-nowrap">Activity</th>
-            </tr>
-          </thead>
-          <tbody className={`divide-y divide-border transition-opacity ${loading && rows.length > 0 ? "opacity-60" : ""}`}>
-            {rows.map((row) => {
-              const state = classifyRow(row);
-              const progress = clampPercent(row.progressPercent);
-              return (
-                <tr key={`${row.memberId}:${row.team}:${row.courseId}`} className="transition-colors hover:bg-muted/30">
-                  <td className="px-3 py-3 align-middle">
-                    <div className="truncate font-medium text-foreground">{row.memberName}</div>
-                    {row.email && row.email !== row.memberName ? (
-                      <div className="truncate text-xs text-muted-foreground">{row.email}</div>
-                    ) : null}
-                  </td>
-                  <td className="px-3 py-3 align-middle">
-                    <div className="truncate text-xs font-medium text-foreground">{row.course}</div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                      <span className="truncate">{row.team}</span>
-                      {row.certificateIssued ? (
-                        <span className="inline-flex items-center gap-0.5 text-[11px] text-primary">
-                          <Check className="size-3" aria-hidden />
-                          Certified
-                        </span>
-                      ) : null}
-                    </div>
-                  </td>
-                  <td className="px-3 py-3 align-middle">
-                    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium ${state.textClass}`}>
-                      {state.dotClass ? <span className={`size-1.5 shrink-0 rounded-full ${state.dotClass}`} aria-hidden /> : null}
-                      <span>{state.label}</span>
-                    </span>
-                    {row.overdueModules > 0 ? (
-                      <div className="mt-0.5 text-[11px] font-medium text-destructive whitespace-nowrap">
-                        {row.overdueModules} overdue
-                      </div>
-                    ) : null}
-                  </td>
-                  <td className="px-3 py-3 align-middle whitespace-nowrap">
-                    <div className="flex items-center gap-2">
-                      <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>
-                        <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
-                      </div>
-                      <span className="w-8 shrink-0 text-right text-xs font-medium tabular-nums text-foreground">
-                        {progress}%
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-3 py-3 text-right align-middle tabular-nums text-foreground">
-                    {row.scorePercent !== null ? `${row.scorePercent}%` : <span className="text-muted-foreground">-</span>}
-                  </td>
-                  <td className="px-3 py-3 text-right align-middle text-xs tabular-nums text-muted-foreground">
-                    <div className="whitespace-nowrap font-medium text-foreground">{formatStudyTime(row.timeSpentSeconds)}</div>
-                    <div className="whitespace-nowrap">{formatDate(row.lastActiveAt)}</div>
-                  </td>
-                </tr>
-              );
-            })}
-            {loading && rows.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-sm text-muted-foreground">
-                  Loading reports...
-                </td>
-              </tr>
+            <FilterDropdown
+              ariaLabel={groupLabel}
+              value={teamId}
+              onChange={setTeamId}
+              placeholder={`All ${groupLabelPlural}`}
+              options={[
+                { value: "", label: `All ${groupLabelPlural}` },
+                ...accessibleClasses.map((team) => ({ value: team.id, label: team.name })),
+              ]}
+            />
+
+            <CourseFilterDropdown
+              courses={courseOptions}
+              value={courseId}
+              onChange={setCourseId}
+              ariaLabel="Filter by course"
+            />
+
+            <FilterDropdown
+              ariaLabel="Status"
+              value={status}
+              onChange={(next) => setStatus(next as "" | OrganizationReportStatus)}
+              placeholder="All statuses"
+              options={STATUS_OPTIONS}
+            />
+
+            {hasFilters ? (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="inline-flex h-9 shrink-0 items-center gap-1 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+              >
+                <X className="size-3" aria-hidden />
+                <span>Reset</span>
+              </button>
             ) : null}
-            {!loading && rows.length === 0 && !activeFetchError ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-12">
-                  <div className="flex flex-col items-center justify-center gap-3 text-center">
-                    <Dot mood="sleep" size={64} />
-                    <p className="text-sm text-muted-foreground">
-                      {hasFilters ? "No report rows match the current filters." : "No enrollment data yet."}
-                    </p>
-                    {hasFilters ? (
-                      <button
-                        type="button"
-                        onClick={clearFilters}
-                        className="inline-flex h-8 items-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+          </div>
+
+          {loading && rows.length === 0 ? (
+            <div className="mt-4 space-y-2.5" aria-busy="true">
+              <div className="h-12 rounded-lg bg-muted/50" />
+              <div className="h-12 rounded-lg bg-muted/50" />
+              <div className="h-12 rounded-lg bg-muted/50" />
+            </div>
+          ) : rows.length === 0 && !activeFetchError ? (
+            <div className="mt-4 flex flex-col items-center rounded-lg border border-dashed border-border px-6 py-10 text-center">
+              <FileSpreadsheet className="size-7 text-muted-foreground/70" aria-hidden />
+              <p className="mt-2.5 text-sm font-semibold text-foreground">
+                {hasFilters ? "No matching report rows" : "No enrollment data yet"}
+              </p>
+              <p className="mt-1 max-w-md text-xs text-muted-foreground">
+                {hasFilters
+                  ? "No rows match your current search or filter criteria."
+                  : `Progress, scores, and study time appear here once ${isCompany ? "employees" : "learners"} enroll in assigned courses.`}
+              </p>
+              {hasFilters ? (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="mt-3 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/60"
+                >
+                  Clear filters
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <div className="mt-4 overflow-x-auto rounded-lg border border-border">
+              <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-border bg-muted/35 text-[11px] font-medium text-muted-foreground">
+                    <th className="w-[24%] px-4 py-2.5 font-medium">{memberColumnLabel}</th>
+                    <th className="w-[25%] px-3 py-2.5 font-medium">{groupLabel} &amp; course</th>
+                    <th className="w-[15%] whitespace-nowrap px-3 py-2.5 font-medium">Status</th>
+                    <th className="w-[14%] whitespace-nowrap px-3 py-2.5 font-medium">Progress</th>
+                    <th className="w-[9%] whitespace-nowrap px-3 py-2.5 text-right font-medium">Score</th>
+                    <th className="w-[13%] whitespace-nowrap px-4 py-2.5 text-right font-medium">Activity</th>
+                  </tr>
+                </thead>
+                <tbody
+                  className={cn(
+                    "divide-y divide-border bg-card transition-opacity",
+                    loading && rows.length > 0 && "opacity-60",
+                  )}
+                >
+                  {rows.map((row) => {
+                    const state = classifyRow(row);
+                    const progress = clampPercent(row.progressPercent);
+                    return (
+                      <tr
+                        key={`${row.memberId}:${row.team}:${row.courseId}`}
+                        className="transition-colors hover:bg-muted/25"
                       >
-                        Clear filters
-                      </button>
-                    ) : null}
-                  </div>
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
-      </div>
+                        <td className="px-4 py-3 align-middle">
+                          <div className="truncate font-medium text-foreground">{row.memberName}</div>
+                          {row.email && row.email !== row.memberName ? (
+                            <div className="truncate text-[11px] text-muted-foreground">{row.email}</div>
+                          ) : null}
+                        </td>
+                        <td className="px-3 py-3 align-middle">
+                          <div className="truncate font-medium text-foreground">{row.course}</div>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                            <span className="truncate">{row.team}</span>
+                            {row.certificateIssued ? (
+                              <span className="inline-flex items-center gap-0.5 rounded bg-ok-soft px-1.5 py-0.5 text-[10px] font-medium text-ok">
+                                <Check className="size-2.5" aria-hidden />
+                                Certified
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="px-3 py-3 align-middle">
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-medium",
+                              state.tone === "ok"
+                                ? "bg-ok-soft text-ok"
+                                : state.tone === "danger"
+                                  ? "bg-destructive/10 text-destructive"
+                                  : state.tone === "cobalt"
+                                    ? "bg-secondary text-primary"
+                                    : "bg-muted/70 text-muted-foreground",
+                            )}
+                          >
+                            <StatusSwatch tone={state.tone} className="size-1.5" />
+                            <span>{state.label}</span>
+                          </span>
+                          {row.overdueModules > 0 ? (
+                            <div className="mt-0.5 whitespace-nowrap text-[11px] font-medium text-destructive">
+                              {row.overdueModules} overdue
+                            </div>
+                          ) : null}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3 align-middle">
+                          <div className="flex items-center gap-2">
+                            <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+                              <div
+                                className={cn("h-full rounded-full", progress >= 100 ? "bg-ok" : "bg-primary")}
+                                style={{ width: `${progress}%` }}
+                              />
+                            </div>
+                            <span className="w-8 shrink-0 text-right font-medium tabular-nums text-foreground">
+                              {progress}%
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-3 text-right align-middle font-medium tabular-nums text-foreground">
+                          {row.scorePercent !== null ? (
+                            `${row.scorePercent}%`
+                          ) : (
+                            <span className="font-normal text-muted-foreground">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-right align-middle tabular-nums text-muted-foreground">
+                          <div className="whitespace-nowrap font-medium text-foreground">
+                            {formatStudyTime(row.timeSpentSeconds)}
+                          </div>
+                          <div className="whitespace-nowrap text-[11px]">{formatDate(row.lastActiveAt)}</div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
-      {detail.viewerRole === "ADMIN" ? (
-        <WeeklyScheduleCard organizationId={detail.id} defaultEmail={detail.billingEmail ?? ""} />
-      ) : null}
-    </section>
+        {detail.viewerRole === "ADMIN" ? (
+          <WeeklyScheduleCard organizationId={detail.id} defaultEmail={detail.billingEmail ?? ""} />
+        ) : null}
+      </section>
+    </ReducedMotionConfig>
   );
 }
